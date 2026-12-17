@@ -11,7 +11,7 @@ export interface ProviderSlot {
   readonly triageOnly: boolean;
 }
 
-export const DEFAULT_PRIMARY_MODEL = "google:gemini-2.5-flash";
+export const DEFAULT_PRIMARY_MODEL = "google:gemini-3.1-flash-lite";
 export const DEFAULT_FALLBACK_MODEL = "openrouter:openrouter/free";
 export const DEFAULT_GROQ_TRIAGE_MODEL = "groq:llama-3.3-70b-versatile";
 export const DEFAULT_OLLAMA_MODEL = "ollama:qwen2.5-coder:7b";
