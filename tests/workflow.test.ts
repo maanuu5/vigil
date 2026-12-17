@@ -173,4 +173,58 @@ describe("runShiftLoop with Omega defineWorkflow checkpoints", () => {
       store.close();
     }
   });
+
+  it("stops shift cleanly with budget_stopped when RateLimiter cap is reached", async () => {
+    const repo = await initSampleTargetRepo();
+    const stateDir = path.join(repo, ".vigil");
+    const runsDir = path.join(repo, "runs");
+    const config = loadVigilConfig(
+      {},
+      { targetRepo: repo, stateDir, runsDir, runId: "run-wf-budget", cooldownSec: 0, maxHours: 1 },
+      repo,
+    );
+    const store = new VigilStateStore(path.join(stateDir, "vigil.sqlite"));
+    const memory = await VigilLessonMemory.open(path.join(stateDir, "memory.sqlite"));
+    const logger = new NightShiftLogger({ runsDir });
+    const providers = [
+      { id: "google", vendor: "google" as const, model: "google:gemini-3.1-flash-lite", triageOnly: false },
+    ];
+    const rateLimiter = new RateLimiter({
+      cooldownSec: 0,
+      maxHours: 1,
+      maxLlmCalls: 1,
+      maxCostUsd: 0,
+      providers,
+    });
+
+    const strykerRunner: StrykerCommandRunner = {
+      async run(workDir) {
+        const outDir = path.join(workDir, "reports", "mutation");
+        fs.mkdirSync(outDir, { recursive: true });
+        fs.copyFileSync(FIXTURE_PATH, path.join(outDir, "mutation.json"));
+        return { stdout: "", stderr: "" };
+      },
+    };
+
+    try {
+      rateLimiter.recordLlmCall(0);
+      const result = await runShiftLoop(config, {
+        store,
+        memory,
+        logger,
+        rateLimiter,
+        sonarClient: new SonarQubeClient(),
+        triageProviders: providers,
+        workerProviders: providers,
+        hostEnv: {},
+        strykerRunner,
+      });
+      expect(result.status).toBe("budget_stopped");
+      expect(result.processedItems).toBe(0);
+      expect(store.getRun("run-wf-budget")?.status).toBe("budget_stopped");
+    } finally {
+      memory.close();
+      store.close();
+    }
+  });
 });

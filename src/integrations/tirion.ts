@@ -186,13 +186,18 @@ export function parseTirionResultJson(
 export async function verifyTirionHealth(
   configuredBin: string,
   env: Record<string, string | undefined> = process.env,
+  execFn: (
+    file: string,
+    args: readonly string[],
+    options: { timeout: number; maxBuffer: number },
+  ) => Promise<{ stdout: string; stderr: string }> = execFileAsync,
 ): Promise<{ readonly ok: boolean; readonly version: string; readonly detail: string }> {
   const bin = resolveTirionBin(configuredBin, env);
-  const versionRes = await execFileAsync(bin, ["--version"], {
+  const versionRes = await execFn(bin, ["--version"], {
     timeout: 15_000,
     maxBuffer: 1024 * 1024,
   });
-  const doctorRes = await execFileAsync(bin, ["doctor", "--json"], {
+  const doctorRes = await execFn(bin, ["doctor", "--json"], {
     timeout: 30_000,
     maxBuffer: 4 * 1024 * 1024,
   });
@@ -207,7 +212,7 @@ export async function verifyTirionHealth(
   };
 }
 
-function buildTirionArgs(input: TirionInvocationInput): string[] {
+export function buildTirionArgs(input: TirionInvocationInput): string[] {
   if (input.argsOverride) {
     return [...input.argsOverride];
   }

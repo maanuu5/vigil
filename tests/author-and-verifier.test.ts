@@ -3,7 +3,11 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runTestAuthor } from "../src/agents/author.js";
-import { isAllowedTestFile, verifyAndCommitWorkItem } from "../src/agents/verifier.js";
+import {
+  defaultVerifierCommandRunner,
+  isAllowedTestFile,
+  verifyAndCommitWorkItem,
+} from "../src/agents/verifier.js";
 import { DEFAULT_TEST_GLOBS } from "../src/config/schema.js";
 import { NightShiftLogger } from "../src/logging/logger.js";
 import { VigilLessonMemory } from "../src/state/memory.js";
@@ -54,7 +58,56 @@ describe("isAllowedTestFile", () => {
     expect(isAllowedTestFile("tests/pricing.test.ts", DEFAULT_TEST_GLOBS)).toBe(true);
     expect(isAllowedTestFile("src/nested/foo.spec.ts", DEFAULT_TEST_GLOBS)).toBe(true);
     expect(isAllowedTestFile("__tests__/x.ts", DEFAULT_TEST_GLOBS)).toBe(true);
+    expect(isAllowedTestFile("custom/exact.ts", ["*.test.ts", "custom/exact.ts"])).toBe(true);
+    expect(isAllowedTestFile("foo.test.ts", ["*.test.ts"])).toBe(true);
     expect(isAllowedTestFile("src/pricing-engine.ts", DEFAULT_TEST_GLOBS)).toBe(false);
+  });
+});
+
+describe("defaultVerifierCommandRunner", () => {
+  it("resolves workspace node_modules bins for passing and failing runs", async () => {
+    const dir = createTempDir("vigil-runner-");
+    expect((await defaultVerifierCommandRunner.runTypecheck(dir)).ok).toBe(true);
+
+    // Missing tsconfig handles cleanly; missing vitest reports not found.
+    const missingTests = await defaultVerifierCommandRunner.runTests(dir);
+    expect(missingTests.ok).toBe(false);
+    expect(missingTests.output).toContain("Vitest binary not found");
+
+    // Create minimal local package shims (string bin for vitest, object bin for typescript).
+    const vitestDir = path.join(dir, "node_modules", "vitest");
+    const tsDir = path.join(dir, "node_modules", "typescript");
+    fs.mkdirSync(vitestDir, { recursive: true });
+    fs.mkdirSync(tsDir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "tsconfig.json"), "{}", "utf8");
+    fs.writeFileSync(
+      path.join(vitestDir, "package.json"),
+      JSON.stringify({ name: "vitest", bin: "vitest.mjs" }),
+      "utf8",
+    );
+    fs.writeFileSync(path.join(vitestDir, "vitest.mjs"), "console.log('ok');", "utf8");
+    fs.writeFileSync(
+      path.join(tsDir, "package.json"),
+      JSON.stringify({ name: "typescript", bin: { tsc: "tsc.mjs" } }),
+      "utf8",
+    );
+    fs.writeFileSync(path.join(tsDir, "tsc.mjs"), "console.log('ts ok');", "utf8");
+
+    expect((await defaultVerifierCommandRunner.runTests(dir)).ok).toBe(true);
+    expect((await defaultVerifierCommandRunner.runTypecheck(dir)).ok).toBe(true);
+
+    fs.writeFileSync(
+      path.join(vitestDir, "vitest.mjs"),
+      "console.error('boom'); process.exit(1);",
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(tsDir, "tsc.mjs"),
+      "console.error('TS error'); process.exit(2);",
+      "utf8",
+    );
+    expect((await defaultVerifierCommandRunner.runTests(dir)).ok).toBe(false);
+    expect((await defaultVerifierCommandRunner.runTypecheck(dir)).ok).toBe(false);
   });
 });
 
@@ -460,6 +513,166 @@ describe("Author and 4-Gate Verifier", () => {
         },
       });
       expect(resFuzz.status).toBe("killed");
+
+      // Additional failure branches: no-changes edit, survived mutant (Gate 3), and bad fuzz regression.
+      store.seedWorkItems("run-av", [
+        {
+          itemId: "m-nochange",
+          kind: "mutant",
+          filePath: "src/pricing-engine.ts",
+          mutatorName: "EqualityOperator",
+          startLine: 2,
+          endLine: 2,
+          originalCode: "a >= b",
+          replacementCode: "a > b",
+          priorityScore: 20,
+        },
+        {
+          itemId: "m-surv",
+          kind: "mutant",
+          filePath: "src/pricing-engine.ts",
+          mutatorName: "EqualityOperator",
+          startLine: 2,
+          endLine: 2,
+          startCol: 7,
+          endCol: 13,
+          originalCode: "a >= b",
+          replacementCode: "a > b",
+          priorityScore: 25,
+        },
+        {
+          itemId: "f-bad",
+          kind: "fuzz_crash",
+          filePath: "src/pricing-engine.ts",
+          mutatorName: "applyTierDiscount",
+          startLine: 1,
+          endLine: 5,
+          originalCode: "[NaN, 1]",
+          replacementCode: "Error",
+          priorityScore: 22,
+        },
+      ]);
+
+      const noopAuthor = await runTestAuthor(
+        "run-av",
+        store.getWorkItem("run-av", "m-nochange")!,
+        "vigil/run-av",
+        "",
+        cfg,
+        {
+          store,
+          memory,
+          logger,
+          providerPool: [],
+          hostEnv: {},
+          tirionRunner: async () => fakeTirionOk,
+        },
+      );
+      const resNoChange = await verifyAndCommitWorkItem({
+        runId: "run-av",
+        item: store.getWorkItem("run-av", "m-nochange")!,
+        shiftBranch: "vigil/run-av",
+        worktreePath: noopAuthor.worktreePath,
+        attemptNumber: noopAuthor.attemptNumber,
+        tirionResult: noopAuthor.tirionResult,
+        config: cfg,
+        deps: { store, memory, logger },
+      });
+      expect(resNoChange.status).toBe("retry_queued");
+      expect(resNoChange.failureReason).toContain("No test files modified or created");
+
+      const survAuthor = await runTestAuthor(
+        "run-av",
+        store.getWorkItem("run-av", "m-surv")!,
+        "vigil/run-av",
+        "",
+        cfg,
+        {
+          store,
+          memory,
+          logger,
+          providerPool: [],
+          hostEnv: {},
+          tirionRunner: async (input) => {
+            fs.appendFileSync(
+              path.join(input.worktreePath, "tests", "pricing-engine.test.ts"),
+              "\n// weak test\n",
+            );
+            return fakeTirionOk;
+          },
+        },
+      );
+      const survivedStryker: StrykerCommandRunner = {
+        async run(worktreePath) {
+          const outDir = path.join(worktreePath, "reports", "mutation");
+          fs.mkdirSync(outDir, { recursive: true });
+          fs.copyFileSync(FIXTURE_PATH, path.join(outDir, "mutation.json"));
+          return { stdout: "", stderr: "" };
+        },
+      };
+      const resSurv = await verifyAndCommitWorkItem({
+        runId: "run-av",
+        item: store.getWorkItem("run-av", "m-surv")!,
+        shiftBranch: "vigil/run-av",
+        worktreePath: survAuthor.worktreePath,
+        attemptNumber: survAuthor.attemptNumber,
+        tirionResult: survAuthor.tirionResult,
+        config: cfg,
+        deps: {
+          store,
+          memory,
+          logger,
+          strykerRunner: survivedStryker,
+          commandRunner: {
+            runTests: async () => ({ ok: true, output: "" }),
+            runTypecheck: async () => ({ ok: true, output: "" }),
+          },
+        },
+      });
+      expect(resSurv.status).toBe("retry_queued");
+      expect(resSurv.failureReason).toContain("Mutant still Survived");
+
+      const badFuzzAuthor = await runTestAuthor(
+        "run-av",
+        store.getWorkItem("run-av", "f-bad")!,
+        "vigil/run-av",
+        "",
+        cfg,
+        {
+          store,
+          memory,
+          logger,
+          providerPool: [],
+          hostEnv: {},
+          tirionRunner: async (input) => {
+            fs.appendFileSync(
+              path.join(input.worktreePath, "tests", "pricing-engine.test.ts"),
+              "\n// unrelated test without target function name\n",
+            );
+            return fakeTirionOk;
+          },
+        },
+      );
+      const resBadFuzz = await verifyAndCommitWorkItem({
+        runId: "run-av",
+        item: store.getWorkItem("run-av", "f-bad")!,
+        shiftBranch: "vigil/run-av",
+        worktreePath: badFuzzAuthor.worktreePath,
+        attemptNumber: badFuzzAuthor.attemptNumber,
+        tirionResult: badFuzzAuthor.tirionResult,
+        config: cfg,
+        deps: {
+          store,
+          memory,
+          logger,
+          commandRunner: {
+            runTests: async () => ({ ok: true, output: "" }),
+            runTypecheck: async () => ({ ok: true, output: "" }),
+          },
+        },
+      });
+      expect(resBadFuzz.status).toBe("retry_queued");
+      expect(resBadFuzz.failureReason).toContain("did not reference");
     } finally {
       memory.close();
       store.close();

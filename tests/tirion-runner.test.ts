@@ -4,9 +4,11 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildProviderPool } from "../src/config/providers.js";
 import {
+  buildTirionArgs,
   parseTirionResultJson,
   resolveTirionBin,
   runHeadlessTirion,
+  verifyTirionHealth,
 } from "../src/integrations/tirion.js";
 
 const tempDirs: string[] = [];
@@ -148,5 +150,69 @@ describe("runHeadlessTirion under Omega LocalSandbox", () => {
     expect(res.ok).toBe(false);
     expect(res.timedOut).toBe(true);
     expect(res.outcome).toBe("timed_out");
+  });
+});
+
+describe("buildTirionArgs and verifyTirionHealth", () => {
+  it("constructs default headless flags with optional model and preserves argsOverride", () => {
+    const base = buildTirionArgs({
+      worktreePath: "/tmp/repo",
+      taskPromptRelativePath: ".vigil-task.md",
+      tirionBin: "tirion",
+      timeoutSec: 120,
+      model: "gemini-3.1-flash-lite",
+      providerPool: [],
+      hostEnv: {},
+    });
+    expect(base).toContain("--build-base-model");
+    expect(base).toContain("gemini-3.1-flash-lite");
+    expect(base).toContain("result-json");
+    expect(base).toContain("fail-on-ask");
+
+    const custom = buildTirionArgs({
+      worktreePath: "/tmp/repo",
+      taskPromptRelativePath: ".vigil-task.md",
+      tirionBin: "tirion",
+      timeoutSec: 60,
+      providerPool: [],
+      hostEnv: {},
+      argsOverride: ["--help"],
+    });
+    expect(custom).toEqual(["--help"]);
+  });
+
+  it("parses tirion --version and doctor --json health output", async () => {
+    const okHealth = await verifyTirionHealth("/custom/tirion", {}, async (_file, args) => {
+      if (args[0] === "--version") {
+        return { stdout: "tirion 0.5.0\n", stderr: "" };
+      }
+      return {
+        stdout: JSON.stringify({ data: { ok: true, failures: 0, warnings: 1 } }),
+        stderr: "",
+      };
+    });
+    expect(okHealth).toEqual({ ok: true, version: "tirion 0.5.0", detail: "failures=0, warnings=1" });
+
+    const badHealth = await verifyTirionHealth("/custom/tirion", {}, async (_file, args) => {
+      if (args[0] === "--version") {
+        return { stdout: "tirion 0.5.0", stderr: "" };
+      }
+      return {
+        stdout: JSON.stringify({ data: { ok: false, failures: 2, warnings: 0 } }),
+        stderr: "",
+      };
+    });
+    expect(badHealth.ok).toBe(false);
+    expect(badHealth.detail).toBe("failures=2, warnings=0");
+  });
+
+  it("handles JSON lines lacking explicit outcome field using exit code", () => {
+    const parsedFail = parseTirionResultJson('{"final_text":"partial"}', 2);
+    expect(parsedFail.ok).toBe(false);
+    expect(parsedFail.outcome).toBe("failed");
+
+    const parsedOk = parseTirionResultJson('{"session_id":"s-2"}', 0);
+    expect(parsedOk.ok).toBe(true);
+    expect(parsedOk.outcome).toBe("completed");
   });
 });
