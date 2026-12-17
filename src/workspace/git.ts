@@ -83,9 +83,10 @@ function linkNodeModules(targetRepo: string, worktreePath: string): void {
   if (!fs.existsSync(sourceModules) || fs.existsSync(targetModules)) {
     return;
   }
+  const linkSource = fs.realpathSync.native(sourceModules);
   const linkType = process.platform === "win32" ? "junction" : "dir";
   try {
-    fs.symlinkSync(sourceModules, targetModules, linkType);
+    fs.symlinkSync(linkSource, targetModules, linkType);
   } catch (error) {
     if (isNestedInside(worktreePath, targetRepo)) {
       // Node and Vitest resolve parent targetRepo/node_modules automatically when nested.

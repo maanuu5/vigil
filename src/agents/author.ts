@@ -137,6 +137,21 @@ export function buildAuthorTaskPrompt(params: {
     .join("\n\n");
 }
 
+function resolveTirionModel(
+  explicitModel: string | undefined,
+  providerPool: readonly ProviderSlot[],
+): string | undefined {
+  if (explicitModel) {
+    return explicitModel;
+  }
+  const primaryGoogle = providerPool.find((slot) => slot.vendor === "google");
+  if (!primaryGoogle) {
+    return undefined;
+  }
+  const colonIdx = primaryGoogle.model.indexOf(":");
+  return colonIdx >= 0 ? primaryGoogle.model.slice(colonIdx + 1) : primaryGoogle.model;
+}
+
 /**
  * Prepares an isolated git worktree from shiftBranch, recalls prior failure lessons,
  * writes .vigil-task.md, and invokes headless Tirion under Omega's LocalSandbox.
@@ -206,7 +221,7 @@ export async function runTestAuthor(
       tirionBin: config.tirionBin,
       timeoutSec: config.tirionTimeoutSec,
       tirionSettingsPath: config.tirionSettingsPath,
-      model: deps.tirionModel,
+      model: resolveTirionModel(deps.tirionModel, deps.providerPool),
       providerPool: deps.providerPool,
       hostEnv: deps.hostEnv,
     });
