@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.vigil/
+.omega/
+coverage/
+reports/
+.stryker-tmp/
+demo-target/node_modules/
+demo-target/reports/
+demo-target/.stryker-tmp/
+*.tsbuildinfo
