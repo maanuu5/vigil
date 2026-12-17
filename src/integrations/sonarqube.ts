@@ -102,6 +102,14 @@ function stripProjectPrefix(componentKey: string, projectKey: string): string {
   return normalizePath(raw);
 }
 
+function stripTrailingSlashes(url: string): string {
+  let result = url;
+  while (result.endsWith("/")) {
+    result = result.slice(0, -1);
+  }
+  return result;
+}
+
 /**
  * Lightweight SonarQube Cloud REST client using native fetch with graceful offline fallback.
  */
@@ -112,7 +120,7 @@ export class SonarQubeClient {
   private readonly fetchFn: FetchLike;
 
   constructor(options: SonarQubeClientOptions = {}) {
-    this.baseUrl = (options.baseUrl ?? "https://sonarcloud.io").replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl ?? "https://sonarcloud.io");
     this.projectKey = options.projectKey;
     this.token = options.token;
     this.fetchFn = options.fetchFn ?? fetch;
