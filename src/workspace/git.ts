@@ -182,7 +182,7 @@ export async function getChangedFiles(worktreePath: string): Promise<string[]> {
       changed.add(relPath);
     }
   }
-  return [...changed].sort();
+  return [...changed].sort((a, b) => a.localeCompare(b));
 }
 
 /**
