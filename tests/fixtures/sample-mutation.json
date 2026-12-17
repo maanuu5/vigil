@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "2",
+  "files": {
+    "src/pricing-engine.ts": {
+      "source": "export function check(a: number, b: number) {\n  if (a >= b && b > 0) {\n    return true;\n  }\n  return false;\n}\n",
+      "mutants": [
+        {
+          "id": "m-1",
+          "mutatorName": "EqualityOperator",
+          "replacement": "a > b",
+          "status": "Survived",
+          "location": {
+            "start": { "line": 2, "column": 7 },
+            "end": { "line": 2, "column": 13 }
+          }
+        },
+        {
+          "id": "m-2",
+          "mutatorName": "LogicalOperator",
+          "replacement": "a >= b || b > 0",
+          "status": "NoCoverage",
+          "location": {
+            "start": { "line": 2, "column": 7 },
+            "end": { "line": 2, "column": 22 }
+          }
+        },
+        {
+          "id": "m-3",
+          "mutatorName": "BooleanLiteral",
+          "replacement": "false",
+          "status": "Killed",
+          "location": {
+            "start": { "line": 3, "column": 12 },
+            "end": { "line": 3, "column": 16 }
+          }
+        },
+        {
+          "id": "m-4",
+          "mutatorName": "BlockStatement",
+          "replacement": "{}",
+          "status": "Timeout",
+          "location": {
+            "start": { "line": 2, "column": 24 },
+            "end": { "line": 4, "column": 4 }
+          }
+        },
+        {
+          "id": "m-5",
+          "mutatorName": "StringLiteral",
+          "replacement": "\"\"",
+          "status": "Ignored",
+          "location": {
+            "start": { "line": 1, "column": 1 },
+            "end": { "line": 1, "column": 1 }
+          }
+        }
+      ]
+    }
+  }
+}
