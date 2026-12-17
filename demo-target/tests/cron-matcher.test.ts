@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import {
+  describeCronDensity,
+  matchesCron,
+  nextCronMatch,
+  parseCronExpression,
+} from "../src/cron-matcher.js";
+
+describe("cron-matcher", () => {
+  it("parses standard and macro cron expressions", () => {
+    const hourly = parseCronExpression("@hourly");
+    expect(hourly.minutes.has(0)).toBe(true);
+    expect(hourly.hours.size).toBe(24);
+
+    const custom = parseCronExpression("*/15 9-17 * * 1-5");
+    expect([...custom.minutes]).toEqual([0, 15, 30, 45]);
+    expect(custom.hours.has(9)).toBe(true);
+    expect(custom.hours.has(17)).toBe(true);
+    expect(custom.daysOfWeek.has(5)).toBe(true);
+  });
+
+  it("matches dates and finds the next occurrence", () => {
+    const schedule = parseCronExpression("30 14 * * *");
+    expect(matchesCron(schedule, new Date("2026-12-17T14:30:00Z"))).toBe(true);
+    expect(matchesCron(schedule, new Date("2026-12-17T14:31:00Z"))).toBe(false);
+
+    const next = nextCronMatch("0 15 * * *", new Date("2026-12-17T14:40:00Z"));
+    expect(next?.toISOString()).toBe("2026-12-17T15:00:00.000Z");
+  });
+
+  it("rejects invalid cron fields and classifies density", () => {
+    expect(() => parseCronExpression("invalid")).toThrow();
+    expect(() => parseCronExpression("99 * * * *")).toThrow();
+    expect(describeCronDensity("* * * * *")).toBe("frequent");
+    expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
+  });
+});

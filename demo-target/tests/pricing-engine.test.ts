@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import {
+  calculateOrderTotal,
+  calculateTierDiscount,
+  evaluateCouponDiscount,
+  roundHalfUp,
+} from "../src/pricing-engine.js";
+
+describe("pricing-engine", () => {
+  it("rounds positive values half up", () => {
+    expect(roundHalfUp(10.5)).toBe(11);
+    expect(roundHalfUp(10.4)).toBe(10);
+  });
+
+  it("applies tier and bulk discounts", () => {
+    expect(calculateTierDiscount(10000, "silver", 5)).toBe(500);
+    expect(calculateTierDiscount(10000, "gold", 12)).toBe(1250);
+    expect(calculateTierDiscount(0, "gold", 12)).toBe(0);
+  });
+
+  it("calculates full order with coupon, shipping, and tax", () => {
+    const result = calculateOrderTotal(
+      [
+        { sku: "BOOK-1", category: "physical", unitPriceCents: 2500, quantity: 2 },
+        { sku: "EBOOK-2", category: "digital", unitPriceCents: 1000, quantity: 1, taxable: false },
+      ],
+      {
+        tier: "gold",
+        taxRateBps: 800,
+        shippingCents: 700,
+        freeShippingThresholdCents: 8000,
+        coupons: [
+          { code: "SAVE10", kind: "percent", value: 10, maxDiscountCents: 1000 },
+          { code: "STACK5", kind: "fixed", value: 200, stackable: true },
+        ],
+      },
+    );
+
+    expect(result.rawSubtotalCents).toBe(6000);
+    expect(result.tierDiscountCents).toBe(600);
+    expect(result.appliedCoupons).toEqual(["SAVE10"]);
+    expect(result.shippingCents).toBe(700);
+    expect(result.totalCents).toBeGreaterThan(5000);
+  });
+
+  it("handles stackable coupons and free shipping", () => {
+    const result = calculateOrderTotal(
+      [{ sku: "BOX-1", category: "physical", unitPriceCents: 10000, quantity: 1 }],
+      {
+        tier: "standard",
+        taxRateBps: 0,
+        shippingCents: 500,
+        freeShippingThresholdCents: 5000,
+        coupons: [
+          { code: "S1", kind: "fixed", value: 300, stackable: true },
+          { code: "S2", kind: "fixed", value: 400, stackable: true },
+        ],
+      },
+    );
+
+    expect(result.couponDiscountCents).toBe(700);
+    expect(result.shippingCents).toBe(0);
+  });
+
+  it("ignores coupons below minimum subtotal", () => {
+    expect(
+      evaluateCouponDiscount(
+        { code: "MIN50", kind: "fixed", value: 500, minSubtotalCents: 5000 },
+        3000,
+      ),
+    ).toBe(0);
+  });
+});
