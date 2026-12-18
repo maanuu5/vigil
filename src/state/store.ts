@@ -410,6 +410,21 @@ export class VigilStateStore {
     return row ? mapShiftRun(row) : undefined;
   }
 
+  getLatestRun(targetRepo?: string): ShiftRunRecord | undefined {
+    const row = targetRepo
+      ? (this.db
+          .prepare(
+            `SELECT * FROM shift_runs
+             WHERE target_repo = ?
+             ORDER BY started_at DESC LIMIT 1`,
+          )
+          .get(targetRepo) as SqlRow | undefined)
+      : (this.db
+          .prepare("SELECT * FROM shift_runs ORDER BY started_at DESC LIMIT 1")
+          .get() as SqlRow | undefined);
+    return row ? mapShiftRun(row) : undefined;
+  }
+
   findRunningRun(targetRepo: string, explicitRunId?: string): ShiftRunRecord | undefined {
     if (explicitRunId) {
       const row = this.db

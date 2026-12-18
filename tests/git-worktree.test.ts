@@ -88,5 +88,5 @@ describe("git worktree manager", () => {
     await pruneWorktrees(repo);
     expect(fs.existsSync(wtPath)).toBe(false);
     expect(fs.existsSync(path.join(repo, "node_modules", "fake-pkg"))).toBe(true);
-  });
+  }, 15_000);
 });

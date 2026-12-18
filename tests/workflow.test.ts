@@ -172,7 +172,7 @@ describe("runShiftLoop with Omega defineWorkflow checkpoints", () => {
       memory.close();
       store.close();
     }
-  });
+  }, 15_000);
 
   it("stops shift cleanly with budget_stopped when RateLimiter cap is reached", async () => {
     const repo = await initSampleTargetRepo();

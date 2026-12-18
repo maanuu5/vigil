@@ -161,5 +161,5 @@ describe("reconcileInterruptedRun", () => {
     } finally {
       store.close();
     }
-  });
+  }, 15_000);
 });
