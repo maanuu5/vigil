@@ -84,4 +84,11 @@ describe("pricing-engine", () => {
     expect(() => calculateTierDiscount(NaN, "gold", 10)).toThrow(RangeError);
     expect(() => calculateTierDiscount(Infinity, "gold", 10)).toThrow(RangeError);
   });
+
+  it("returns 0 for zero or negative values in calculateTierDiscount", () => {
+    expect(calculateTierDiscount(0, "gold", 10)).toBe(0);
+    expect(calculateTierDiscount(1000, "gold", 0)).toBe(0);
+    expect(calculateTierDiscount(-100, "gold", 10)).toBe(0);
+    expect(calculateTierDiscount(1000, "gold", -5)).toBe(0);
+  });
 });
