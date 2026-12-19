@@ -46,6 +46,10 @@ describe("cron-matcher", () => {
     expect(describeCronDensity("0 0 1-31 1-12 0-6")).toBe("daily");
   });
 
+  it("classifies cron density correctly as sparse when not covering all days", () => {
+    expect(describeCronDensity("0 0 * * 1")).toBe("sparse");
+  });
+
   it("throws RangeError for invalid start date in nextCronMatch", () => {
     expect(() => nextCronMatch("* * * * *", new Date(NaN))).toThrow(RangeError);
   });
