@@ -74,6 +74,10 @@ describe("semver-range", () => {
     expect(satisfiesRange("1.1.0", "1.0.0 || || 1.0.0")).toBe(false);
   });
 
+  it("selects highest version when array is unordered", () => {
+    expect(maxSatisfying(["1.2.0", "1.5.0", "1.3.0"], ">=1.0.0")).toBe("1.5.0");
+  });
+
 
 
 
