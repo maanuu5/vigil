@@ -76,4 +76,10 @@ describe("cron-matcher", () => {
     const schedule2 = parseCronExpression("5/20 * * * *");
     expect([...schedule2.minutes]).toEqual([5, 25, 45]);
   });
+
+  it("converts 7 to 0 for days of week", () => {
+    const schedule = parseCronExpression("* * * * 7");
+    expect(schedule.daysOfWeek.has(0)).toBe(true);
+    expect(schedule.daysOfWeek.has(7)).toBe(false);
+  });
 });
