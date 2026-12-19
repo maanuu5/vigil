@@ -37,6 +37,8 @@ describe("cron-matcher", () => {
     expect(() => parseCronExpression("*/-5 * * * *")).toThrow(RangeError);
     expect(() => parseCronExpression("*/2/3 * * * *")).toThrow("Invalid cron step syntax: */2/3");
     expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid cron token: abc");
+    expect(() => parseCronExpression("* * * *")).toThrow("Expected 5 cron fields, got 4");
+    expect(() => parseCronExpression("* * * * * *")).toThrow("Expected 5 cron fields, got 6");
     expect(() => describeCronDensity("")).toThrow();
     expect(describeCronDensity("* * * * *")).toBe("frequent");
     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
