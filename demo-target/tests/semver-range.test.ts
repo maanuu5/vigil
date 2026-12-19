@@ -38,6 +38,9 @@ describe("semver-range", () => {
     expect(satisfiesRange("1.2.4", "=1.2.3")).toBe(false);
     // Comparator < with version greater than or equal to target (m-113 mutation survival)
     expect(satisfiesRange("1.1.0", "<1.0.0")).toBe(false);
+    // Range with empty or whitespace-only branches (m-114 mutation survival)
+    expect(satisfiesRange("1.0.0", "1.0.0 ||  || 2.0.0")).toBe(true);
+    expect(satisfiesRange("1.5.0", "1.0.0 ||  || 2.0.0")).toBe(false);
   });
 
   it("selects highest matching version", () => {
