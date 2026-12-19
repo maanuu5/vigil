@@ -90,4 +90,18 @@ describe("pricing-engine", () => {
     expect(calculateTierDiscount(1000, "gold", -1)).toBe(0);
     expect(calculateTierDiscount(1000, "gold", -5)).toBe(0);
   });
+
+  it("does not apply bulk bonus for standard tier", () => {
+    // Current tier discount bps for standard is 0.
+    // So 10000 * 0 / 10000 = 0.
+    // With mutation: 10000 * (0 + 250) / 10000 = 250.
+    // If standard tier with >= 10 units still results in 0, the mutation is detected.
+    expect(calculateTierDiscount(10000, "standard", 12)).toBe(0);
+  });
+
+  it("applies bulk bonus for non-standard tier", () => {
+    // Silver: 500 bps base + 250 bps bonus = 750 bps.
+    // 10000 * 750 / 10000 = 750.
+    expect(calculateTierDiscount(10000, "silver", 12)).toBe(750);
+  });
 });
