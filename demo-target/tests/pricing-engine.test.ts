@@ -104,4 +104,11 @@ describe("pricing-engine", () => {
     // 10000 * 750 / 10000 = 750.
     expect(calculateTierDiscount(10000, "silver", 12)).toBe(750);
   });
+
+  it("returns 0 for non-positive values in evaluateCouponDiscount (mutation target)", () => {
+    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 10 }, 0)).toBe(0);
+    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 10 }, -100)).toBe(0);
+    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 0 }, 1000)).toBe(0);
+    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: -10 }, 1000)).toBe(0);
+  });
 });
