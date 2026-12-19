@@ -10,5 +10,8 @@ reports/
 .stryker-tmp/
 demo-target/node_modules/
 demo-target/reports/
+demo-target/coverage/
 demo-target/.stryker-tmp/
+demo-target/.scannerwork/
+.scannerwork/
 *.tsbuildinfo
