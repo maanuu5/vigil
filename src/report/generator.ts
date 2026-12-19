@@ -9,6 +9,7 @@ import type {
   VigilStateStore,
   WorkItemRecord,
 } from "../state/store.js";
+import { redactRepoPaths } from "../workspace/git.js";
 import { renderBroadsheetHtml } from "./edition/render.js";
 import { renderMarkdownReport } from "./markdown.js";
 
@@ -235,6 +236,21 @@ function summarizeRateLimits(events: readonly ShiftLogEntry[]): RateLimitSummary
   };
 }
 
+function sanitizeReportText(text: string, targetRepo: string, runsDir: string): string {
+  let cleaned = redactRepoPaths(text, targetRepo);
+  cleaned = redactRepoPaths(cleaned, path.dirname(targetRepo));
+  cleaned = redactRepoPaths(cleaned, path.dirname(runsDir));
+  return cleaned;
+}
+
+function sanitizeOptionalText(
+  text: string | null,
+  targetRepo: string,
+  runsDir: string,
+): string | null {
+  return text === null ? null : sanitizeReportText(text, targetRepo, runsDir);
+}
+
 /**
  * Compiles durable SQLite state and structured JSONL logs into a deterministic report model.
  */
@@ -246,10 +262,20 @@ export function compileMorningReportData(options: CompileReportOptions): Morning
 
   const now = options.now ?? new Date();
   const summary = options.store.getRunSummary(options.runId);
-  const items = options.store.listWorkItems(options.runId);
-  const attempts = options.store.listAttempts(options.runId);
+  const items = options.store.listWorkItems(options.runId).map((item) => ({
+    ...item,
+    escalationReason: sanitizeOptionalText(item.escalationReason, run.targetRepo, options.runsDir),
+    triageRationale: sanitizeOptionalText(item.triageRationale, run.targetRepo, options.runsDir),
+  }));
+  const attempts = options.store.listAttempts(options.runId).map((attempt) => ({
+    ...attempt,
+    failureReason: sanitizeOptionalText(attempt.failureReason, run.targetRepo, options.runsDir),
+  }));
   const crashEvents = options.store.listCrashEvents(options.runId);
-  const timelineEvents = readTimelineEvents(options.runsDir, options.runId);
+  const timelineEvents = readTimelineEvents(options.runsDir, options.runId).map((entry) => ({
+    ...entry,
+    message: sanitizeReportText(entry.message, run.targetRepo, options.runsDir),
+  }));
 
   const attemptsByItem = new Map<string, AttemptRecord[]>();
   for (const attempt of attempts) {
@@ -326,7 +352,7 @@ export function writeMorningReports(
     runId: options.runId,
     agent: "report",
     event: "report_published",
-    message: `published Morning Edition (${htmlPath}) and Markdown report (${markdownPath})`,
+    message: `published Morning Edition (${path.basename(htmlPath)}) and Markdown report (${path.basename(markdownPath)})`,
   });
 
   return { data, markdownPath, htmlPath };

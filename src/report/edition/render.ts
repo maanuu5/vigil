@@ -21,14 +21,26 @@ const CLIENT_INTERACTIVITY_JS = `
   document.querySelectorAll(".copy-btn").forEach(function(btn) {
     btn.addEventListener("click", function() {
       var text = btn.getAttribute("data-copy") || "";
-      if (navigator.clipboard && text) {
-        navigator.clipboard.writeText(text).catch(function() {});
+      if (navigator.clipboard && navigator.clipboard.writeText && text) {
+        navigator.clipboard.writeText(text).catch(function() { fallbackCopy(text); });
+      } else if (text) {
+        fallbackCopy(text);
       }
       var prev = btn.textContent;
       btn.textContent = "Copied!";
       setTimeout(function() { btn.textContent = prev; }, 1500);
     });
   });
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
   document.querySelectorAll(".tick[data-target]").forEach(function(tick) {
     tick.addEventListener("click", function() {
       var targetId = tick.getAttribute("data-target");
@@ -46,9 +58,9 @@ const CLIENT_INTERACTIVITY_JS = `
 function renderTelemetryStrip(data: MorningReportData): string {
   const boxes = [
     { label: "MUTANTS SCANNED", val: String(data.run.totalMutants) },
-    { label: "FUZZ INPUTS TESTED", val: data.fuzzEnabled ? String(data.run.fuzzCrashesFound) : "OFF" },
+    { label: "FUZZ CRASHES FOUND", val: data.fuzzEnabled ? String(data.run.fuzzCrashesFound) : "OFF" },
     { label: "TIRION INVOCATIONS", val: String(data.summary.tirionInvocations) },
-    { label: "TOKENS SAVED BY TIRION TRIMMING", val: String(data.summary.tokensTrimmed) },
+    { label: "CACHED / TRIMMED INPUT TOKENS", val: String(data.summary.tokensTrimmed) },
     { label: "DIFF GUARD VIOLATIONS BLOCKED", val: String(data.summary.diffGuardViolations) },
     { label: "TOTAL RUNTIME", val: data.durationLabel },
   ];

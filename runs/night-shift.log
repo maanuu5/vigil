@@ -1,5 +1,5 @@
-10:48:41 [system]    started shift vigil-2026-12-19T05-18-41 on C:\Users\manuc\Desktop\vigil\demo-target (branch=vigil/vigil-2026-12-19T05-18-41)
-10:48:41 [scanner]   verifying baseline test suite in C:\Users\manuc\Desktop\vigil\demo-target
+10:48:41 [system]    started shift vigil-2026-12-19T05-18-41 on .\demo-target (branch=vigil/vigil-2026-12-19T05-18-41)
+10:48:41 [scanner]   verifying baseline test suite in .\demo-target
 10:48:49 [scanner]   loaded SonarQube hotspot metrics for 29 files
 10:50:46 [scanner]   baseline score=52.2% (478 surviving mutants, 12 fuzz crashes, 490 queued)
 10:50:48 [triage]    fuzz-1 -> actionable (90%): The input string with a trailing slash (empty segment after /) or malformed range is not explicitly handled before passing to expandRange, causing NaN values to propagate into the logic. This is a deficiency in input validation within the parsing loop.
@@ -12,7 +12,7 @@
 10:53:30 [verifier]  fuzz-1 escalated after 2 attempts: TypeScript check failed: tests/cron-matcher.test.ts(46,18): error TS2304: Cannot find name 'parseCronField'.
 
 
-Command failed: C:\Program Files\nodejs\node.exe C:\Users\manuc\Desktop\vigil\demo-target\.vigil\worktrees\fuzz-1\demo-target\node_modules\typescript\bin\tsc --noEmit
+Command failed: C:\Program Files\nodejs\node.exe .\demo-target\.vigil\worktrees\fuzz-1\demo-target\node_modules\typescript\bin\tsc --noEmit
 10:54:16 [triage]    fuzz-10 -> suspected_bug (90%): The function fails when provided with non-numeric or edge-case inputs like Infinity or subnormal numbers (5e-324) because it lacks type validation or input sanitization for financial calculations, which are prone to floating-point anomalies or crash-inducing numeric states in JavaScript.
 10:55:03 [triage]    fuzz-11 -> suspected_bug (90%): The function performs a division by rawSubtotalCents without checking if it is NaN or Infinity, leading to unexpected behavior in downstream math. Passing NaN as a number input causes taxableShare to be NaN, which propagates through the rounding and tax calculations.
 10:55:49 [triage]    fuzz-12 -> suspected_bug (95%): The function calculateOrderTotal crashes when an empty items array is passed because rawSubtotalCents remains 0, which later triggers a division-by-zero or NaN scenario in subsequent calculation steps (such as calculating taxableShare or proportional discounts). The logic lacks a guard clause to handle empty order totals.
@@ -1146,7 +1146,7 @@ Error {
     Type 'string' is not assignable to type '"percent" | "fixed"'.
 
 
-Command failed: C:\Program Files\nodejs\node.exe C:\Users\manuc\Desktop\vigil\demo-target\.vigil\worktrees\m-27\demo-target\node_modules\typescript\bin\tsc --noEmit
+Command failed: C:\Program Files\nodejs\node.exe .\demo-target\.vigil\worktrees\m-27\demo-target\node_modules\typescript\bin\tsc --noEmit
 14:07:31 [triage]    m-28 -> actionable (100%): The mutation effectively disables the logic that caps a discount to a specific maximum amount, allowing discounts to exceed the allowed limit defined in the coupon metadata. This is a clear functional defect that should be prevented by unit tests verifying coupon cap constraints.
 14:07:32 [author]    spawning headless tirion in worktree for m-28 (attempt 1)
 14:08:20 [author]    tirion failed in 48065ms (tokens=160252, trimmed=115879)
@@ -2801,4 +2801,4 @@ Command failed: C:\Program Files\nodejs\node.exe C:\Users\manuc\Desktop\vigil\de
 }
 ]
 17:20:58 [system]    stopping shift: Reached wall-clock cap (23400000ms)
-17:20:59 [report]    published Morning Edition (C:\Users\manuc\Desktop\vigil\runs\morning-edition.html) and Markdown report (C:\Users\manuc\Desktop\vigil\runs\morning-report.md)
+17:20:59 [report]    published Morning Edition (.\runs\morning-edition.html) and Markdown report (.\runs\morning-report.md)

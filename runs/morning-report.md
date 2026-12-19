@@ -856,7 +856,7 @@ Zero `SIGKILL` or process crash interruptions occurred during this run.
 - **fuzz-1** (`src/cron-matcher.ts:81`, `parseCronField`): Attempt 1: Fuzz regression test did not reference parseCronField | Attempt 2: TypeScript check failed: tests/cron-matcher.test.ts(46,18): error TS2304: Cannot find name 'parseCronField'.
 
 
-Command failed: C:\Program Files\nodejs\node.exe C:\Users\manuc\Desktop\vigil\demo-target\.vigil\worktrees\fuzz-1\demo-target\node_modules\typescript\bin\tsc --noEmit
+Command failed: C:\Program Files\nodejs\node.exe .\.vigil\worktrees\fuzz-1\demo-target\node_modules\typescript\bin\tsc --noEmit
 - **m-100** (`src/semver-range.ts:55`, `ConditionalExpression`): Attempt 1: Mutant still Survived after new test | Attempt 2: Mutant still Survived after new test
 - **m-102** (`src/semver-range.ts:89`, `ConditionalExpression`): Attempt 1: Vitest suite failed: [34msatisfiesRange[39m([32m"0.0.0"[39m[33m,[39m [32m"*"[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
     [90m 38| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"1.2.3"[39m[33m,[39m [32m""[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
@@ -974,7 +974,7 @@ Error {
     Type 'string' is not assignable to type '"percent" | "fixed"'.
 
 
-Command failed: C:\Program Files\nodejs\node.exe C:\Users\manuc\Desktop\vigil\demo-target\.vigil\worktrees\m-27\demo-target\node_modules\typescript\bin\tsc --noEmit
+Command failed: C:\Program Files\nodejs\node.exe .\.vigil\worktrees\m-27\demo-target\node_modules\typescript\bin\tsc --noEmit
 - **m-297** (`src/cron-matcher.ts:62`, `ConditionalExpression`): Attempt 1: Vitest suite failed:  [39m  [35mif[39m (start [33m>[39m end) {
     [90m 74| [39m    throw new RangeError(`Cron range start ${start} exceeds end ${end}…
     [90m   | [39m          [31m^[39m
@@ -1035,6 +1035,6 @@ Command failed: C:\Program Files\nodejs\node.exe C:\Users\manuc\Desktop\vigil\de
 - Mutants Scanned: 1000
 - Fuzz Crashes Found: 12
 - Tirion Invocations: 72
-- Tokens Trimmed: 10508680
+- Cached / Trimmed Input Tokens: 10508680
 - Diff Guard Violations Blocked: 0
 - Total Runtime: 6h 32m

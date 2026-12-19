@@ -180,9 +180,11 @@ export async function triageWorkItem(
       deps.logger.log({
         runId,
         agent: "provider",
-        event: "rate_limit_failover",
+        event: failover.switched ? "rate_limit_failover" : "rate_limit_wait",
         itemId: item.itemId,
-        message: `switched ${failover.fromProvider ?? "unknown"} -> ${failover.toProvider ?? "same"} (reason: 429 quota, backoff ${failover.backoffMs}ms)`,
+        message: failover.switched
+          ? `switched ${failover.fromProvider ?? "unknown"} -> ${failover.toProvider ?? "unknown"} (reason: 429 quota, backoff ${failover.backoffMs}ms)`
+          : `rate-limit backoff ${failover.backoffMs}ms on ${failover.fromProvider ?? "unknown"} (no alternate provider configured)`,
       });
     }
   }

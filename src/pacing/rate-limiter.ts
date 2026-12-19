@@ -146,6 +146,10 @@ export class RateLimiter {
     this.consecutiveRateLimits = 0;
   }
 
+  recordTransientError(): void {
+    this.lastActivityMs = this.now();
+  }
+
   recordLlmCall(costUsd = 0): void {
     this.llmCalls += 1;
     this.costUsd += Math.max(0, costUsd);

@@ -11,6 +11,7 @@ import {
   commitAndCherryPick,
   getChangedFiles,
   getCommitDiff,
+  redactRepoPaths,
   removeWorktree,
 } from "../workspace/git.js";
 import {
@@ -155,12 +156,12 @@ function extractSuspectedBugNote(finalText: string): string | undefined {
   return undefined;
 }
 
-function tailLines(text: string, maxChars = 600): string {
-  const trimmed = text.trim();
-  if (trimmed.length <= maxChars) {
-    return trimmed;
+function tailLines(text: string, repoPath: string, maxChars = 600): string {
+  const sanitized = redactRepoPaths(text, repoPath).trim();
+  if (sanitized.length <= maxChars) {
+    return sanitized;
   }
-  return trimmed.slice(-maxChars);
+  return sanitized.slice(-maxChars);
 }
 
 function verifyFuzzRegressionContent(
@@ -369,7 +370,7 @@ export async function verifyAndCommitWorkItem(params: {
         diffGuardPassed: true,
         suitePassed: false,
         strykerKilled: false,
-        failureReason: `Vitest suite failed: ${tailLines(suiteRes.output)}`,
+        failureReason: `Vitest suite failed: ${tailLines(suiteRes.output, config.targetRepo)}`,
         deps,
       });
     }
@@ -432,7 +433,7 @@ export async function verifyAndCommitWorkItem(params: {
         diffGuardPassed: true,
         suitePassed: true,
         strykerKilled: true,
-        failureReason: `TypeScript check failed: ${tailLines(tscRes.output)}`,
+        failureReason: `TypeScript check failed: ${tailLines(tscRes.output, config.targetRepo)}`,
         deps,
       });
     }

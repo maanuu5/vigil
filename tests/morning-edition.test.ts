@@ -270,7 +270,9 @@ describe("Vigil Morning Edition and Digest Webhook", () => {
       expect(html).toContain("Diff guard violation: modified src/semver-range.ts");
       expect(html).toContain("Vitest assertion failed on edge version");
       expect(html).toContain("DIFF GUARD VIOLATIONS BLOCKED");
-      expect(html).toContain("TOKENS SAVED BY TIRION TRIMMING");
+      expect(html).toContain("CACHED / TRIMMED INPUT TOKENS");
+      expect(html).toContain("FUZZ CRASHES FOUND");
+      expect(html).not.toContain(dir);
 
       // XSS payloads must never appear unescaped in HTML or script JSON
       expect(html).not.toContain("<script>alert(");

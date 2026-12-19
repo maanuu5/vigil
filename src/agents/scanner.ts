@@ -168,7 +168,7 @@ export async function runScanner(
     runId,
     agent: "scanner",
     event: "dry_run_start",
-    message: `verifying baseline test suite in ${config.targetRepo}`,
+    message: `verifying baseline test suite in ${path.basename(config.targetRepo)}`,
   });
   await runDryRun(config.targetRepo, strykerRunner);
 

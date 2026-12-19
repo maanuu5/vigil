@@ -22,7 +22,7 @@ export function renderIncidents(data: MorningReportData): string {
 <section id="section-incidents">
   <h2>Overnight Incident &amp; Recovery Log</h2>
   <div class="callout callout-ok">
-    <strong>CLEAN UNATTENDED SHIFT:</strong> Zero <code>SIGKILL</code> interruptions or orphaned worktrees detected. All completed items preserved in SQLite WAL state.
+    <strong>CLEAN UNATTENDED SHIFT:</strong> 0 unexpected crashes — pull-the-plug recovery verified separately in automated <code>SIGKILL</code> tests. All completed items preserved in SQLite WAL state.
   </div>
 </section>`;
   }

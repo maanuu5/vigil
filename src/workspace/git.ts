@@ -44,6 +44,25 @@ export async function runGit(cwd: string, args: readonly string[]): Promise<GitC
   }
 }
 
+export function redactRepoPaths(text: string, repoPath: string): string {
+  const normalizedRoot = path.resolve(repoPath);
+  const variants = new Set([
+    normalizedRoot,
+    normalizedRoot.replaceAll("\\", "/"),
+    normalizedRoot.replace(/^[a-zA-Z]:/, (d) => d.toLowerCase()),
+    normalizedRoot.replace(/^[a-zA-Z]:/, (d) => d.toLowerCase()).replaceAll("\\", "/"),
+    normalizedRoot.replace(/^[a-zA-Z]:/, (d) => d.toUpperCase()),
+    normalizedRoot.replace(/^[a-zA-Z]:/, (d) => d.toUpperCase()).replaceAll("\\", "/"),
+  ]);
+  let cleaned = text;
+  for (const variant of variants) {
+    if (variant.length > 0) {
+      cleaned = cleaned.replaceAll(variant, ".");
+    }
+  }
+  return cleaned;
+}
+
 export async function getCurrentBranch(repoPath: string): Promise<string> {
   const { stdout } = await runGit(repoPath, ["rev-parse", "--abbrev-ref", "HEAD"]);
   return stdout.trim();

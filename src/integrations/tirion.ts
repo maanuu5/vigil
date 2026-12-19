@@ -73,8 +73,8 @@ export interface TirionInvocationResult {
 }
 
 /**
- * Resolves the Tirion executable path, checking the default Windows user install directory
- * when bare "tirion" is requested.
+ * Resolves the Tirion executable path, checking standard per-user install locations
+ * across Windows, macOS, and Linux when bare "tirion" is requested.
  */
 export function resolveTirionBin(
   configuredBin: string,
@@ -90,6 +90,18 @@ export function resolveTirionBin(
       if (fs.existsSync(candidate)) {
         return candidate;
       }
+    }
+    return configuredBin;
+  }
+  const home = env.HOME;
+  const candidates = [
+    ...(home ? [path.join(home, ".local", "bin", "tirion")] : []),
+    "/opt/homebrew/bin/tirion",
+    "/usr/local/bin/tirion",
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
     }
   }
   return configuredBin;

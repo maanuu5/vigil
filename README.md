@@ -7,6 +7,8 @@
 
 While you sleep, Vigil discovers surviving boundary/logic mutants via **StrykerJS** and edge-case runtime crashes via **`fast-check` property fuzzing**, triages noise with Omega structured JSON (`runJson`), authors minimal targeted Vitest tests inside isolated Git worktrees via sandboxed headless Tirion, and enforces a **4-Gate Deterministic Verifier** before cherry-picking commits onto a morning review branch. Every shift finishes by publishing ***Vigil Morning Edition*** (`runs/morning-edition.html`) and `runs/morning-report.md`.
 
+> **Preview Screenshot Slot:** Open `runs/morning-edition.html` with `node dist/cli.js open` and save a front-page capture to `docs/morning-edition.png` (`![Vigil Morning Edition](docs/morning-edition.png)`).
+
 ---
 
 ## Architecture
@@ -89,7 +91,20 @@ Vigil includes an automated real child-process `SIGKILL` integration test that k
 npx vitest run tests/crash-recovery.test.ts
 ```
 
-Or run an automated live `SIGKILL` + resume cycle against `demo-target`:
+To verify pull-the-plug recovery manually from the CLI (works on Linux, macOS, and Windows):
+
+```bash
+# 1. Start a live shift and interrupt mid-item (Ctrl+C or kill -9 <pid>)
+node --env-file=.env dist/cli.js run --target ./demo-target --max-items 5 --cooldown-sec 5
+
+# 2. Inspect preserved durable state before resuming
+node dist/cli.js status --target ./demo-target
+
+# 3. Resume — cleans orphaned worktrees and continues without repeating completed items
+node --env-file=.env dist/cli.js resume --target ./demo-target --max-items 5 --cooldown-sec 5
+```
+
+Or run the automated single-command crash simulation:
 
 ```bash
 node --env-file=.env dist/cli.js demo-crash --target ./demo-target
@@ -102,8 +117,8 @@ node --env-file=.env dist/cli.js demo-crash --target ./demo-target
 Our full unattended hackathon run (`vigil-2026-12-19T05-18-41`, committed under [runs/](runs/)) ran continuously from **10:48:41 AM to 17:20:59 IST** (`6h 32m`, exited `budget_stopped` on the `6.5h` wall-clock cap, **$0.00 Free Tier**):
 
 - **Baseline Scan:** `1,000` Stryker mutants instrumented (`52.2%` baseline mutation score, `478` surviving) + `12` shrunk `fast-check` property crashes seeded (`490` total queued).
-- **Verified Fixes:** `33` surviving mutants killed and committed cleanly to branch [`vigil/vigil-2026-12-19T05-18-41`](https://github.com/maanuu5/vigil/tree/vigil/vigil-2026-12-19T05-18-41), raising mutation score to **`55.4%` (`+3.2%`)**.
-- **Telemetry & Honesty:** `141` items processed, `72` headless Tirion invocations (`10,508,680` tokens trimmed via prompt optimization), `0` Diff Guard violations, `bug_suspected` edge crashes quarantined cleanly for human review, and `429` daily free-tier quota exhaustion logged and handled without crashing.
+- **Verified Fixes (Hours 1–4):** **`33` surviving mutants killed** (`32` mutants + `1` fuzz regression) and committed cleanly to branch [`vigil/vigil-2026-12-19T05-18-41`](https://github.com/maanuu5/vigil/tree/vigil/vigil-2026-12-19T05-18-41) (`44` Vitest assertions passing cleanly on branch), raising mutation score to **`55.4%` (`+3.2%`)**.
+- **Telemetry & Honesty:** `61` distinct resolved items (`33` killed, `10` `fuzz_crash` items quarantined as `bug_suspected` for human review, `1` equivalent skipped, `17` escalated after 2 attempts) across `72` headless Tirion sessions (`10,508,680` cached/trimmed input tokens, `0` Diff Guard violations). Across Hours 5–7, Google's 500-RPD free-tier daily quota was exhausted and handled gracefully with `117` logged `429` backoffs until the `6.5h` wall-clock stop.
 - **Artifacts:** [runs/night-shift.log](runs/night-shift.log) · [runs/night-shift.jsonl](runs/night-shift.jsonl) · [runs/morning-report.md](runs/morning-report.md) · [runs/morning-edition.html](runs/morning-edition.html).
 
 ---

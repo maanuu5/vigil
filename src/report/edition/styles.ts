@@ -165,6 +165,11 @@ h2 {
   flex-wrap: wrap;
   gap: 8px;
 }
+.table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -176,6 +181,10 @@ th, td {
   padding: 8px 10px;
   border-bottom: 1px solid var(--rule);
   vertical-align: top;
+}
+td code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 th {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

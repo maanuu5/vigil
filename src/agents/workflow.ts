@@ -13,11 +13,15 @@ import type { ProviderSlot } from "../config/providers.js";
 import type { VigilConfig } from "../config/schema.js";
 import type { SonarQubeClient } from "../integrations/sonarqube.js";
 import type { NightShiftLogger } from "../logging/logger.js";
-import type { RateLimiter } from "../pacing/rate-limiter.js";
+import { isRateLimitError, type RateLimiter } from "../pacing/rate-limiter.js";
 import { reconcileInterruptedRun } from "../state/reconcile.js";
 import type { VigilLessonMemory } from "../state/memory.js";
 import type { VigilStateStore, WorkItemRecord } from "../state/store.js";
-import { ensureShiftBranch, getCurrentBranch } from "../workspace/git.js";
+import {
+  ensureShiftBranch,
+  getCurrentBranch,
+  redactRepoPaths,
+} from "../workspace/git.js";
 import type { StrykerCommandRunner } from "../workspace/stryker.js";
 import { runTestAuthor, type AuthorResult, type TirionExecutor } from "./author.js";
 import { runScanner, type FuzzCrashCollector } from "./scanner.js";
@@ -258,6 +262,84 @@ function buildRunId(now: Date = new Date()): string {
   return `vigil-${stamp}`;
 }
 
+function persistFinalMutationScore(store: VigilStateStore, runId: string): void {
+  const run = store.getRun(runId);
+  if (!run) {
+    return;
+  }
+  const summary = store.getRunSummary(runId);
+  if (run.totalMutants <= 0) {
+    return;
+  }
+  const effectiveKilled = run.baselineKilled + summary.killedMutants;
+  const finalScore = Math.min(100, Math.round((effectiveKilled / run.totalMutants) * 1000) / 10);
+  store.updateRunMetrics(runId, { finalScore });
+}
+
+function isDailyQuotaMessage(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes("requests per day") ||
+    lower.includes("generaterequestsperday") ||
+    lower.includes("daily reset")
+  );
+}
+
+async function handleTransientWorkflowFailure(params: {
+  readonly runId: string;
+  readonly item: WorkItemRecord;
+  readonly error: unknown;
+  readonly config: VigilConfig;
+  readonly deps: ShiftWorkflowDeps;
+}): Promise<{ readonly quotaExhausted: boolean }> {
+  const rawMsg = params.error instanceof Error ? params.error.message : String(params.error);
+  const msg = redactRepoPaths(rawMsg, params.config.targetRepo);
+  const current = params.deps.store.getWorkItem(params.runId, params.item.itemId) ?? params.item;
+  const nextStatus = current.attempts >= 2 ? "escalated" : "queued";
+  params.deps.store.updateWorkItem(params.runId, params.item.itemId, {
+    status: nextStatus,
+    worktreePath: null,
+    escalationReason: nextStatus === "escalated" ? msg : undefined,
+  });
+  params.deps.logger.log({
+    runId: params.runId,
+    agent: "system",
+    event: "item_error",
+    itemId: params.item.itemId,
+    message: `${params.item.itemId} transient workflow error (${nextStatus}): ${msg}`,
+  });
+  params.deps.rateLimiter.recordTransientError();
+  await params.deps.rateLimiter.handleRateLimit();
+  return {
+    quotaExhausted: isRateLimitError(params.error) && isDailyQuotaMessage(rawMsg),
+  };
+}
+
+function stopShiftForBudget(params: {
+  readonly runId: string;
+  readonly shiftBranch: string;
+  readonly processedItems: number;
+  readonly reason: string;
+  readonly store: VigilStateStore;
+  readonly logger: NightShiftLogger;
+}): ShiftLoopResult {
+  persistFinalMutationScore(params.store, params.runId);
+  params.store.updateRunStatus(params.runId, "budget_stopped");
+  params.logger.log({
+    runId: params.runId,
+    agent: "system",
+    event: "budget_stopped",
+    message: `stopping shift: ${params.reason}`,
+  });
+  return {
+    runId: params.runId,
+    shiftBranch: params.shiftBranch,
+    status: "budget_stopped",
+    processedItems: params.processedItems,
+    stopReason: params.reason,
+  };
+}
+
 /**
  * Main overnight shift orchestrator: reconciles any interrupted run, scans baseline,
  * and iterates queued items inside Omega checkpointed workflows within rate/budget caps.
@@ -295,7 +377,7 @@ export async function runShiftLoop(
       runId,
       agent: "system",
       event: "shift_started",
-      message: `started shift ${runId} on ${config.targetRepo} (branch=${shiftBranch})`,
+      message: `started shift ${runId} on ${path.basename(config.targetRepo)} (branch=${shiftBranch})`,
     });
   }
 
@@ -308,23 +390,20 @@ export async function runShiftLoop(
   });
 
   let processedItems = 0;
+  let consecutiveDailyQuotaErrors = 0;
+  const maxQuotaErrors = Math.max(3, deps.triageProviders.length * 3);
+
   for (;;) {
     const budget = deps.rateLimiter.checkBudget();
     if (!budget.allowed) {
-      deps.store.updateRunStatus(runId, "budget_stopped");
-      deps.logger.log({
-        runId,
-        agent: "system",
-        event: "budget_stopped",
-        message: `stopping shift: ${budget.reason}`,
-      });
-      return {
+      return stopShiftForBudget({
         runId,
         shiftBranch,
-        status: "budget_stopped",
         processedItems,
-        stopReason: budget.reason,
-      };
+        reason: budget.reason,
+        store: deps.store,
+        logger: deps.logger,
+      });
     }
 
     const nextItem = deps.store.getNextQueuedItem(runId);
@@ -341,28 +420,34 @@ export async function runShiftLoop(
         config,
         deps,
       });
+      consecutiveDailyQuotaErrors = 0;
+      deps.rateLimiter.recordItemProcessed();
+      processedItems += 1;
     } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      const current = deps.store.getWorkItem(runId, nextItem.itemId) ?? nextItem;
-      const nextStatus = current.attempts >= 2 ? "escalated" : "queued";
-      deps.store.updateWorkItem(runId, nextItem.itemId, {
-        status: nextStatus,
-        worktreePath: null,
-        escalationReason: nextStatus === "escalated" ? msg : undefined,
-      });
-      deps.logger.log({
+      const outcome = await handleTransientWorkflowFailure({
         runId,
-        agent: "system",
-        event: "item_error",
-        itemId: nextItem.itemId,
-        message: `${nextItem.itemId} transient workflow error (${nextStatus}): ${msg}`,
+        item: nextItem,
+        error,
+        config,
+        deps,
       });
-      await deps.rateLimiter.handleRateLimit();
+      consecutiveDailyQuotaErrors = outcome.quotaExhausted
+        ? consecutiveDailyQuotaErrors + 1
+        : 0;
+      if (consecutiveDailyQuotaErrors >= maxQuotaErrors) {
+        return stopShiftForBudget({
+          runId,
+          shiftBranch,
+          processedItems,
+          reason: "All configured LLM providers exhausted daily quota",
+          store: deps.store,
+          logger: deps.logger,
+        });
+      }
     }
-    deps.rateLimiter.recordItemProcessed();
-    processedItems += 1;
   }
 
+  persistFinalMutationScore(deps.store, runId);
   deps.store.updateRunStatus(runId, "completed");
   deps.logger.log({
     runId,

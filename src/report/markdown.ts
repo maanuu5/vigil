@@ -134,7 +134,7 @@ export function renderMarkdownReport(data: MorningReportData): string {
     `- Mutants Scanned: ${data.run.totalMutants}`,
     `- Fuzz Crashes Found: ${data.run.fuzzCrashesFound}`,
     `- Tirion Invocations: ${data.summary.tirionInvocations}`,
-    `- Tokens Trimmed: ${data.summary.tokensTrimmed}`,
+    `- Cached / Trimmed Input Tokens: ${data.summary.tokensTrimmed}`,
     `- Diff Guard Violations Blocked: ${data.summary.diffGuardViolations}`,
     `- Total Runtime: ${data.durationLabel}`,
     "",

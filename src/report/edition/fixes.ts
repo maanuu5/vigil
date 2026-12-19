@@ -41,6 +41,7 @@ function renderMutationSection(items: readonly WorkItemRecord[]): string {
   }
   return `
   <h3>Mutation Analysis (${items.length} Killed)</h3>
+  <div class="table-wrap">
   <table>
     <thead>
       <tr>
@@ -52,7 +53,8 @@ function renderMutationSection(items: readonly WorkItemRecord[]): string {
       </tr>
     </thead>
     <tbody>${items.map(renderMutantRow).join("")}</tbody>
-  </table>`;
+  </table>
+  </div>`;
 }
 
 function renderFuzzSection(data: MorningReportData): string {
@@ -64,6 +66,7 @@ function renderFuzzSection(data: MorningReportData): string {
   }
   return `
   <h3>Property Fuzzing (${data.fuzzFixes.length} Regression Tests Added)</h3>
+  <div class="table-wrap">
   <table>
     <thead>
       <tr>
@@ -76,7 +79,8 @@ function renderFuzzSection(data: MorningReportData): string {
       </tr>
     </thead>
     <tbody>${data.fuzzFixes.map(renderFuzzRow).join("")}</tbody>
-  </table>`;
+  </table>
+  </div>`;
 }
 
 /**

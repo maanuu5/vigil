@@ -20,6 +20,7 @@ function renderBugSuspectedBlock(items: readonly WorkItemRecord[]): string {
   <div class="callout callout-danger" id="flagged-human-review">
     <strong>Flagged for Human Review (Quarantined src/ Issues):</strong>
     ${items.length} item(s) identified as genuine production defects. Vigil's Diff Guard refused to modify <code>src/</code>.
+    <div class="table-wrap">
     <table>
       <thead>
         <tr>
@@ -31,6 +32,7 @@ function renderBugSuspectedBlock(items: readonly WorkItemRecord[]): string {
       </thead>
       <tbody>${items.map(renderBugRow).join("")}</tbody>
     </table>
+    </div>
   </div>`;
 }
 
@@ -59,6 +61,7 @@ function renderEscalatedBlock(items: readonly EscalatedItemDetail[]): string {
   }
   return `
   <h3>Escalated After 2 Attempts (${items.length})</h3>
+  <div class="table-wrap">
   <table>
     <thead>
       <tr>
@@ -69,7 +72,8 @@ function renderEscalatedBlock(items: readonly EscalatedItemDetail[]): string {
       </tr>
     </thead>
     <tbody>${items.map(renderEscalatedRow).join("")}</tbody>
-  </table>`;
+  </table>
+  </div>`;
 }
 
 function renderEquivalentBlock(items: readonly WorkItemRecord[]): string {

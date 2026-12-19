@@ -64,9 +64,14 @@ describe("RateLimiter", () => {
     const fourth = await limiter.handleRateLimit();
     expect(fourth.backoffMs).toBe(120_000);
 
-    expect(sleeps).toEqual([15_000, 30_000, 60_000, 120_000, 120_000]);
-    expect(limiter.getStats().rateLimitHits).toBe(4);
-    expect(limiter.getStats().failovers).toBe(4);
+    // recordTransientError must preserve consecutiveRateLimits escalation (unlike recordItemProcessed)
+    limiter.recordTransientError();
+    const fifth = await limiter.handleRateLimit();
+    expect(fifth.backoffMs).toBe(120_000);
+
+    expect(sleeps).toEqual([15_000, 30_000, 60_000, 120_000, 120_000, 120_000]);
+    expect(limiter.getStats().rateLimitHits).toBe(5);
+    expect(limiter.getStats().failovers).toBe(5);
   });
 
   it("stops when wall-clock, item, call, or cost caps are reached", () => {

@@ -11,6 +11,7 @@ import {
   getCommitDiff,
   getCurrentBranch,
   pruneWorktrees,
+  redactRepoPaths,
   removeWorktree,
   runGit,
 } from "../src/workspace/git.js";
@@ -125,5 +126,8 @@ describe("git worktree manager", () => {
 
     await removeWorktree(subDir, effectiveWt);
     expect(fs.existsSync(wtBase)).toBe(false);
+    expect(redactRepoPaths(`Error in ${path.resolve(rootRepo)}/src/a.ts`, rootRepo)).toBe(
+      "Error in ./src/a.ts",
+    );
   }, 15_000);
 });

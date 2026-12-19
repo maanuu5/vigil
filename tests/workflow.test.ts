@@ -299,7 +299,7 @@ describe("runShiftLoop with Omega defineWorkflow checkpoints", () => {
         buildTriageProvider: flakyTriage,
       });
       expect(result.status).toBe("completed");
-      expect(result.processedItems).toBeGreaterThanOrEqual(2);
+      expect(result.processedItems).toBe(2);
       const logContent = fs.readFileSync(logger.logPath, "utf8");
       expect(logContent).toContain("transient workflow error");
     } finally {
@@ -307,4 +307,67 @@ describe("runShiftLoop with Omega defineWorkflow checkpoints", () => {
       store.close();
     }
   }, 15_000);
+
+  it("stops early with budget_stopped when daily quota is persistently exhausted", async () => {
+    const repo = await initSampleTargetRepo();
+    const stateDir = path.join(repo, ".vigil");
+    const runsDir = path.join(repo, "runs");
+    const config = loadVigilConfig(
+      {},
+      { targetRepo: repo, stateDir, runsDir, runId: "run-wf-quota", cooldownSec: 0, maxHours: 1 },
+      repo,
+    );
+    const store = new VigilStateStore(path.join(stateDir, "vigil.sqlite"));
+    const memory = await VigilLessonMemory.open(path.join(stateDir, "memory.sqlite"));
+    const logger = new NightShiftLogger({ runsDir });
+    const providers = [
+      { id: "google", vendor: "google" as const, model: "google:gemini-3.1-flash-lite", triageOnly: false },
+    ];
+    const rateLimiter = new RateLimiter({
+      cooldownSec: 0,
+      maxHours: 1,
+      maxLlmCalls: 50,
+      maxCostUsd: 0,
+      backoffScheduleSec: [0],
+      providers,
+    });
+    const strykerRunner: StrykerCommandRunner = {
+      async run(workDir, args) {
+        if (!args.includes("--dryRunOnly")) {
+          const outDir = path.join(workDir, "reports", "mutation");
+          fs.mkdirSync(outDir, { recursive: true });
+          fs.copyFileSync(FIXTURE_PATH, path.join(outDir, "mutation.json"));
+        }
+        return { stdout: "", stderr: "" };
+      },
+    };
+    const deadProvider = (modelSpec: string): ModelProvider => ({
+      id: modelSpec,
+      supports: ["text"],
+      async generate() {
+        throw new Error("429 GenerateRequestsPerDayPerProjectPerModel-FreeTier exhausted");
+      },
+    });
+
+    try {
+      const result = await runShiftLoop(config, {
+        store,
+        memory,
+        logger,
+        rateLimiter,
+        sonarClient: new SonarQubeClient(),
+        triageProviders: providers,
+        workerProviders: providers,
+        hostEnv: {},
+        strykerRunner,
+        buildTriageProvider: deadProvider,
+      });
+      expect(result.status).toBe("budget_stopped");
+      expect(result.stopReason).toContain("exhausted daily quota");
+      expect(store.getRun("run-wf-quota")?.finalScore).not.toBeNull();
+    } finally {
+      memory.close();
+      store.close();
+    }
+  });
 });
