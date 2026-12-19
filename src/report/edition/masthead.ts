@@ -111,12 +111,78 @@ function renderOwlSealSvg(): string {
   </svg>`;
 }
 
+function renderSonarGateCallout(data: MorningReportData): string {
+  const gate = data.sonarGateDetail;
+  const metaParts: string[] = [];
+  if (gate.commitSha) {
+    metaParts.push(`Commit <code>${escapeHtml(gate.commitSha.slice(0, 7))}</code>`);
+  }
+  if (gate.analysisId) {
+    metaParts.push(`Analysis <code>${escapeHtml(gate.analysisId)}</code>`);
+  }
+  if (gate.checkedAt) {
+    metaParts.push(`Checked <code>${escapeHtml(gate.checkedAt)}</code>`);
+  }
+  if (gate.dashboardUrl) {
+    metaParts.push(
+      `<a href="${escapeHtml(gate.dashboardUrl)}" target="_blank" rel="noopener" style="color:inherit;font-weight:700;">Open SonarQube Cloud Dashboard</a>`,
+    );
+  }
+  const metaLine = metaParts.length > 0 ? `<div style="margin-top:4px;font-size:0.84rem;">${metaParts.join(" · ")}</div>` : "";
+
+  if (gate.mergeReady === false) {
+    const conds =
+      gate.failingConditions.length > 0
+        ? `<ul style="margin:6px 0 0;padding-left:18px;">${gate.failingConditions
+            .map(
+              (c) =>
+                `<li><code>${escapeHtml(c.metricKey)}</code>: <strong>${escapeHtml(c.actualValue ?? "?")}</strong> (status: ${escapeHtml(c.status)}${c.errorThreshold ? `, threshold ${escapeHtml(c.errorThreshold)}` : ""})</li>`,
+            )
+            .join("")}</ul>`
+        : "";
+    return `<div class="callout callout-alert" style="margin-top:12px;">
+      <strong>MERGE BLOCKED (${escapeHtml(gate.status)}):</strong> Shift branch has NOT cleared the SonarQube Quality Gate.${conds}${metaLine}
+    </div>`;
+  }
+
+  if (gate.mergeReady === true) {
+    return `<div class="callout" style="margin-top:12px;">
+      <strong>MERGE-READY (SonarQube ${escapeHtml(gate.status)}):</strong> Shift branch cleared all Quality Gate conditions.${metaLine}
+    </div>`;
+  }
+
+  return metaLine ? `<div class="callout" style="margin-top:12px;"><strong>SonarQube Target Analysis</strong>${metaLine}</div>` : "";
+}
+
+function renderSonarTriageBreakdownBox(data: MorningReportData): string {
+  if (data.sonarTriageFiles.length === 0) {
+    return "";
+  }
+  const totalPrioritized = data.sonarTriageFiles.reduce((sum, f) => sum + f.totalItems, 0);
+  const totalKilled = data.sonarTriageFiles.reduce((sum, f) => sum + f.killedItems, 0);
+  const rows = data.sonarTriageFiles
+    .slice(0, 6)
+    .map(
+      (f) =>
+        `<li><code>${escapeHtml(f.filePath)}</code>: <strong>${f.hotspotCount}</strong> hotspot(s), <strong>${f.issueCount}</strong> issue(s) -> <strong>${f.killedItems}/${f.totalItems}</strong> prioritized killed</li>`,
+    )
+    .join("");
+  return `<div class="callout" style="margin-top:12px;">
+    <strong>SonarQube-Driven Triage Priority:</strong> Matched ${data.sonarTriageFiles.length} hotspot target file(s) (${totalKilled}/${totalPrioritized} prioritized mutants killed).
+    <ul style="margin:6px 0 0;padding-left:18px;">${rows}</ul>
+  </div>`;
+}
+
 /**
  * Renders the classic black-and-white broadsheet Masthead, Gazette ears,
  * Executive Lead, engraved SVG charts, and Copyable Merge Bar.
  */
 export function renderMasthead(data: MorningReportData): string {
   const gateText = `SONARQUBE QUALITY GATE: ${data.sonarQualityGate}`;
+  const mergePrefix =
+    data.sonarGateDetail.mergeReady === false
+      ? "MERGE BLOCKED BY QUALITY GATE:"
+      : "MORNING REVIEW BRANCH:";
 
   return `
 <header class="masthead">
@@ -139,16 +205,18 @@ export function renderMasthead(data: MorningReportData): string {
   </div>
   <div class="subbar">
     <span>ISSUE #01 · PUBLISHED ${escapeHtml(data.publishedLabel)} · ${escapeHtml(data.durationLabel)} UNATTENDED</span>
-    <span>COST: ${escapeHtml(data.costLabel)} · RUN ${escapeHtml(data.run.runId)}</span>
+    <span>STATUS: ${escapeHtml(data.run.status)} · COST: ${escapeHtml(data.costLabel)} · RUN ${escapeHtml(data.run.runId)}</span>
   </div>
   <h2 class="headline">${escapeHtml(data.headline)}</h2>
   <p class="deck">${escapeHtml(data.executiveDeck)}</p>
+  ${renderSonarGateCallout(data)}
+  ${renderSonarTriageBreakdownBox(data)}
   <div class="front-grid">
     ${renderEngravedCoverageChart(data)}
     ${renderEngravedModuleChart(data)}
   </div>
   <div class="merge-bar">
-    <span><strong>MORNING REVIEW BRANCH:</strong> <code>${escapeHtml(data.mergeCommand)}</code></span>
+    <span><strong>${mergePrefix}</strong> <code>${escapeHtml(data.mergeCommand)}</code></span>
     <button type="button" class="btn copy-btn" data-copy="${escapeHtml(data.mergeCommand)}">Copy merge command</button>
   </div>
 </header>`;

@@ -1,6 +1,11 @@
 import path from "node:path";
 import type { VigilConfig } from "../config/schema.js";
-import type { FileHotspotMetrics, SonarQubeClient } from "../integrations/sonarqube.js";
+import {
+  normalizeSonarPath,
+  type FileHotspotMetrics,
+  type SonarHotspotReport,
+  type SonarQubeClient,
+} from "../integrations/sonarqube.js";
 import type { NightShiftLogger } from "../logging/logger.js";
 import type { VigilStateStore, WorkItemSeed } from "../state/store.js";
 import { collectFastCheckCrashes } from "../workspace/fuzzer.js";
@@ -62,13 +67,20 @@ function toRelativePosix(targetRepo: string, filePath: string): string {
 function findHotspot(
   hotspots: ReadonlyMap<string, FileHotspotMetrics>,
   relPath: string,
+  targetSubdir?: string,
 ): FileHotspotMetrics | undefined {
-  const direct = hotspots.get(relPath);
+  const normTarget = normalizeSonarPath(relPath, targetSubdir);
+  const direct = hotspots.get(normTarget) ?? hotspots.get(relPath);
   if (direct) {
     return direct;
   }
   for (const [key, metrics] of hotspots.entries()) {
-    if (key.endsWith(`/${relPath}`) || relPath.endsWith(`/${key}`)) {
+    const normKey = normalizeSonarPath(key, targetSubdir);
+    if (
+      normKey === normTarget ||
+      normKey.endsWith(`/${normTarget}`) ||
+      normTarget.endsWith(`/${normKey}`)
+    ) {
       return metrics;
     }
   }
@@ -90,14 +102,22 @@ export function computePriorityScore(
   return hotspotBonus + issueBonus + severityWeight;
 }
 
+function isPrioritizedBySonar(hotspot?: FileHotspotMetrics): boolean {
+  if (!hotspot) {
+    return false;
+  }
+  return hotspot.isHotspot || hotspot.issueCount > 0 || hotspot.hotspotCount > 0;
+}
+
 function mutantToSeed(
   targetRepo: string,
   mutant: ParsedMutant,
   index: number,
   hotspots: ReadonlyMap<string, FileHotspotMetrics>,
 ): WorkItemSeed {
+  const targetSubdir = path.basename(targetRepo);
   const relPath = toRelativePosix(targetRepo, mutant.filePath);
-  const hotspot = findHotspot(hotspots, relPath);
+  const hotspot = findHotspot(hotspots, relPath, targetSubdir);
   return {
     itemId: `m-${index + 1}`,
     kind: "mutant",
@@ -111,6 +131,9 @@ function mutantToSeed(
     replacementCode: mutant.replacementCode,
     priorityScore: computePriorityScore(mutant.mutatorName, "mutant", hotspot),
     sonarHotspot: hotspot?.isHotspot ?? false,
+    sonarHotspotCount: hotspot?.hotspotCount ?? 0,
+    sonarIssueCount: hotspot?.issueCount ?? 0,
+    prioritizedBySonar: isPrioritizedBySonar(hotspot),
   };
 }
 
@@ -119,8 +142,9 @@ function fuzzCrashToSeed(
   crash: FuzzCrashSeed,
   hotspots: ReadonlyMap<string, FileHotspotMetrics>,
 ): WorkItemSeed {
+  const targetSubdir = path.basename(targetRepo);
   const relPath = toRelativePosix(targetRepo, crash.filePath);
-  const hotspot = findHotspot(hotspots, relPath);
+  const hotspot = findHotspot(hotspots, relPath, targetSubdir);
   return {
     itemId: crash.crashId,
     kind: "fuzz_crash",
@@ -132,7 +156,63 @@ function fuzzCrashToSeed(
     replacementCode: crash.errorSummary,
     priorityScore: computePriorityScore(crash.functionName, "fuzz_crash", hotspot),
     sonarHotspot: hotspot?.isHotspot ?? false,
+    sonarHotspotCount: hotspot?.hotspotCount ?? 0,
+    sonarIssueCount: hotspot?.issueCount ?? 0,
+    prioritizedBySonar: isPrioritizedBySonar(hotspot),
   };
+}
+
+function logSonarTriageMatch(
+  runId: string,
+  targetRepo: string,
+  hotspotReport: SonarHotspotReport,
+  allSeeds: readonly WorkItemSeed[],
+  logger: NightShiftLogger,
+): void {
+  if (!hotspotReport.available || allSeeds.length === 0) {
+    return;
+  }
+  const targetSubdir = path.basename(targetRepo);
+  const targetFiles = [...new Set(allSeeds.map((s) => normalizeSonarPath(s.filePath, targetSubdir)))];
+  const matched: { filePath: string; hotspots: number; issues: number; boost: number }[] = [];
+
+  for (const relFile of targetFiles) {
+    const metrics = findHotspot(hotspotReport.files, relFile, targetSubdir);
+    if (metrics) {
+      const boost = (metrics.isHotspot ? 50 : 0) + metrics.issueCount * 10;
+      matched.push({
+        filePath: relFile,
+        hotspots: metrics.hotspotCount,
+        issues: metrics.issueCount,
+        boost,
+      });
+    }
+  }
+
+  if (matched.length === 0) {
+    logger.log({
+      runId,
+      agent: "triage",
+      event: "sonar_target_mismatch",
+      message: `SONAR_TARGET_MISMATCH: SonarQube returned ${hotspotReport.files.size} file(s), but 0 matched target files (${targetFiles.slice(0, 5).join(", ")})`,
+      details: {
+        sonarFileCount: hotspotReport.files.size,
+        sampleTargetFiles: targetFiles.slice(0, 5),
+      },
+    });
+    return;
+  }
+
+  const summaryList = matched
+    .map((m) => `${m.filePath}(hotspots=${m.hotspots}, issues=${m.issues}, +${m.boost}pt)`)
+    .join(", ");
+  logger.log({
+    runId,
+    agent: "triage",
+    event: "sonar_triage_matched",
+    message: `SonarQube matched ${matched.length}/${targetFiles.length} target files for prioritization: ${summaryList}`,
+    details: { matchedFiles: matched },
+  });
 }
 
 /**
@@ -199,6 +279,7 @@ export async function runScanner(
   );
 
   const allSeeds = [...mutantSeeds, ...fuzzSeeds];
+  logSonarTriageMatch(runId, config.targetRepo, hotspotReport, allSeeds, deps.logger);
   const seededCount = deps.store.seedWorkItems(runId, allSeeds);
 
   deps.store.updateRunMetrics(runId, {

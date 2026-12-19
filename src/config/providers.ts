@@ -31,37 +31,95 @@ function readNonEmpty(env: Record<string, string | undefined>, key: string): str
   return value && value.length > 0 ? value : undefined;
 }
 
+function parseExtraFallbackSlots(
+  env: Record<string, string | undefined>,
+  seenModels: Set<string>,
+): ProviderSlot[] {
+  const rawList = [
+    readNonEmpty(env, "OMEGA_SECONDARY_MODEL"),
+    ...(readNonEmpty(env, "OMEGA_FALLBACK_MODELS")?.split(",") ?? []),
+  ]
+    .map((entry) => entry?.trim())
+    .filter((entry): entry is string => Boolean(entry && entry.length > 0));
+
+  const extra: ProviderSlot[] = [];
+  let seq = 2;
+  for (const modelSpec of rawList) {
+    if (seenModels.has(modelSpec)) {
+      continue;
+    }
+    const colonIdx = modelSpec.indexOf(":");
+    const vendorRaw = colonIdx > 0 ? modelSpec.slice(0, colonIdx) : "";
+    const vendorMap: Record<string, { vendor: ProviderVendor; apiKeyEnv: string }> = {
+      google: { vendor: "google", apiKeyEnv: "GEMINI_API_KEY" },
+      openrouter: { vendor: "openrouter", apiKeyEnv: "OPENROUTER_API_KEY" },
+      groq: { vendor: "groq", apiKeyEnv: "GROQ_API_KEY" },
+    };
+    const meta = vendorMap[vendorRaw];
+    if (!meta || !readNonEmpty(env, meta.apiKeyEnv)) {
+      continue;
+    }
+    seenModels.add(modelSpec);
+    extra.push({
+      id: `${meta.vendor}-${seq}`,
+      vendor: meta.vendor,
+      model: modelSpec,
+      apiKeyEnv: meta.apiKeyEnv,
+      triageOnly: meta.vendor === "groq",
+    });
+    seq += 1;
+  }
+  return extra;
+}
+
+/**
+ * Strips any `<vendor>:` prefix from a model specification for Tirion CLI invocation.
+ */
+export function extractModelName(modelSpec: string): string {
+  const colonIdx = modelSpec.indexOf(":");
+  return colonIdx >= 0 ? modelSpec.slice(colonIdx + 1) : modelSpec;
+}
+
 /**
  * Builds the ordered $0 free-tier LLM provider pool from environment variables.
  */
 export function buildProviderPool(env: Record<string, string | undefined>): ProviderSlot[] {
   const pool: ProviderSlot[] = [];
+  const seenModels = new Set<string>();
 
   if (readNonEmpty(env, "GEMINI_API_KEY")) {
+    const model = readNonEmpty(env, "OMEGA_PRIMARY_MODEL") ?? DEFAULT_PRIMARY_MODEL;
+    seenModels.add(model);
     pool.push({
       id: "google",
       vendor: "google",
-      model: readNonEmpty(env, "OMEGA_PRIMARY_MODEL") ?? DEFAULT_PRIMARY_MODEL,
+      model,
       apiKeyEnv: "GEMINI_API_KEY",
       triageOnly: false,
     });
   }
 
   if (readNonEmpty(env, "OPENROUTER_API_KEY")) {
+    const model = readNonEmpty(env, "OMEGA_FALLBACK_MODEL") ?? DEFAULT_FALLBACK_MODEL;
+    seenModels.add(model);
     pool.push({
       id: "openrouter",
       vendor: "openrouter",
-      model: readNonEmpty(env, "OMEGA_FALLBACK_MODEL") ?? DEFAULT_FALLBACK_MODEL,
+      model,
       apiKeyEnv: "OPENROUTER_API_KEY",
       triageOnly: false,
     });
   }
 
+  pool.push(...parseExtraFallbackSlots(env, seenModels));
+
   if (readNonEmpty(env, "GROQ_API_KEY")) {
+    const model = readNonEmpty(env, "OMEGA_TRIAGE_MODEL") ?? DEFAULT_GROQ_TRIAGE_MODEL;
+    seenModels.add(model);
     pool.push({
       id: "groq",
       vendor: "groq",
-      model: readNonEmpty(env, "OMEGA_TRIAGE_MODEL") ?? DEFAULT_GROQ_TRIAGE_MODEL,
+      model,
       apiKeyEnv: "GROQ_API_KEY",
       triageOnly: true,
     });
@@ -69,10 +127,12 @@ export function buildProviderPool(env: Record<string, string | undefined>): Prov
 
   const ollamaUrl = readNonEmpty(env, "OLLAMA_BASE_URL");
   if (ollamaUrl) {
+    const model = readNonEmpty(env, "OMEGA_OLLAMA_MODEL") ?? DEFAULT_OLLAMA_MODEL;
+    seenModels.add(model);
     pool.push({
       id: "ollama",
       vendor: "ollama",
-      model: readNonEmpty(env, "OMEGA_OLLAMA_MODEL") ?? DEFAULT_OLLAMA_MODEL,
+      model,
       baseUrl: ollamaUrl,
       triageOnly: false,
     });

@@ -130,14 +130,16 @@ export async function triageWorkItem(
 
   let lastError: unknown;
   for (let attempt = 0; attempt < maxTries; attempt += 1) {
-    const slot =
-      deps.rateLimiter.currentProvider() ??
-      deps.triageProviders[attempt % deps.triageProviders.length]!;
+    const slot = deps.rateLimiter.currentProvider("triage");
+    if (!slot) {
+      break;
+    }
     const provider = providerFactory(slot.model);
 
     try {
       deps.rateLimiter.recordLlmCall(0);
       const { decision, tokensUsed } = await runSingleTriageAttempt(prompt, provider);
+      deps.rateLimiter.recordProviderSuccess(slot.id);
 
       if (decision.verdict === "equivalent") {
         deps.store.updateWorkItem(runId, item.itemId, {
@@ -176,7 +178,7 @@ export async function triageWorkItem(
       if (!isRateLimitError(error)) {
         throw error;
       }
-      const failover = await deps.rateLimiter.handleRateLimit();
+      const failover = await deps.rateLimiter.handleRateLimit(error, slot.id);
       deps.logger.log({
         runId,
         agent: "provider",
@@ -184,8 +186,11 @@ export async function triageWorkItem(
         itemId: item.itemId,
         message: failover.switched
           ? `switched ${failover.fromProvider ?? "unknown"} -> ${failover.toProvider ?? "unknown"} (reason: 429 quota, backoff ${failover.backoffMs}ms)`
-          : `rate-limit backoff ${failover.backoffMs}ms on ${failover.fromProvider ?? "unknown"} (no alternate provider configured)`,
+          : `rate-limit backoff ${failover.backoffMs}ms on ${failover.fromProvider ?? "unknown"} (${failover.providerExhausted ? "provider exhausted" : "no alternate provider configured"})`,
       });
+      if (failover.allExhausted) {
+        break;
+      }
     }
   }
 

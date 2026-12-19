@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 
@@ -27,6 +28,10 @@ export const VigilConfigSchema = z.object({
   maxHours: z.number().positive().max(24).default(6.5),
   maxItems: z.number().int().positive().optional(),
   maxLlmCalls: z.number().int().positive().default(250),
+  maxLlmCallsPerHour: z.number().int().positive().optional(),
+  minLlmDelayMs: z.number().nonnegative().default(0),
+  maxConsecutiveBackoffs: z.number().int().positive().default(5),
+  maxTotalQuotaWaitMinutes: z.number().positive().default(15),
   maxCostUsd: z.number().nonnegative().default(0),
   cooldownSec: z.number().nonnegative().default(20),
   tirionTimeoutSec: z.number().int().positive().default(180),
@@ -53,6 +58,10 @@ export interface ConfigOverrides {
   readonly maxHours?: number;
   readonly maxItems?: number;
   readonly maxLlmCalls?: number;
+  readonly maxLlmCallsPerHour?: number;
+  readonly minLlmDelayMs?: number;
+  readonly maxConsecutiveBackoffs?: number;
+  readonly maxTotalQuotaWaitMinutes?: number;
   readonly maxCostUsd?: number;
   readonly cooldownSec?: number;
   readonly tirionTimeoutSec?: number;
@@ -79,6 +88,47 @@ function resolveDir(baseDir: string, maybeRelative: string | undefined, fallback
   return path.isAbsolute(raw) ? raw : path.resolve(baseDir, raw);
 }
 
+function readTargetSonarProperty(targetRepo: string, propName: string): string | undefined {
+  const propsPath = path.join(targetRepo, "sonar-project.properties");
+  if (!fs.existsSync(propsPath)) {
+    return undefined;
+  }
+  const lines = fs.readFileSync(propsPath, "utf8").split(/\r?\n/);
+  const prefix = `${propName}=`;
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (trimmed.startsWith(prefix)) {
+      const value = trimmed.slice(prefix.length).trim();
+      return value.length > 0 ? value : undefined;
+    }
+  }
+  return undefined;
+}
+
+function parseEnvPositiveInt(
+  env: Record<string, string | undefined>,
+  key: string,
+): number | undefined {
+  const raw = nonEmptyEnv(env, key);
+  if (!raw) {
+    return undefined;
+  }
+  const num = Number(raw);
+  return Number.isInteger(num) && num > 0 ? num : undefined;
+}
+
+function parseEnvPositiveNumber(
+  env: Record<string, string | undefined>,
+  key: string,
+): number | undefined {
+  const raw = nonEmptyEnv(env, key);
+  if (!raw) {
+    return undefined;
+  }
+  const num = Number(raw);
+  return Number.isFinite(num) && num > 0 ? num : undefined;
+}
+
 /**
  * Loads and validates Vigil runtime configuration from environment variables and explicit CLI overrides.
  */
@@ -89,6 +139,10 @@ export function loadVigilConfig(
 ): VigilConfig {
   const targetRaw = overrides.targetRepo ?? nonEmptyEnv(env, "VIGIL_TARGET") ?? cwd;
   const targetRepo = path.resolve(cwd, targetRaw);
+  const cooldownSec = overrides.cooldownSec ?? 20;
+  const envCallsPerHour = parseEnvPositiveInt(env, "VIGIL_MAX_CALLS_PER_HOUR");
+  const maxLlmCallsPerHour =
+    overrides.maxLlmCallsPerHour ?? envCallsPerHour ?? (cooldownSec > 0 ? 45 : undefined);
 
   const candidate = {
     command: overrides.command ?? "run",
@@ -98,8 +152,19 @@ export function loadVigilConfig(
     maxHours: overrides.maxHours ?? 6.5,
     maxItems: overrides.maxItems,
     maxLlmCalls: overrides.maxLlmCalls ?? 250,
+    maxLlmCallsPerHour,
+    minLlmDelayMs:
+      overrides.minLlmDelayMs ?? parseEnvPositiveNumber(env, "VIGIL_MIN_LLM_DELAY_MS") ?? 0,
+    maxConsecutiveBackoffs:
+      overrides.maxConsecutiveBackoffs ??
+      parseEnvPositiveInt(env, "VIGIL_MAX_CONSECUTIVE_BACKOFFS") ??
+      5,
+    maxTotalQuotaWaitMinutes:
+      overrides.maxTotalQuotaWaitMinutes ??
+      parseEnvPositiveNumber(env, "VIGIL_MAX_QUOTA_WAIT_MIN") ??
+      15,
     maxCostUsd: overrides.maxCostUsd ?? 0,
-    cooldownSec: overrides.cooldownSec ?? 20,
+    cooldownSec,
     tirionTimeoutSec: overrides.tirionTimeoutSec ?? 180,
     tirionBin: overrides.tirionBin ?? nonEmptyEnv(env, "TIRION_BIN") ?? "tirion",
     tirionSettingsPath:
@@ -108,9 +173,22 @@ export function loadVigilConfig(
     stateDir: resolveDir(targetRepo, overrides.stateDir, ".vigil"),
     runsDir: resolveDir(cwd, overrides.runsDir, "runs"),
     testGlobs: overrides.testGlobs ?? [...DEFAULT_TEST_GLOBS],
-    sonarOrg: overrides.sonarOrg ?? nonEmptyEnv(env, "SONARQUBE_ORG"),
-    sonarProject: overrides.sonarProject ?? nonEmptyEnv(env, "SONARQUBE_PROJECT_KEY"),
-    sonarToken: overrides.sonarToken ?? nonEmptyEnv(env, "SONARQUBE_TOKEN"),
+    sonarOrg:
+      overrides.sonarOrg ??
+      nonEmptyEnv(env, "SONARQUBE_ORG") ??
+      nonEmptyEnv(env, "SONAR_ORGANIZATION") ??
+      readTargetSonarProperty(targetRepo, "sonar.organization"),
+    sonarProject:
+      overrides.sonarProject ??
+      nonEmptyEnv(env, "TARGET_SONAR_PROJECT_KEY") ??
+      nonEmptyEnv(env, "SONARQUBE_TARGET_PROJECT_KEY") ??
+      readTargetSonarProperty(targetRepo, "sonar.projectKey") ??
+      nonEmptyEnv(env, "SONARQUBE_PROJECT_KEY") ??
+      nonEmptyEnv(env, "SONAR_PROJECT_KEY"),
+    sonarToken:
+      overrides.sonarToken ??
+      nonEmptyEnv(env, "SONARQUBE_TOKEN") ??
+      nonEmptyEnv(env, "SONAR_TOKEN"),
     discordWebhookUrl:
       overrides.discordWebhookUrl ?? nonEmptyEnv(env, "DISCORD_WEBHOOK_URL"),
     slackWebhookUrl:

@@ -37,13 +37,13 @@ function renderEscalatedCard(entry: EscalatedItemDetail): string {
       ? entry.attempts
           .map((a) => {
             const summary = summarizeFailureReason(a.failureReason ?? a.tirionOutcome ?? "failed");
-            return `<li><strong>Attempt #${a.attemptNumber}:</strong> ${escapeHtml(summary)}</li>`;
+            return `<li><strong>Attempt #${a.attemptNumber}</strong> (<code>sonar:${escapeHtml(a.sonarStatus)}</code>): ${escapeHtml(summary)}</li>`;
           })
           .join("")
       : `<li>${escapeHtml(summarizeFailureReason(entry.item.escalationReason ?? "Max attempts reached"))}</li>`;
 
   const rawTrace = entry.attempts
-    .map((a) => `--- Attempt #${a.attemptNumber} ---\n${a.failureReason ?? "failed"}`)
+    .map((a) => `--- Attempt #${a.attemptNumber} (sonar:${a.sonarStatus}) ---\n${a.failureReason ?? "failed"}`)
     .join("\n\n");
 
   const traceDrawer = rawTrace
@@ -83,6 +83,22 @@ function renderEquivalentBlock(items: readonly WorkItemRecord[]): string {
   return `<h3>Skipped as Equivalent (${items.length})</h3><ul>${listItems}</ul>`;
 }
 
+function renderQuotaExhaustionBlock(data: MorningReportData): string {
+  if (data.run.status !== "STOPPED_QUOTA_EXHAUSTED" && data.providerExhaustions.length === 0) {
+    return "";
+  }
+  const rows = data.providerExhaustions
+    .map(
+      (p) =>
+        `<li><code>${escapeHtml(p.id)}</code> (<code>${escapeHtml(p.model)}</code>): ${p.exhausted ? `<strong>EXHAUSTED</strong> at <code>${escapeHtml(p.exhaustedAt ?? "unknown")}</code> — ${escapeHtml(p.exhaustionReason ?? "quota exhausted")}` : "healthy"}</li>`,
+    )
+    .join("");
+  return `<div class="callout callout-alert">
+    <strong>Early Exit (${escapeHtml(data.run.status)}):</strong> ${escapeHtml(data.run.stopReason ?? "All LLM providers exhausted quota; exited cleanly after Quality Gate check.")}
+    ${rows ? `<ul style="margin:6px 0 0;padding-left:18px;">${rows}</ul>` : ""}
+  </div>`;
+}
+
 /**
  * Renders Flagged Human Review items, 2-attempt Escalations, Equivalent Skips, and Rate-Limit logs.
  */
@@ -106,6 +122,7 @@ export function renderEscalations(data: MorningReportData): string {
 <section id="section-escalations">
   <div class="sec-kicker">Section IV · Editorial Disclaimers &amp; Unresolved Items</div>
   <h2>Skipped, Escalated &amp; Flagged Issues</h2>
+  ${renderQuotaExhaustionBlock(data)}
   ${renderBugSuspectedBlock(data.bugSuspectedItems)}
   ${renderEscalatedBlock(data.escalatedItems)}
   ${renderEquivalentBlock(data.equivalentItems)}

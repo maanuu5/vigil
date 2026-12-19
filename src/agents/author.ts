@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { ProviderSlot } from "../config/providers.js";
+import { extractModelName, type ProviderSlot } from "../config/providers.js";
 import type { VigilConfig } from "../config/schema.js";
 import {
   runHeadlessTirion,
@@ -8,9 +8,10 @@ import {
   type TirionInvocationResult,
 } from "../integrations/tirion.js";
 import type { NightShiftLogger } from "../logging/logger.js";
+import { isRateLimitError, type RateLimiter } from "../pacing/rate-limiter.js";
 import type { VigilLessonMemory } from "../state/memory.js";
 import type { VigilStateStore, WorkItemRecord } from "../state/store.js";
-import { createWorktree } from "../workspace/git.js";
+import { createWorktree, removeWorktree } from "../workspace/git.js";
 
 export type TirionExecutor = (
   input: TirionInvocationInput,
@@ -22,6 +23,7 @@ export interface AuthorDependencies {
   readonly logger: NightShiftLogger;
   readonly providerPool: readonly ProviderSlot[];
   readonly hostEnv: Record<string, string | undefined>;
+  readonly rateLimiter?: RateLimiter;
   readonly tirionRunner?: TirionExecutor;
   readonly tirionModel?: string;
 }
@@ -30,6 +32,8 @@ export interface AuthorResult {
   readonly attemptNumber: number;
   readonly worktreePath: string;
   readonly tirionResult: TirionInvocationResult;
+  readonly providerId?: string;
+  readonly modelUsed?: string;
 }
 
 const TASK_PROMPT_FILENAME = ".vigil-task.md";
@@ -137,19 +141,26 @@ export function buildAuthorTaskPrompt(params: {
     .join("\n\n");
 }
 
-function resolveTirionModel(
+function resolveTirionSelection(
   explicitModel: string | undefined,
   providerPool: readonly ProviderSlot[],
-): string | undefined {
+  rateLimiter?: RateLimiter,
+): { readonly providerId?: string; readonly model?: string } {
+  const activeSlot =
+    rateLimiter?.currentProvider("general") ??
+    providerPool.find((slot) => !slot.triageOnly) ??
+    providerPool.find((slot) => slot.vendor === "google");
+
   if (explicitModel) {
-    return explicitModel;
+    return { providerId: activeSlot?.id, model: explicitModel };
   }
-  const primaryGoogle = providerPool.find((slot) => slot.vendor === "google");
-  if (!primaryGoogle) {
-    return undefined;
+  if (!activeSlot) {
+    return {};
   }
-  const colonIdx = primaryGoogle.model.indexOf(":");
-  return colonIdx >= 0 ? primaryGoogle.model.slice(colonIdx + 1) : primaryGoogle.model;
+  return {
+    providerId: activeSlot.id,
+    model: extractModelName(activeSlot.model),
+  };
 }
 
 /**
@@ -214,6 +225,11 @@ export async function runTestAuthor(
   });
 
   const execute = deps.tirionRunner ?? runHeadlessTirion;
+  const selection = resolveTirionSelection(
+    deps.tirionModel,
+    deps.providerPool,
+    deps.rateLimiter,
+  );
   try {
     const tirionResult = await execute({
       worktreePath,
@@ -221,10 +237,37 @@ export async function runTestAuthor(
       tirionBin: config.tirionBin,
       timeoutSec: config.tirionTimeoutSec,
       tirionSettingsPath: config.tirionSettingsPath,
-      model: resolveTirionModel(deps.tirionModel, deps.providerPool),
+      model: selection.model,
       providerPool: deps.providerPool,
       hostEnv: deps.hostEnv,
     });
+
+    if (!tirionResult.ok && isRateLimitError(tirionResult.error ?? tirionResult.finalText)) {
+      const rateMsg = tirionResult.error ?? tirionResult.finalText ?? "Tirion 429 rate limit";
+      if (deps.rateLimiter) {
+        const failover = await deps.rateLimiter.handleRateLimit(rateMsg, selection.providerId);
+        deps.logger.log({
+          runId,
+          agent: "provider",
+          event: failover.switched ? "rate_limit_failover" : "rate_limit_wait",
+          itemId: item.itemId,
+          message: failover.switched
+            ? `switched worker ${failover.fromProvider ?? "unknown"} -> ${failover.toProvider ?? "unknown"} (reason: Tirion 429)`
+            : `Tirion hit 429 on ${failover.fromProvider ?? "unknown"} (exhausted=${failover.providerExhausted})`,
+        });
+      }
+      deps.store.updateWorkItem(runId, item.itemId, {
+        status: "queued",
+        attempts: item.attempts,
+        worktreePath: null,
+      });
+      await removeWorktree(config.targetRepo, worktreePath);
+      throw new Error(`Tirion rate-limited (${selection.providerId ?? "worker"}): ${rateMsg}`);
+    }
+
+    if (tirionResult.ok && selection.providerId) {
+      deps.rateLimiter?.recordProviderSuccess(selection.providerId);
+    }
 
     deps.logger.log({
       runId,
@@ -240,6 +283,8 @@ export async function runTestAuthor(
       attemptNumber,
       worktreePath,
       tirionResult,
+      providerId: selection.providerId,
+      modelUsed: selection.model,
     };
   } finally {
     if (fs.existsSync(promptFileAbs)) {

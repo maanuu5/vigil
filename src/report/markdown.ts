@@ -16,15 +16,19 @@ function renderFixesSection(data: MorningReportData): string[] {
       "",
       `### Mutation Analysis (${data.killedMutants.length} Killed)`,
       "",
-      "| Item | File:Line | What Was Caught | Commit |",
-      "| --- | --- | --- | --- |",
+      "| Item | File:Line | What Was Caught | Sonar Priority | Gate Status | Commit |",
+      "| --- | --- | --- | --- | --- | --- |",
     );
     for (const m of data.killedMutants) {
       const summary = m.triageRationale
         ? summarizeFailureReason(m.triageRationale)
         : `${m.mutatorName}: \`${m.originalCode}\` -> \`${m.replacementCode}\``;
+      const priority = m.prioritizedBySonar
+        ? `Yes (H:${m.sonarHotspotCount} I:${m.sonarIssueCount})`
+        : "Standard";
+      const gateStatus = data.itemSonarStatuses.get(m.itemId) ?? "pending_gate";
       lines.push(
-        `| \`${m.itemId}\` | \`${m.filePath}:${m.startLine}\` | ${summary} | \`${m.finalCommitSha?.slice(0, 7) ?? "-"}\` |`,
+        `| \`${m.itemId}\` | \`${m.filePath}:${m.startLine}\` | ${summary} | ${priority} | \`${gateStatus}\` | \`${m.finalCommitSha?.slice(0, 7) ?? "-"}\` |`,
       );
     }
     for (const m of data.killedMutants) {
@@ -103,6 +107,40 @@ function renderHonestySection(data: MorningReportData): string[] {
     "### Rate-Limit & Failover Log",
     `- \`429\` Backoffs: ${data.rateLimits.rateLimitBackoffs} | Provider Failovers: ${data.rateLimits.providerFailovers}`,
   );
+  if (data.providerExhaustions.length > 0) {
+    for (const p of data.providerExhaustions) {
+      lines.push(
+        `- Provider \`${p.id}\` (\`${p.model}\`): ${p.exhausted ? `EXHAUSTED at ${p.exhaustedAt ?? "unknown"} (${p.exhaustionReason ?? "quota"})` : "healthy"}`,
+      );
+    }
+  }
+  return lines;
+}
+
+function renderSonarMarkdownLines(data: MorningReportData): string[] {
+  const lines: string[] = [];
+  const gate = data.sonarGateDetail;
+  if (gate.dashboardUrl) {
+    lines.push(`- **SonarQube Dashboard:** ${gate.dashboardUrl}`);
+  }
+  if (gate.analysisId || gate.commitSha || gate.checkedAt) {
+    lines.push(
+      `- **Gate Analysis:** status=\`${gate.status}\` | mergeReady=\`${String(gate.mergeReady ?? false)}\` | analysis=\`${gate.analysisId ?? "n/a"}\` | commit=\`${gate.commitSha?.slice(0, 7) ?? "n/a"}\` | checked=\`${gate.checkedAt ?? "n/a"}\``,
+    );
+  }
+  if (gate.failingConditions.length > 0) {
+    lines.push(
+      `- **Failing Conditions:** ${gate.failingConditions.map((c) => `${c.metricKey}=${c.actualValue ?? "?"} (threshold ${c.errorThreshold ?? "?"})`).join(", ")}`,
+    );
+  }
+  if (data.sonarTriageFiles.length > 0) {
+    lines.push("", "### SonarQube-Driven Triage Priority", "");
+    for (const f of data.sonarTriageFiles) {
+      lines.push(
+        `- \`${f.filePath}\`: ${f.hotspotCount} hotspot(s), ${f.issueCount} issue(s) -> ${f.killedItems}/${f.totalItems} prioritized killed`,
+      );
+    }
+  }
   return lines;
 }
 
@@ -127,6 +165,7 @@ export function renderMarkdownReport(data: MorningReportData): string {
     `- **Run ID:** \`${data.run.runId}\` (${data.run.status})`,
     `- **Duration:** ${data.durationLabel} | **Cost:** ${data.costLabel}`,
     `- **SonarQube Quality Gate:** ${data.sonarQualityGate}`,
+    ...renderSonarMarkdownLines(data),
     `- **Mutation Score:** ${data.baselineScore.toFixed(1)}% -> ${data.finalScore.toFixed(1)}% (${formatSignedDelta(data.scoreDelta)})`,
     `- **Line Coverage:** ${covLine}`,
     `- **Merge Command:** \`${data.mergeCommand}\``,

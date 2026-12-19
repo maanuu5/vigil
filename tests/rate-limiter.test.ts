@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { ProviderSlot } from "../src/config/providers.js";
-import { isRateLimitError, RateLimiter } from "../src/pacing/rate-limiter.js";
+import {
+  classifyQuotaError,
+  isRateLimitError,
+  RateLimiter,
+} from "../src/pacing/rate-limiter.js";
 
 const PROVIDERS: ProviderSlot[] = [
   { id: "google", vendor: "google", model: "google:gemini-2.5-flash", triageOnly: false },
@@ -52,6 +56,8 @@ describe("RateLimiter", () => {
       fromProvider: "google",
       toProvider: "openrouter",
       switched: true,
+      providerExhausted: false,
+      allExhausted: false,
     });
 
     const second = await limiter.handleRateLimit();
@@ -130,5 +136,52 @@ describe("RateLimiter", () => {
     });
     clock = 3_600_000;
     expect(timeLimiter.checkBudget().allowed).toBe(false);
+  });
+
+  it("classifies daily quota exhaustion, rotates providers cleanly, and stops idle backoffs", async () => {
+    let clock = 10_000;
+    const sleeps: number[] = [];
+    const limiter = new RateLimiter({
+      cooldownSec: 0,
+      maxHours: 2,
+      maxLlmCalls: 50,
+      maxConsecutiveBackoffs: 3,
+      maxCostUsd: 0,
+      providers: PROVIDERS,
+      backoffScheduleSec: [30, 60],
+      startedAtMs: clock,
+      now: () => clock,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+        clock += ms;
+      },
+    });
+
+    expect(
+      classifyQuotaError(new Error("429 GenerateRequestsPerDayPerProjectPerModel-FreeTier")),
+    ).toBe("daily_quota");
+    expect(classifyQuotaError({ status: 429 })).toBe("rpm_limit");
+    expect(classifyQuotaError(new Error("Syntax error"))).toBe("none");
+
+    // Primary hits daily quota -> marked exhausted immediately and switches without long sleep.
+    const r1 = await limiter.handleRateLimit(
+      new Error("429 Requests per day exceeded"),
+      "google",
+    );
+    expect(r1.providerExhausted).toBe(true);
+    expect(r1.switched).toBe(true);
+    expect(r1.toProvider).toBe("openrouter");
+    expect(r1.backoffMs).toBe(0);
+    expect(limiter.allProvidersExhausted()).toBe(false);
+
+    // Secondary hits maxConsecutiveBackoffs (3) -> all providers exhausted, 0ms sleep on 3rd hit.
+    await limiter.handleRateLimit(new Error("429 Too Many Requests"), "openrouter");
+    await limiter.handleRateLimit(new Error("429 Too Many Requests"), "openrouter");
+    const r4 = await limiter.handleRateLimit(new Error("429 Too Many Requests"), "openrouter");
+    expect(r4.providerExhausted).toBe(true);
+    expect(r4.allExhausted).toBe(true);
+    expect(r4.backoffMs).toBe(0);
+    expect(limiter.allProvidersExhausted()).toBe(true);
+    expect(sleeps).toEqual([30_000, 60_000]);
   });
 });

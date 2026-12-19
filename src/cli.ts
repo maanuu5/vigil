@@ -24,7 +24,7 @@ import {
   type QualityGateBadgeStatus,
 } from "./report/generator.js";
 import { VigilLessonMemory } from "./state/memory.js";
-import { VigilStateStore } from "./state/store.js";
+import { VigilStateStore, type ShiftRunRecord } from "./state/store.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -168,13 +168,28 @@ export function parseCliArgs(argv: readonly string[]): ParsedCliInput {
 
 export async function resolveSonarBadgeStatus(
   config: VigilConfig,
+  run?: Pick<ShiftRunRecord, "sonarGateStatus">,
 ): Promise<QualityGateBadgeStatus> {
+  if (run?.sonarGateStatus) {
+    if (run.sonarGateStatus === "OK") {
+      return "PASSED";
+    }
+    if (
+      run.sonarGateStatus === "ERROR" ||
+      run.sonarGateStatus === "WARN" ||
+      run.sonarGateStatus === "FAILED_TO_RUN"
+    ) {
+      return "FAILED";
+    }
+    return "UNCONFIGURED";
+  }
   if (!config.sonarProject) {
     return "UNCONFIGURED";
   }
   const client = new SonarQubeClient({
     projectKey: config.sonarProject,
     token: config.sonarToken,
+    targetSubdir: path.basename(config.targetRepo),
   });
   const qg = await client.fetchQualityGateStatus();
   if (!qg.available) {
@@ -239,12 +254,17 @@ async function handleRunOrResume(
       maxHours: config.maxHours,
       maxItems: config.maxItems,
       maxLlmCalls: config.maxLlmCalls,
+      maxCallsPerHour: config.maxLlmCallsPerHour,
+      minDelayMs: config.minLlmDelayMs,
+      maxConsecutiveBackoffs: config.maxConsecutiveBackoffs,
+      maxTotalQuotaWaitMs: config.maxTotalQuotaWaitMinutes * 60_000,
       maxCostUsd: config.maxCostUsd,
       providers: triageProviders,
     });
     const sonarClient = new SonarQubeClient({
       projectKey: config.sonarProject,
       token: config.sonarToken,
+      targetSubdir: path.basename(config.targetRepo),
     });
 
     const shiftDeps: ShiftWorkflowDeps = {
@@ -260,7 +280,8 @@ async function handleRunOrResume(
 
     const executeShift = deps.runShiftFn ?? runShiftLoop;
     const result = await executeShift(config, shiftDeps);
-    const gateStatus = await resolveSonarBadgeStatus(config);
+    const updatedRun = store.getRun(result.runId);
+    const gateStatus = await resolveSonarBadgeStatus(config, updatedRun);
     const reports = writeMorningReports({
       store,
       runId: result.runId,
@@ -345,7 +366,7 @@ async function handleReport(config: VigilConfig, stdout: (line: string) => void)
       stdout(`No run found for ${config.targetRepo}`);
       return 1;
     }
-    const gateStatus = await resolveSonarBadgeStatus(config);
+    const gateStatus = await resolveSonarBadgeStatus(config, run);
     const res = writeMorningReports({
       store,
       runId: run.runId,

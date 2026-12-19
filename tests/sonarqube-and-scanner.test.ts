@@ -82,7 +82,12 @@ describe("SonarQubeClient", () => {
     expect(hotspots.files.get("src/clean.ts")?.isHotspot).toBe(false);
 
     const gate = await client.fetchQualityGateStatus();
-    expect(gate).toEqual({ available: true, status: "OK", passed: true });
+    expect(gate).toMatchObject({
+      available: true,
+      status: "OK",
+      passed: true,
+      dashboardUrl: "https://sonarcloud.io/dashboard?id=maanuu5_vigil",
+    });
   });
 
   it("degrades gracefully when unconfigured or offline", async () => {
@@ -186,7 +191,15 @@ describe("runScanner and priority ranking", () => {
       const top = store.getNextQueuedItem("run-scan-1");
       expect(top?.itemId).toBe("f-1");
       expect(top?.sonarHotspot).toBe(true);
+      expect(top?.prioritizedBySonar).toBe(true);
+      expect(top?.sonarIssueCount).toBe(1);
       expect(computePriorityScore("EqualityOperator", "mutant")).toBe(30);
+
+      const scanLog = fs.readFileSync(logger.logPath, "utf8");
+      const scanJsonl = fs.readFileSync(logger.jsonlPath, "utf8");
+      expect(scanLog).toContain("SonarQube matched 1/1 target files for prioritization");
+      expect(scanLog).toContain("src/pricing-engine.ts");
+      expect(scanJsonl).toContain("sonar_triage_matched");
 
       // Resuming an already-seeded run skips baseline scan.
       const second = await runScanner(
@@ -195,6 +208,105 @@ describe("runScanner and priority ranking", () => {
         { store, logger, sonarClient, strykerRunner: mockStryker },
       );
       expect(second.seededCount).toBe(0);
+    } finally {
+      store.close();
+    }
+  });
+
+  it("normalizes monorepo-prefixed Sonar paths and warns SONAR_TARGET_MISMATCH when zero files match", async () => {
+    const baseDir = createTempDir();
+    const targetDir = path.join(baseDir, "demo-target");
+    fs.mkdirSync(targetDir, { recursive: true });
+    const store = new VigilStateStore(path.join(targetDir, ".vigil.sqlite"));
+    const logger = new NightShiftLogger({ runsDir: path.join(baseDir, "runs") });
+
+    const mockStryker: StrykerCommandRunner = {
+      async run(repoPath, args) {
+        if (!args.includes("--dryRunOnly")) {
+          const outDir = path.join(repoPath, "reports", "mutation");
+          fs.mkdirSync(outDir, { recursive: true });
+          fs.copyFileSync(FIXTURE_PATH, path.join(outDir, "mutation.json"));
+        }
+        return { stdout: "", stderr: "" };
+      },
+    };
+
+    try {
+      store.createRun({
+        runId: "run-norm",
+        targetRepo: targetDir,
+        baseBranch: "main",
+        shiftBranch: "vigil/run-norm",
+        configJson: "{}",
+      });
+      const prefixedSonar = new SonarQubeClient({
+        projectKey: "org_demo",
+        targetSubdir: "demo-target",
+        fetchFn: async (input) => {
+          const url = String(input);
+          if (url.includes("/api/issues/search")) {
+            return new Response(
+              JSON.stringify({
+                issues: [{ key: "i1", component: "org_demo:demo-target/src/pricing-engine.ts" }],
+              }),
+              { status: 200 },
+            );
+          }
+          return new Response(
+            JSON.stringify({
+              components: [
+                {
+                  key: "org_demo:demo-target/src/pricing-engine.ts",
+                  path: "demo-target/src/pricing-engine.ts",
+                  measures: [{ metric: "cognitive_complexity", value: "21" }],
+                },
+              ],
+            }),
+            { status: 200 },
+          );
+        },
+      });
+
+      await runScanner(
+        "run-norm",
+        { targetRepo: targetDir, fuzz: false },
+        { store, logger, sonarClient: prefixedSonar, strykerRunner: mockStryker },
+      );
+      const seeded = store.listWorkItems("run-norm");
+      expect(seeded.every((i) => i.prioritizedBySonar && i.sonarIssueCount === 1)).toBe(true);
+
+      // Mismatched project files trigger explicit SONAR_TARGET_MISMATCH warning.
+      store.createRun({
+        runId: "run-mismatch",
+        targetRepo: targetDir,
+        baseBranch: "main",
+        shiftBranch: "vigil/run-mismatch",
+        configJson: "{}",
+      });
+      const wrongSonar = new SonarQubeClient({
+        projectKey: "org_wrong",
+        fetchFn: async (input) => {
+          const url = String(input);
+          if (url.includes("/api/issues/search")) {
+            return new Response(JSON.stringify({ issues: [] }), { status: 200 });
+          }
+          return new Response(
+            JSON.stringify({
+              components: [
+                { key: "org_wrong:src/completely-unrelated.ts", path: "src/completely-unrelated.ts", measures: [] },
+              ],
+            }),
+            { status: 200 },
+          );
+        },
+      });
+      await runScanner(
+        "run-mismatch",
+        { targetRepo: targetDir, fuzz: false },
+        { store, logger, sonarClient: wrongSonar, strykerRunner: mockStryker },
+      );
+      const mismatchLog = fs.readFileSync(logger.logPath, "utf8");
+      expect(mismatchLog).toContain("SONAR_TARGET_MISMATCH");
     } finally {
       store.close();
     }

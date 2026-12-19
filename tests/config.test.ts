@@ -7,6 +7,7 @@ import {
   DEFAULT_PRIMARY_MODEL,
   buildProviderPool,
   buildSandboxEnv,
+  extractModelName,
   selectProvidersForRole,
 } from "../src/config/providers.js";
 import { DEFAULT_TEST_GLOBS, loadVigilConfig } from "../src/config/schema.js";
@@ -62,6 +63,32 @@ describe("loadVigilConfig", () => {
     expect(cfg.sonarToken).toBe("tok");
     expect(cfg.discordWebhookUrl).toBe("https://discord.com/api/webhooks/1/abc");
     expect(cfg.slackWebhookUrl).toBe("https://hooks.slack.com/services/T/B/X");
+  });
+
+  it("prefers TARGET_SONAR_PROJECT_KEY over SONARQUBE_PROJECT_KEY and supports secondary fallback models", () => {
+    const cfg = loadVigilConfig({
+      SONARQUBE_ORG: "maanuu5",
+      SONARQUBE_PROJECT_KEY: "maanuu5_vigil",
+      TARGET_SONAR_PROJECT_KEY: "maanuu5_vigil-demo-target",
+      SONAR_TOKEN: "sonar-alias-tok",
+    });
+    expect(cfg.sonarProject).toBe("maanuu5_vigil-demo-target");
+    expect(cfg.sonarToken).toBe("sonar-alias-tok");
+
+    const pool = buildProviderPool({
+      GEMINI_API_KEY: "g-key",
+      OMEGA_PRIMARY_MODEL: "google:gemini-3.1-flash-lite",
+      OMEGA_SECONDARY_MODEL: "google:gemini-2.5-flash",
+      OMEGA_FALLBACK_MODELS: "openrouter:meta-llama/llama-3.3-70b:free",
+    });
+    expect(pool.map((s) => s.model)).toEqual([
+      "google:gemini-3.1-flash-lite",
+      "google:gemini-2.5-flash",
+    ]);
+    expect(extractModelName("google:gemini-2.5-flash")).toBe("gemini-2.5-flash");
+    expect(extractModelName("openrouter:meta-llama/llama-3.3-70b:free")).toBe(
+      "meta-llama/llama-3.3-70b:free",
+    );
   });
 
   it("rejects invalid webhook URLs or negative caps", () => {

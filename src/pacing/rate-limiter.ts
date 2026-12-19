@@ -1,10 +1,27 @@
 import type { ProviderSlot } from "../config/providers.js";
 
+export type QuotaErrorKind = "none" | "rpm_limit" | "daily_quota";
+
+export interface ProviderHealthStatus {
+  readonly id: string;
+  readonly vendor: string;
+  readonly model: string;
+  readonly exhausted: boolean;
+  readonly exhaustedAt: string | null;
+  readonly exhaustionReason: string | null;
+  readonly consecutiveBackoffs: number;
+  readonly totalQuotaWaitMs: number;
+}
+
 export interface RateLimiterOptions {
   readonly cooldownSec: number;
   readonly maxHours: number;
   readonly maxItems?: number;
   readonly maxLlmCalls: number;
+  readonly maxCallsPerHour?: number;
+  readonly minDelayMs?: number;
+  readonly maxConsecutiveBackoffs?: number;
+  readonly maxTotalQuotaWaitMs?: number;
   readonly maxCostUsd: number;
   readonly providers: readonly ProviderSlot[];
   readonly backoffScheduleSec?: readonly number[];
@@ -22,6 +39,8 @@ export interface FailoverResult {
   readonly fromProvider: string | undefined;
   readonly toProvider: string | undefined;
   readonly switched: boolean;
+  readonly providerExhausted: boolean;
+  readonly allExhausted: boolean;
 }
 
 export interface RateLimiterStats {
@@ -33,7 +52,17 @@ export interface RateLimiterStats {
   readonly elapsedMs: number;
 }
 
+interface MutableProviderState {
+  readonly slot: ProviderSlot;
+  consecutiveBackoffs: number;
+  totalQuotaWaitMs: number;
+  exhausted: boolean;
+  exhaustedAt: string | null;
+  exhaustionReason: string | null;
+}
+
 const DEFAULT_BACKOFF_SECONDS = [30, 60, 120] as const;
+const ONE_HOUR_MS = 3_600_000;
 
 function defaultSleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -76,20 +105,47 @@ export function isRateLimitError(error: unknown): boolean {
 }
 
 /**
- * Enforces free-tier cooldown pacing, exponential backoff on 429 responses,
- * provider failover, and hard wall-clock/call/cost caps.
+ * Distinguishes daily free-tier quota exhaustion from short transient RPM throttling.
+ */
+export function classifyQuotaError(error: unknown): QuotaErrorKind {
+  if (error === undefined || error === null) {
+    return "none";
+  }
+  const lower = extractErrorText(error).toLowerCase();
+  const isDaily =
+    lower.includes("requests per day") ||
+    lower.includes("generaterequestsperday") ||
+    lower.includes("daily reset") ||
+    lower.includes("daily quota") ||
+    lower.includes("insufficient_quota") ||
+    (lower.includes("free-tier") && lower.includes("day")) ||
+    lower.includes("limit: 0");
+  if (isDaily) {
+    return "daily_quota";
+  }
+  return isRateLimitError(error) ? "rpm_limit" : "none";
+}
+
+/**
+ * Enforces free-tier cooldown pacing, hourly call budgets, exponential backoff on 429 responses,
+ * per-provider exhaustion caps, provider failover, and hard wall-clock/call/cost caps.
  */
 export class RateLimiter {
   private readonly cooldownMs: number;
+  private readonly minDelayMs: number;
   private readonly maxElapsedMs: number;
   private readonly maxItems?: number;
   private readonly maxLlmCalls: number;
+  private readonly maxCallsPerHour?: number;
+  private readonly maxConsecutiveBackoffs: number;
+  private readonly maxTotalQuotaWaitMs: number;
   private readonly maxCostUsd: number;
-  private readonly providers: readonly ProviderSlot[];
+  private readonly providerStates: MutableProviderState[];
   private readonly backoffScheduleSec: readonly number[];
   private readonly now: () => number;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly startedAtMs: number;
+  private readonly callTimestampsMs: number[] = [];
 
   private providerIndex = 0;
   private consecutiveRateLimits = 0;
@@ -102,11 +158,22 @@ export class RateLimiter {
 
   constructor(options: RateLimiterOptions) {
     this.cooldownMs = Math.max(0, options.cooldownSec * 1000);
-    this.maxElapsedMs = options.maxHours * 3_600_000;
+    this.minDelayMs = Math.max(0, options.minDelayMs ?? 0);
+    this.maxElapsedMs = options.maxHours * ONE_HOUR_MS;
     this.maxItems = options.maxItems;
     this.maxLlmCalls = options.maxLlmCalls;
+    this.maxCallsPerHour = options.maxCallsPerHour;
+    this.maxConsecutiveBackoffs = Math.max(1, options.maxConsecutiveBackoffs ?? 5);
+    this.maxTotalQuotaWaitMs = Math.max(1_000, options.maxTotalQuotaWaitMs ?? 15 * 60_000);
     this.maxCostUsd = options.maxCostUsd;
-    this.providers = options.providers;
+    this.providerStates = options.providers.map((slot) => ({
+      slot,
+      consecutiveBackoffs: 0,
+      totalQuotaWaitMs: 0,
+      exhausted: false,
+      exhaustedAt: null,
+      exhaustionReason: null,
+    }));
     this.backoffScheduleSec =
       options.backoffScheduleSec && options.backoffScheduleSec.length > 0
         ? options.backoffScheduleSec
@@ -116,8 +183,60 @@ export class RateLimiter {
     this.startedAtMs = options.startedAtMs ?? this.now();
   }
 
-  currentProvider(): ProviderSlot | undefined {
-    return this.providers[this.providerIndex];
+  private matchesRole(slot: ProviderSlot, role?: "triage" | "general"): boolean {
+    if (role === "general") {
+      return !slot.triageOnly;
+    }
+    return true;
+  }
+
+  private findFirstHealthyIndex(startOffset: number, role?: "triage" | "general"): number {
+    const count = this.providerStates.length;
+    for (let step = 0; step < count; step += 1) {
+      const idx = (startOffset + step) % count;
+      const state = this.providerStates[idx]!;
+      if (!state.exhausted && this.matchesRole(state.slot, role)) {
+        return idx;
+      }
+    }
+    return -1;
+  }
+
+  currentProvider(role?: "triage" | "general"): ProviderSlot | undefined {
+    if (this.providerStates.length === 0) {
+      return undefined;
+    }
+    const idx = this.findFirstHealthyIndex(this.providerIndex, role);
+    if (idx < 0) {
+      return undefined;
+    }
+    if (role === undefined || !this.providerStates[this.providerIndex]?.exhausted) {
+      if (role === undefined) {
+        this.providerIndex = idx;
+      }
+    }
+    return this.providerStates[idx]?.slot;
+  }
+
+  allProvidersExhausted(role?: "triage" | "general"): boolean {
+    const eligible = this.providerStates.filter((s) => this.matchesRole(s.slot, role));
+    if (eligible.length === 0) {
+      return false;
+    }
+    return eligible.every((s) => s.exhausted);
+  }
+
+  getProviderHealthSnapshot(): ProviderHealthStatus[] {
+    return this.providerStates.map((s) => ({
+      id: s.slot.id,
+      vendor: s.slot.vendor,
+      model: s.slot.model,
+      exhausted: s.exhausted,
+      exhaustedAt: s.exhaustedAt,
+      exhaustionReason: s.exhaustionReason,
+      consecutiveBackoffs: s.consecutiveBackoffs,
+      totalQuotaWaitMs: s.totalQuotaWaitMs,
+    }));
   }
 
   checkBudget(): BudgetCheckResult {
@@ -140,10 +259,20 @@ export class RateLimiter {
     return { allowed: true };
   }
 
-  recordItemProcessed(): void {
+  recordItemProcessed(providerId?: string): void {
     this.itemsProcessed += 1;
     this.lastActivityMs = this.now();
     this.consecutiveRateLimits = 0;
+    this.recordProviderSuccess(providerId);
+  }
+
+  recordProviderSuccess(providerId?: string): void {
+    const idx = providerId
+      ? this.providerStates.findIndex((s) => s.slot.id === providerId)
+      : this.providerIndex;
+    if (idx >= 0 && this.providerStates[idx]) {
+      this.providerStates[idx]!.consecutiveBackoffs = 0;
+    }
   }
 
   recordTransientError(): void {
@@ -151,47 +280,157 @@ export class RateLimiter {
   }
 
   recordLlmCall(costUsd = 0): void {
+    const nowMs = this.now();
     this.llmCalls += 1;
     this.costUsd += Math.max(0, costUsd);
-    this.lastActivityMs = this.now();
+    this.lastActivityMs = nowMs;
+    this.callTimestampsMs.push(nowMs);
+    this.pruneOldCallTimestamps(nowMs);
+  }
+
+  private pruneOldCallTimestamps(nowMs: number): void {
+    const cutoff = nowMs - ONE_HOUR_MS;
+    while (this.callTimestampsMs.length > 0 && (this.callTimestampsMs[0] ?? 0) <= cutoff) {
+      this.callTimestampsMs.shift();
+    }
+  }
+
+  private computeHourlyWindowWaitMs(nowMs: number): number {
+    if (!this.maxCallsPerHour || this.maxCallsPerHour <= 0) {
+      return 0;
+    }
+    this.pruneOldCallTimestamps(nowMs);
+    if (this.callTimestampsMs.length < this.maxCallsPerHour) {
+      return 0;
+    }
+    const oldestInWindow = this.callTimestampsMs[0];
+    if (oldestInWindow === undefined) {
+      return 0;
+    }
+    return Math.max(0, oldestInWindow + ONE_HOUR_MS - nowMs);
   }
 
   async waitCooldown(): Promise<number> {
-    if (this.cooldownMs <= 0 || this.lastActivityMs === undefined) {
+    const nowMs = this.now();
+    const minIntervalMs = Math.max(this.cooldownMs, this.minDelayMs);
+    const intervalWait =
+      minIntervalMs > 0 && this.lastActivityMs !== undefined
+        ? Math.max(0, minIntervalMs - (nowMs - this.lastActivityMs))
+        : 0;
+    const hourlyWait = this.computeHourlyWindowWaitMs(nowMs);
+    const remainingBudgetMs = Math.max(0, this.maxElapsedMs - (nowMs - this.startedAtMs));
+    const desiredWait = Math.min(remainingBudgetMs, Math.max(intervalWait, hourlyWait));
+    if (desiredWait <= 0) {
       return 0;
     }
-    const elapsed = this.now() - this.lastActivityMs;
-    const remaining = this.cooldownMs - elapsed;
-    if (remaining <= 0) {
-      return 0;
-    }
-    await this.sleep(remaining);
-    return remaining;
+    await this.sleep(desiredWait);
+    return desiredWait;
   }
 
-  async handleRateLimit(): Promise<FailoverResult> {
+  private resolveTargetStateIndex(targetProviderId?: string): number {
+    if (this.providerStates.length === 0) {
+      return -1;
+    }
+    if (targetProviderId) {
+      const idx = this.providerStates.findIndex((s) => s.slot.id === targetProviderId);
+      if (idx >= 0) {
+        return idx;
+      }
+    }
+    return this.providerIndex;
+  }
+
+  private evaluateExhaustion(
+    state: MutableProviderState | undefined,
+    error: unknown,
+    proposedBackoffMs: number,
+  ): boolean {
+    if (!state) {
+      return false;
+    }
+    const kind = classifyQuotaError(error);
+    if (kind === "daily_quota") {
+      state.exhausted = true;
+      state.exhaustedAt = new Date(this.now()).toISOString();
+      state.exhaustionReason = "Daily free-tier quota exhausted";
+      return true;
+    }
+    if (
+      state.consecutiveBackoffs >= this.maxConsecutiveBackoffs ||
+      state.totalQuotaWaitMs + proposedBackoffMs > this.maxTotalQuotaWaitMs
+    ) {
+      state.exhausted = true;
+      state.exhaustedAt = new Date(this.now()).toISOString();
+      state.exhaustionReason =
+        state.consecutiveBackoffs >= this.maxConsecutiveBackoffs
+          ? `Reached ${this.maxConsecutiveBackoffs} consecutive rate-limit backoffs`
+          : `Reached ${Math.round(this.maxTotalQuotaWaitMs / 60_000)}m cumulative quota wait cap`;
+      return true;
+    }
+    return false;
+  }
+
+  async handleRateLimit(error?: unknown, targetProviderId?: string): Promise<FailoverResult> {
     this.rateLimitHits += 1;
+    const targetIdx = this.resolveTargetStateIndex(targetProviderId);
+    const activeState = targetIdx >= 0 ? this.providerStates[targetIdx] : undefined;
+    const fromProvider = activeState?.slot.id;
+
+    if (activeState) {
+      activeState.consecutiveBackoffs += 1;
+    }
+
     const scheduleIndex = Math.min(
       this.consecutiveRateLimits,
       this.backoffScheduleSec.length - 1,
     );
-    this.consecutiveRateLimits += 1;
-    const backoffMs = (this.backoffScheduleSec[scheduleIndex] ?? 30) * 1000;
+    const scheduledMs = (this.backoffScheduleSec[scheduleIndex] ?? 30) * 1000;
+    const providerExhausted = this.evaluateExhaustion(activeState, error, scheduledMs);
 
-    const previous = this.currentProvider()?.id;
+    const nextIdx =
+      this.providerStates.length > 0
+        ? this.findFirstHealthyIndex(
+            ((targetIdx >= 0 ? targetIdx : this.providerIndex) + 1) % this.providerStates.length,
+          )
+        : -1;
+
     let switched = false;
-    if (this.providers.length > 1) {
-      this.providerIndex = (this.providerIndex + 1) % this.providers.length;
+    if (nextIdx >= 0 && nextIdx !== targetIdx) {
+      this.providerIndex = nextIdx;
       this.failovers += 1;
       switched = true;
+    } else if (nextIdx >= 0 && this.providerStates.length > 1) {
+      this.providerIndex = (this.providerIndex + 1) % this.providerStates.length;
     }
 
-    await this.sleep(backoffMs);
+    const allExhausted = this.allProvidersExhausted();
+    const skipWaitBecauseTerminalOrSwitched =
+      error !== undefined && (allExhausted || (providerExhausted && switched));
+    const remainingCapMs = activeState
+      ? Math.max(0, this.maxTotalQuotaWaitMs - activeState.totalQuotaWaitMs)
+      : scheduledMs;
+    const backoffMs = skipWaitBecauseTerminalOrSwitched
+      ? 0
+      : Math.min(scheduledMs, remainingCapMs);
+
+    if (error === undefined || backoffMs > 0) {
+      this.consecutiveRateLimits += 1;
+    }
+
+    if (backoffMs > 0) {
+      if (activeState) {
+        activeState.totalQuotaWaitMs += backoffMs;
+      }
+      await this.sleep(backoffMs);
+    }
+
     return {
       backoffMs,
-      fromProvider: previous,
+      fromProvider,
       toProvider: this.currentProvider()?.id,
       switched,
+      providerExhausted,
+      allExhausted,
     };
   }
 

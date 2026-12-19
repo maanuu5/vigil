@@ -1,4 +1,4 @@
-import type { WorkItemRecord } from "../../state/store.js";
+import type { AttemptSonarStatus, WorkItemRecord } from "../../state/store.js";
 import type { MorningReportData } from "../generator.js";
 import { escapeHtml } from "./escape.js";
 
@@ -31,26 +31,33 @@ function renderDiffDrawer(item: WorkItemRecord): string {
   </details>`;
 }
 
-function renderCardActions(item: WorkItemRecord): string {
+function renderCardActions(item: WorkItemRecord, sonarStatus: AttemptSonarStatus): string {
   const sha = item.finalCommitSha ?? "";
   const shortSha = sha ? sha.slice(0, 7) : "uncommitted";
+  const priorityNote = item.prioritizedBySonar
+    ? ` · SONAR PRIORITY (H:${item.sonarHotspotCount} I:${item.sonarIssueCount})`
+    : "";
   const copyBtn = sha
     ? `<button type="button" class="btn copy-btn" data-copy="${escapeHtml(`git cherry-pick ${sha}`)}">Copy cherry-pick</button>`
     : "";
   return `
   <div class="dispatch-meta">
-    <span>COMMIT <code>${escapeHtml(shortSha)}</code></span>
+    <span>COMMIT <code>${escapeHtml(shortSha)}</code> · GATE: <code>${escapeHtml(sonarStatus)}</code>${escapeHtml(priorityNote)}</span>
     ${copyBtn}
   </div>`;
 }
 
-function renderMutantArticle(item: WorkItemRecord): string {
+function renderMutantArticle(
+  item: WorkItemRecord,
+  itemSonarStatuses: ReadonlyMap<string, AttemptSonarStatus>,
+): string {
   const headline = formatMutantPlainHeadline(item);
   const fullExplanation =
     item.triageRationale && item.triageRationale.trim() !== headline.trim()
       ? item.triageRationale
       : `Existing unit tests passed even when "${item.originalCode}" was mutated to "${item.replacementCode}". The added test enforces this condition.`;
   const mutationPair = `${item.originalCode} -> ${item.replacementCode}`;
+  const sonarStatus = itemSonarStatuses.get(item.itemId) ?? "pending_gate";
 
   return `
   <article class="dispatch-card" id="item-${escapeHtml(item.itemId)}">
@@ -63,18 +70,22 @@ function renderMutantArticle(item: WorkItemRecord): string {
     <div class="dispatch-meta">
       <span><strong>Fault Caught:</strong> <code>${escapeHtml(item.mutatorName)}</code> (<code>${escapeHtml(mutationPair)}</code>)</span>
     </div>
-    ${renderCardActions(item)}
+    ${renderCardActions(item, sonarStatus)}
     ${renderDiffDrawer(item)}
   </article>`;
 }
 
-function renderFuzzArticle(item: WorkItemRecord): string {
+function renderFuzzArticle(
+  item: WorkItemRecord,
+  itemSonarStatuses: ReadonlyMap<string, AttemptSonarStatus>,
+): string {
   const headline = item.triageRationale
     ? firstSentenceOrFallback(item.triageRationale, `Locked down fuzz crash in ${item.mutatorName}`)
     : `Guarded ${item.mutatorName} against edge input ${item.originalCode}`;
   const fullExplanation =
     item.triageRationale ??
     `Property fuzzing uncovered an unhandled crash on shrunk input ${item.originalCode} (${item.replacementCode}).`;
+  const sonarStatus = itemSonarStatuses.get(item.itemId) ?? "pending_gate";
 
   return `
   <article class="dispatch-card" id="item-${escapeHtml(item.itemId)}">
@@ -87,18 +98,21 @@ function renderFuzzArticle(item: WorkItemRecord): string {
     <div class="dispatch-meta">
       <span><strong>Function:</strong> <code>${escapeHtml(item.mutatorName)}</code> · <strong>Shrunk Input:</strong> <code>${escapeHtml(item.originalCode)}</code></span>
     </div>
-    ${renderCardActions(item)}
+    ${renderCardActions(item, sonarStatus)}
     ${renderDiffDrawer(item)}
   </article>`;
 }
 
-function renderMutationSection(items: readonly WorkItemRecord[]): string {
+function renderMutationSection(
+  items: readonly WorkItemRecord[],
+  itemSonarStatuses: ReadonlyMap<string, AttemptSonarStatus>,
+): string {
   if (items.length === 0) {
     return `<p>No surviving mutants were resolved during this shift.</p>`;
   }
   return `
   <h3>Mutation Analysis (${items.length} Killed)</h3>
-  <div class="newspaper-cols">${items.map(renderMutantArticle).join("")}</div>`;
+  <div class="newspaper-cols">${items.map((item) => renderMutantArticle(item, itemSonarStatuses)).join("")}</div>`;
 }
 
 function renderFuzzSection(data: MorningReportData): string {
@@ -110,7 +124,7 @@ function renderFuzzSection(data: MorningReportData): string {
   }
   return `
   <h3>Property Fuzzing (${data.fuzzFixes.length} Regression Tests Added)</h3>
-  <div class="newspaper-cols">${data.fuzzFixes.map(renderFuzzArticle).join("")}</div>`;
+  <div class="newspaper-cols">${data.fuzzFixes.map((item) => renderFuzzArticle(item, data.itemSonarStatuses)).join("")}</div>`;
 }
 
 /**
@@ -122,7 +136,7 @@ export function renderFixes(data: MorningReportData): string {
 <section id="section-fixes">
   <div class="sec-kicker">Section III · Verified Test Additions</div>
   <h2>Verified Test Dispatches</h2>
-  ${renderMutationSection(data.killedMutants)}
+  ${renderMutationSection(data.killedMutants, data.itemSonarStatuses)}
   ${renderFuzzSection(data)}
 </section>`;
 }

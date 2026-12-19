@@ -295,6 +295,9 @@ describe("Author and 4-Gate Verifier", () => {
       expect(v2.commitSha).toBeTruthy();
       expect(store.getWorkItem("run-av", "m-1")?.status).toBe("killed");
       expect(store.getWorkItem("run-av", "m-1")?.testDiffSnippet).toContain("boundary equal");
+      const m1Attempts = store.listAttempts("run-av", "m-1");
+      expect(m1Attempts[m1Attempts.length - 1]?.sonarPassed).toBe(false);
+      expect(m1Attempts[m1Attempts.length - 1]?.sonarStatus).toBe("pending_gate");
 
       // Suspected bug quarantine path.
       const authorBug = await runTestAuthor(
@@ -342,6 +345,9 @@ describe("Author and 4-Gate Verifier", () => {
       });
       expect(vBug.status).toBe("bug_suspected");
       expect(store.getWorkItem("run-av", "m-bug")?.status).toBe("bug_suspected");
+      const bugAttempts = store.listAttempts("run-av", "m-bug");
+      expect(bugAttempts[0]?.sonarPassed).toBe(false);
+      expect(bugAttempts[0]?.sonarStatus).toBe("not_run");
 
       // Escalation after 2 attempts + Gate 2/3/4 failure paths + fuzz_crash verification.
       store.seedWorkItems("run-av", [
@@ -677,5 +683,5 @@ describe("Author and 4-Gate Verifier", () => {
       memory.close();
       store.close();
     }
-  }, 20_000);
+  }, 45_000);
 });

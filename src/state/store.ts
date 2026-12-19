@@ -2,7 +2,24 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-export type ShiftRunStatus = "running" | "completed" | "interrupted" | "budget_stopped";
+export type ShiftRunStatus =
+  | "running"
+  | "completed"
+  | "interrupted"
+  | "budget_stopped"
+  | "STOPPED_QUOTA_EXHAUSTED";
+export type AttemptSonarStatus =
+  | "pending_gate"
+  | "passed"
+  | "gate_failed"
+  | "gate_error"
+  | "not_run";
+export type SonarGateExecutionStatus =
+  | "OK"
+  | "ERROR"
+  | "WARN"
+  | "FAILED_TO_RUN"
+  | "UNCONFIGURED";
 export type WorkItemKind = "mutant" | "fuzz_crash";
 export type WorkItemActiveStatus = "queued" | "triaging" | "patching" | "verifying";
 export type WorkItemTerminalStatus = "killed" | "equivalent" | "escalated" | "bug_suspected";
@@ -38,7 +55,28 @@ export interface ShiftRunRecord {
   readonly baselineSurvived: number;
   readonly totalMutants: number;
   readonly fuzzCrashesFound: number;
+  readonly stopReason: string | null;
+  readonly providerExhaustionJson: string | null;
+  readonly sonarAnalysisId: string | null;
+  readonly sonarCeTaskId: string | null;
+  readonly sonarGateStatus: SonarGateExecutionStatus | null;
+  readonly sonarGateConditionsJson: string | null;
+  readonly sonarDashboardUrl: string | null;
+  readonly sonarCommitSha: string | null;
+  readonly sonarCheckedAt: string | null;
+  readonly mergeReady: boolean | null;
   readonly configJson: string;
+}
+
+export interface FinalizeSonarGateInput {
+  readonly qualityGateStatus: SonarGateExecutionStatus;
+  readonly analysisId?: string;
+  readonly ceTaskId?: string;
+  readonly failingConditions?: readonly unknown[];
+  readonly dashboardUrl?: string;
+  readonly commitSha?: string;
+  readonly checkedAt?: string;
+  readonly mergeReady: boolean;
 }
 
 export interface CreateShiftRunInput {
@@ -63,6 +101,9 @@ export interface WorkItemSeed {
   readonly replacementCode: string;
   readonly priorityScore: number;
   readonly sonarHotspot?: boolean;
+  readonly sonarHotspotCount?: number;
+  readonly sonarIssueCount?: number;
+  readonly prioritizedBySonar?: boolean;
 }
 
 export interface WorkItemRecord {
@@ -79,6 +120,9 @@ export interface WorkItemRecord {
   readonly replacementCode: string;
   readonly priorityScore: number;
   readonly sonarHotspot: boolean;
+  readonly sonarHotspotCount: number;
+  readonly sonarIssueCount: number;
+  readonly prioritizedBySonar: boolean;
   readonly status: WorkItemStatus;
   readonly attempts: number;
   readonly worktreePath: string | null;
@@ -114,6 +158,7 @@ export interface AttemptInput {
   readonly suitePassed?: boolean;
   readonly strykerKilled?: boolean;
   readonly sonarPassed?: boolean;
+  readonly sonarStatus?: AttemptSonarStatus;
   readonly failureReason?: string;
   readonly durationMs?: number;
   readonly createdAt?: string;
@@ -135,6 +180,7 @@ export interface AttemptRecord {
   readonly suitePassed: boolean;
   readonly strykerKilled: boolean;
   readonly sonarPassed: boolean;
+  readonly sonarStatus: AttemptSonarStatus;
   readonly failureReason: string | null;
   readonly durationMs: number;
   readonly createdAt: string;
@@ -196,6 +242,16 @@ CREATE TABLE IF NOT EXISTS shift_runs (
   baseline_survived INTEGER DEFAULT 0,
   total_mutants INTEGER DEFAULT 0,
   fuzz_crashes_found INTEGER DEFAULT 0,
+  stop_reason TEXT,
+  provider_exhaustion_json TEXT,
+  sonar_analysis_id TEXT,
+  sonar_ce_task_id TEXT,
+  sonar_gate_status TEXT,
+  sonar_gate_conditions_json TEXT,
+  sonar_dashboard_url TEXT,
+  sonar_commit_sha TEXT,
+  sonar_checked_at TEXT,
+  merge_ready INTEGER,
   config_json TEXT NOT NULL
 );
 
@@ -213,6 +269,9 @@ CREATE TABLE IF NOT EXISTS work_items (
   replacement_code TEXT NOT NULL,
   priority_score REAL NOT NULL DEFAULT 0,
   sonar_hotspot INTEGER NOT NULL DEFAULT 0,
+  sonar_hotspot_count INTEGER NOT NULL DEFAULT 0,
+  sonar_issue_count INTEGER NOT NULL DEFAULT 0,
+  prioritized_by_sonar INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL,
   attempts INTEGER NOT NULL DEFAULT 0,
   worktree_path TEXT,
@@ -240,6 +299,7 @@ CREATE TABLE IF NOT EXISTS attempts (
   suite_passed INTEGER DEFAULT 0,
   stryker_killed INTEGER DEFAULT 0,
   sonar_passed INTEGER DEFAULT 0,
+  sonar_status TEXT NOT NULL DEFAULT 'not_run',
   failure_reason TEXT,
   duration_ms INTEGER DEFAULT 0,
   created_at TEXT NOT NULL
@@ -279,6 +339,24 @@ function mapShiftRun(row: SqlRow): ShiftRunRecord {
     baselineSurvived: Number(row.baseline_survived ?? 0),
     totalMutants: Number(row.total_mutants ?? 0),
     fuzzCrashesFound: Number(row.fuzz_crashes_found ?? 0),
+    stopReason: row.stop_reason == null ? null : String(row.stop_reason),
+    providerExhaustionJson:
+      row.provider_exhaustion_json == null ? null : String(row.provider_exhaustion_json),
+    sonarAnalysisId: row.sonar_analysis_id == null ? null : String(row.sonar_analysis_id),
+    sonarCeTaskId: row.sonar_ce_task_id == null ? null : String(row.sonar_ce_task_id),
+    sonarGateStatus:
+      row.sonar_gate_status == null
+        ? null
+        : (String(row.sonar_gate_status) as SonarGateExecutionStatus),
+    sonarGateConditionsJson:
+      row.sonar_gate_conditions_json == null
+        ? null
+        : String(row.sonar_gate_conditions_json),
+    sonarDashboardUrl:
+      row.sonar_dashboard_url == null ? null : String(row.sonar_dashboard_url),
+    sonarCommitSha: row.sonar_commit_sha == null ? null : String(row.sonar_commit_sha),
+    sonarCheckedAt: row.sonar_checked_at == null ? null : String(row.sonar_checked_at),
+    mergeReady: row.merge_ready == null ? null : Number(row.merge_ready) === 1,
     configJson: String(row.config_json),
   };
 }
@@ -298,6 +376,9 @@ function mapWorkItem(row: SqlRow): WorkItemRecord {
     replacementCode: String(row.replacement_code),
     priorityScore: Number(row.priority_score),
     sonarHotspot: Number(row.sonar_hotspot) === 1,
+    sonarHotspotCount: Number(row.sonar_hotspot_count ?? 0),
+    sonarIssueCount: Number(row.sonar_issue_count ?? 0),
+    prioritizedBySonar: Number(row.prioritized_by_sonar ?? 0) === 1,
     status: String(row.status) as WorkItemStatus,
     attempts: Number(row.attempts),
     worktreePath: row.worktree_path === null ? null : String(row.worktree_path),
@@ -326,6 +407,12 @@ function mapAttempt(row: SqlRow): AttemptRecord {
     suitePassed: Number(row.suite_passed) === 1,
     strykerKilled: Number(row.stryker_killed) === 1,
     sonarPassed: Number(row.sonar_passed) === 1,
+    sonarStatus:
+      row.sonar_status == null
+        ? Number(row.sonar_passed) === 1
+          ? "passed"
+          : "not_run"
+        : (String(row.sonar_status) as AttemptSonarStatus),
     failureReason: row.failure_reason === null ? null : String(row.failure_reason),
     durationMs: Number(row.duration_ms ?? 0),
     createdAt: String(row.created_at),
@@ -364,6 +451,43 @@ export class VigilStateStore {
     this.db.exec("PRAGMA journal_mode = WAL;");
     this.db.exec("PRAGMA busy_timeout = 5000;");
     this.db.exec(SCHEMA_SQL);
+    this.ensureSchemaMigrations();
+  }
+
+  private ensureSchemaMigrations(): void {
+    const migrations: Record<string, readonly { name: string; ddl: string }[]> = {
+      shift_runs: [
+        { name: "stop_reason", ddl: "TEXT" },
+        { name: "provider_exhaustion_json", ddl: "TEXT" },
+        { name: "sonar_analysis_id", ddl: "TEXT" },
+        { name: "sonar_ce_task_id", ddl: "TEXT" },
+        { name: "sonar_gate_status", ddl: "TEXT" },
+        { name: "sonar_gate_conditions_json", ddl: "TEXT" },
+        { name: "sonar_dashboard_url", ddl: "TEXT" },
+        { name: "sonar_commit_sha", ddl: "TEXT" },
+        { name: "sonar_checked_at", ddl: "TEXT" },
+        { name: "merge_ready", ddl: "INTEGER" },
+      ],
+      work_items: [
+        { name: "sonar_hotspot_count", ddl: "INTEGER NOT NULL DEFAULT 0" },
+        { name: "sonar_issue_count", ddl: "INTEGER NOT NULL DEFAULT 0" },
+        { name: "prioritized_by_sonar", ddl: "INTEGER NOT NULL DEFAULT 0" },
+      ],
+      attempts: [{ name: "sonar_status", ddl: "TEXT NOT NULL DEFAULT 'not_run'" }],
+    };
+
+    for (const [table, cols] of Object.entries(migrations)) {
+      const existing = new Set(
+        (this.db.prepare(`PRAGMA table_info(${table})`).all() as SqlRow[]).map((r) =>
+          String(r.name),
+        ),
+      );
+      for (const col of cols) {
+        if (!existing.has(col.name)) {
+          this.db.exec(`ALTER TABLE ${table} ADD COLUMN ${col.name} ${col.ddl};`);
+        }
+      }
+    }
   }
 
   private withTransaction<T>(fn: () => T): T {
@@ -442,17 +566,92 @@ export class VigilStateStore {
     return row ? mapShiftRun(row) : undefined;
   }
 
-  updateRunStatus(runId: string, status: ShiftRunStatus, finishedAt?: string): void {
+  updateRunStatus(
+    runId: string,
+    status: ShiftRunStatus,
+    finishedAt?: string,
+    stopReason?: string,
+    providerExhaustionJson?: string,
+  ): void {
     const now = new Date().toISOString();
     const resolvedFinish =
       status === "running" ? null : (finishedAt ?? now);
     this.db
       .prepare(
         `UPDATE shift_runs
-         SET status = ?, updated_at = ?, finished_at = ?
+         SET status = ?, updated_at = ?, finished_at = ?,
+             stop_reason = COALESCE(?, stop_reason),
+             provider_exhaustion_json = COALESCE(?, provider_exhaustion_json)
          WHERE run_id = ?`,
       )
-      .run(status, now, resolvedFinish, runId);
+      .run(
+        status,
+        now,
+        resolvedFinish,
+        stopReason ?? null,
+        providerExhaustionJson ?? null,
+        runId,
+      );
+  }
+
+  finalizeSonarGate(runId: string, gate: FinalizeSonarGateInput): void {
+    const checkedAt = gate.checkedAt ?? new Date().toISOString();
+    const conditionsJson = gate.failingConditions
+      ? JSON.stringify(gate.failingConditions)
+      : null;
+
+    let pendingNextStatus: AttemptSonarStatus | null = null;
+    let passedFlag = 0;
+    if (gate.qualityGateStatus === "OK" && gate.mergeReady) {
+      pendingNextStatus = "passed";
+      passedFlag = 1;
+    } else if (
+      gate.qualityGateStatus === "ERROR" ||
+      gate.qualityGateStatus === "WARN"
+    ) {
+      pendingNextStatus = "gate_failed";
+    } else if (gate.qualityGateStatus === "FAILED_TO_RUN") {
+      pendingNextStatus = "gate_error";
+    }
+
+    this.withTransaction(() => {
+      this.db
+        .prepare(
+          `UPDATE shift_runs SET
+            sonar_analysis_id = ?,
+            sonar_ce_task_id = ?,
+            sonar_gate_status = ?,
+            sonar_gate_conditions_json = ?,
+            sonar_dashboard_url = ?,
+            sonar_commit_sha = ?,
+            sonar_checked_at = ?,
+            merge_ready = ?,
+            updated_at = ?
+          WHERE run_id = ?`,
+        )
+        .run(
+          gate.analysisId ?? null,
+          gate.ceTaskId ?? null,
+          gate.qualityGateStatus,
+          conditionsJson,
+          gate.dashboardUrl ?? null,
+          gate.commitSha ?? null,
+          checkedAt,
+          gate.mergeReady ? 1 : 0,
+          checkedAt,
+          runId,
+        );
+
+      if (pendingNextStatus !== null) {
+        this.db
+          .prepare(
+            `UPDATE attempts
+             SET sonar_status = ?, sonar_passed = ?
+             WHERE run_id = ? AND sonar_status = 'pending_gate'`,
+          )
+          .run(pendingNextStatus, passedFlag, runId);
+      }
+    });
   }
 
   updateRunMetrics(
@@ -511,9 +710,10 @@ export class VigilStateStore {
         `INSERT OR IGNORE INTO work_items (
           run_id, item_id, kind, file_path, mutator_name,
           start_line, end_line, start_col, end_col,
-          original_code, replacement_code, priority_score, sonar_hotspot,
+          original_code, replacement_code, priority_score,
+          sonar_hotspot, sonar_hotspot_count, sonar_issue_count, prioritized_by_sonar,
           status, attempts, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', 0, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', 0, ?)`,
       );
       let inserted = 0;
       for (const item of items) {
@@ -531,6 +731,9 @@ export class VigilStateStore {
           item.replacementCode,
           item.priorityScore,
           item.sonarHotspot ? 1 : 0,
+          item.sonarHotspotCount ?? 0,
+          item.sonarIssueCount ?? 0,
+          item.prioritizedBySonar ? 1 : 0,
           now,
         );
         inserted += Number(result.changes);
@@ -632,15 +835,18 @@ export class VigilStateStore {
 
   recordAttempt(input: AttemptInput): AttemptRecord {
     const createdAt = input.createdAt ?? new Date().toISOString();
+    const resolvedSonarStatus: AttemptSonarStatus =
+      input.sonarStatus ?? (input.sonarPassed ? "passed" : "not_run");
+    const sonarPassedInt = resolvedSonarStatus === "passed" || input.sonarPassed ? 1 : 0;
     const result = this.db
       .prepare(
         `INSERT INTO attempts (
           run_id, item_id, attempt_number, provider, model,
           tirion_session_id, tirion_outcome,
           tokens_in, tokens_out, tokens_trimmed,
-          diff_guard_passed, suite_passed, stryker_killed, sonar_passed,
+          diff_guard_passed, suite_passed, stryker_killed, sonar_passed, sonar_status,
           failure_reason, duration_ms, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.runId,
@@ -656,7 +862,8 @@ export class VigilStateStore {
         input.diffGuardPassed ? 1 : 0,
         input.suitePassed ? 1 : 0,
         input.strykerKilled ? 1 : 0,
-        input.sonarPassed ? 1 : 0,
+        sonarPassedInt,
+        resolvedSonarStatus,
         input.failureReason ?? null,
         input.durationMs ?? 0,
         createdAt,

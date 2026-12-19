@@ -3,6 +3,7 @@ import path from "node:path";
 import type { NightShiftLogger, ShiftLogEntry } from "../logging/logger.js";
 import type {
   AttemptRecord,
+  AttemptSonarStatus,
   CrashEventRecord,
   RunSummary,
   ShiftRunRecord,
@@ -27,10 +28,48 @@ export interface RateLimitSummary {
   readonly events: readonly ShiftLogEntry[];
 }
 
+export interface SonarTriageFileBreakdown {
+  readonly filePath: string;
+  readonly hotspotCount: number;
+  readonly issueCount: number;
+  readonly totalItems: number;
+  readonly killedItems: number;
+}
+
+export interface SonarGateConditionView {
+  readonly metricKey: string;
+  readonly status: string;
+  readonly actualValue?: string;
+  readonly errorThreshold?: string;
+}
+
+export interface SonarGateDetail {
+  readonly status: string;
+  readonly mergeReady: boolean | null;
+  readonly analysisId: string | null;
+  readonly ceTaskId: string | null;
+  readonly commitSha: string | null;
+  readonly checkedAt: string | null;
+  readonly dashboardUrl: string | null;
+  readonly failingConditions: readonly SonarGateConditionView[];
+}
+
+export interface ProviderExhaustionView {
+  readonly id: string;
+  readonly model: string;
+  readonly exhausted: boolean;
+  readonly exhaustedAt: string | null;
+  readonly exhaustionReason: string | null;
+}
+
 export interface MorningReportData {
   readonly run: ShiftRunRecord;
   readonly summary: RunSummary;
   readonly sonarQualityGate: QualityGateBadgeStatus;
+  readonly sonarGateDetail: SonarGateDetail;
+  readonly sonarTriageFiles: readonly SonarTriageFileBreakdown[];
+  readonly itemSonarStatuses: ReadonlyMap<string, AttemptSonarStatus>;
+  readonly providerExhaustions: readonly ProviderExhaustionView[];
   readonly headline: string;
   readonly executiveDeck: string;
   readonly moduleBreakdown: readonly { readonly filePath: string; readonly count: number }[];
@@ -161,6 +200,86 @@ function computeModuleBreakdown(
   return [...counts.entries()]
     .map(([filePath, count]) => ({ filePath, count }))
     .sort((a, b) => b.count - a.count || a.filePath.localeCompare(b.filePath));
+}
+
+function parseJsonArray<T>(raw: string | null): T[] {
+  if (!raw) {
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function buildSonarTriageBreakdown(
+  items: readonly WorkItemRecord[],
+): SonarTriageFileBreakdown[] {
+  const byFile = new Map<
+    string,
+    { hotspotCount: number; issueCount: number; totalItems: number; killedItems: number }
+  >();
+  for (const item of items) {
+    if (!item.prioritizedBySonar && !item.sonarHotspot) {
+      continue;
+    }
+    const existing = byFile.get(item.filePath) ?? {
+      hotspotCount: 0,
+      issueCount: 0,
+      totalItems: 0,
+      killedItems: 0,
+    };
+    existing.hotspotCount = Math.max(
+      existing.hotspotCount,
+      item.sonarHotspotCount || (item.sonarHotspot ? 1 : 0),
+    );
+    existing.issueCount = Math.max(existing.issueCount, item.sonarIssueCount);
+    existing.totalItems += 1;
+    if (item.status === "killed") {
+      existing.killedItems += 1;
+    }
+    byFile.set(item.filePath, existing);
+  }
+  return [...byFile.entries()]
+    .map(([filePath, stats]) => ({ filePath, ...stats }))
+    .sort(
+      (a, b) =>
+        b.hotspotCount + b.issueCount - (a.hotspotCount + a.issueCount) ||
+        b.killedItems - a.killedItems ||
+        a.filePath.localeCompare(b.filePath),
+    );
+}
+
+function buildItemSonarStatusMap(
+  attempts: readonly AttemptRecord[],
+): Map<string, AttemptSonarStatus> {
+  const statuses = new Map<string, AttemptSonarStatus>();
+  for (const attempt of attempts) {
+    statuses.set(attempt.itemId, attempt.sonarStatus);
+  }
+  return statuses;
+}
+
+function deriveGateBadgeFromRun(
+  run: ShiftRunRecord,
+  override?: QualityGateBadgeStatus,
+): QualityGateBadgeStatus {
+  if (override) {
+    return override;
+  }
+  if (run.sonarGateStatus === "OK") {
+    return "PASSED";
+  }
+  if (
+    run.sonarGateStatus === "ERROR" ||
+    run.sonarGateStatus === "WARN" ||
+    run.sonarGateStatus === "FAILED_TO_RUN"
+  ) {
+    return "FAILED";
+  }
+  return "UNCONFIGURED";
 }
 
 function buildExecutiveDeck(params: {
@@ -320,11 +439,26 @@ export function compileMorningReportData(options: CompileReportOptions): Morning
   const durationLabel = formatDurationLabel(durationMs);
   const costUsd = options.costUsd ?? 0;
   const rateLimits = summarizeRateLimits(timelineEvents);
+  const resolvedBadge = deriveGateBadgeFromRun(run, options.sonarQualityGate);
+  const sonarGateDetail: SonarGateDetail = {
+    status: run.sonarGateStatus ?? resolvedBadge,
+    mergeReady: run.mergeReady,
+    analysisId: run.sonarAnalysisId,
+    ceTaskId: run.sonarCeTaskId,
+    commitSha: run.sonarCommitSha,
+    checkedAt: run.sonarCheckedAt,
+    dashboardUrl: run.sonarDashboardUrl,
+    failingConditions: parseJsonArray<SonarGateConditionView>(run.sonarGateConditionsJson),
+  };
 
   return {
     run,
     summary,
-    sonarQualityGate: options.sonarQualityGate ?? "UNCONFIGURED",
+    sonarQualityGate: resolvedBadge,
+    sonarGateDetail,
+    sonarTriageFiles: buildSonarTriageBreakdown(items),
+    itemSonarStatuses: buildItemSonarStatusMap(attempts),
+    providerExhaustions: parseJsonArray<ProviderExhaustionView>(run.providerExhaustionJson),
     headline: buildHeadline(summary, scores.scoreDelta, topModule),
     executiveDeck: buildExecutiveDeck({
       run,

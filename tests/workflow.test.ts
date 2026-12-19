@@ -362,9 +362,111 @@ describe("runShiftLoop with Omega defineWorkflow checkpoints", () => {
         strykerRunner,
         buildTriageProvider: deadProvider,
       });
-      expect(result.status).toBe("budget_stopped");
+      expect(result.status).toBe("STOPPED_QUOTA_EXHAUSTED");
       expect(result.stopReason).toContain("exhausted daily quota");
+      expect(store.getRun("run-wf-quota")?.status).toBe("STOPPED_QUOTA_EXHAUSTED");
+      expect(store.getRun("run-wf-quota")?.providerExhaustionJson).toContain('"exhausted":true');
       expect(store.getRun("run-wf-quota")?.finalScore).not.toBeNull();
+    } finally {
+      memory.close();
+      store.close();
+    }
+  });
+
+  it("rotates off exhausted primary provider to fallback provider and runs fuzzing fallback when all exhaust", async () => {
+    const repo = await initSampleTargetRepo();
+    const stateDir = path.join(repo, ".vigil");
+    const runsDir = path.join(repo, "runs");
+    const config = loadVigilConfig(
+      {},
+      { targetRepo: repo, stateDir, runsDir, runId: "run-wf-rotate", fuzz: true, cooldownSec: 0, maxHours: 1 },
+      repo,
+    );
+    const store = new VigilStateStore(path.join(stateDir, "vigil.sqlite"));
+    const memory = await VigilLessonMemory.open(path.join(stateDir, "memory.sqlite"));
+    const logger = new NightShiftLogger({ runsDir });
+    const providers = [
+      { id: "google", vendor: "google" as const, model: "google:gemini-3.1-flash-lite", triageOnly: false },
+      { id: "google-2", vendor: "google" as const, model: "google:gemini-2.5-flash", triageOnly: false },
+    ];
+    const rateLimiter = new RateLimiter({
+      cooldownSec: 0,
+      maxHours: 1,
+      maxLlmCalls: 50,
+      maxCostUsd: 0,
+      backoffScheduleSec: [0],
+      providers,
+    });
+    const strykerRunner: StrykerCommandRunner = {
+      async run(workDir, args) {
+        if (!args.includes("--dryRunOnly")) {
+          const outDir = path.join(workDir, "reports", "mutation");
+          fs.mkdirSync(outDir, { recursive: true });
+          fs.copyFileSync(FIXTURE_PATH, path.join(outDir, "mutation.json"));
+        }
+        return { stdout: "", stderr: "" };
+      },
+    };
+    const modelsCalled: string[] = [];
+    let fuzzFallbackCalls = 0;
+
+    try {
+      const result = await runShiftLoop(config, {
+        store,
+        memory,
+        logger,
+        rateLimiter,
+        sonarClient: new SonarQubeClient(),
+        triageProviders: providers,
+        workerProviders: providers,
+        hostEnv: {},
+        strykerRunner,
+        collectFuzzCrashes: async () => {
+          fuzzFallbackCalls += 1;
+          return fuzzFallbackCalls > 1
+            ? [
+                {
+                  crashId: "fuzz-late-1",
+                  filePath: "src/pricing-engine.ts",
+                  functionName: "check",
+                  startLine: 1,
+                  endLine: 5,
+                  shrunkInputJson: "[NaN, 0]",
+                  errorSummary: "RangeError: NaN",
+                },
+              ]
+            : [];
+        },
+        buildTriageProvider: (modelSpec) => ({
+          id: modelSpec,
+          supports: ["text"],
+          async generate() {
+            modelsCalled.push(modelSpec);
+            // Primary exhausts daily quota immediately; secondary handles 1 item then exhausts too.
+            if (modelSpec === "google:gemini-3.1-flash-lite") {
+              throw new Error("429 GenerateRequestsPerDay exhausted");
+            }
+            if (modelsCalled.filter((m) => m === "google:gemini-2.5-flash").length === 1) {
+              return {
+                content: JSON.stringify({
+                  verdict: "equivalent",
+                  confidence: 0.9,
+                  rationale: "Equivalent guard.",
+                  testHint: "",
+                }),
+                usage: { inputTokens: 10, outputTokens: 5 },
+              };
+            }
+            throw new Error("429 daily quota reached on fallback");
+          },
+        }),
+      });
+
+      expect(modelsCalled[0]).toBe("google:gemini-3.1-flash-lite");
+      expect(modelsCalled).toContain("google:gemini-2.5-flash");
+      expect(result.status).toBe("STOPPED_QUOTA_EXHAUSTED");
+      expect(fuzzFallbackCalls).toBe(2);
+      expect(store.getWorkItem("run-wf-rotate", "fuzz-late-1")?.kind).toBe("fuzz_crash");
     } finally {
       memory.close();
       store.close();

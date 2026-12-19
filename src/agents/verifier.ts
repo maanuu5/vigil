@@ -212,6 +212,7 @@ async function failAndRecord(params: {
     suitePassed: params.suitePassed,
     strykerKilled: params.strykerKilled,
     sonarPassed: false,
+    sonarStatus: "not_run",
     failureReason,
     durationMs: tirionResult.durationMs,
   });
@@ -303,7 +304,8 @@ export async function verifyAndCommitWorkItem(params: {
         diffGuardPassed: true,
         suitePassed: false,
         strykerKilled: false,
-        sonarPassed: true,
+        sonarPassed: false,
+        sonarStatus: "not_run",
         failureReason: `Suspected production bug: ${suspectedBug}`,
         durationMs: tirionResult.durationMs,
       });
@@ -463,7 +465,8 @@ export async function verifyAndCommitWorkItem(params: {
       diffGuardPassed: true,
       suitePassed: true,
       strykerKilled: true,
-      sonarPassed: true,
+      sonarPassed: false,
+      sonarStatus: "pending_gate",
       durationMs: tirionResult.durationMs,
     });
 

@@ -11,12 +11,17 @@ import {
 import { createOmega, tool } from "@future-agi/omega-sdk";
 import type { ProviderSlot } from "../config/providers.js";
 import type { VigilConfig } from "../config/schema.js";
+import {
+  runShiftSonarQualityGate,
+  type ShiftSonarGateResult,
+} from "../integrations/sonar-gate.js";
 import type { SonarQubeClient } from "../integrations/sonarqube.js";
 import type { NightShiftLogger } from "../logging/logger.js";
-import { isRateLimitError, type RateLimiter } from "../pacing/rate-limiter.js";
+import type { RateLimiter } from "../pacing/rate-limiter.js";
 import { reconcileInterruptedRun } from "../state/reconcile.js";
 import type { VigilLessonMemory } from "../state/memory.js";
 import type { VigilStateStore, WorkItemRecord } from "../state/store.js";
+import { collectFastCheckCrashes } from "../workspace/fuzzer.js";
 import {
   ensureShiftBranch,
   getCurrentBranch,
@@ -50,15 +55,17 @@ export interface ShiftWorkflowDeps {
   readonly verifierCommands?: VerifierCommandRunner;
   readonly collectFuzzCrashes?: FuzzCrashCollector;
   readonly buildTriageProvider?: TriageDependencies["buildProvider"];
+  readonly runSonarGateFn?: typeof runShiftSonarQualityGate;
   readonly tirionModel?: string;
 }
 
 export interface ShiftLoopResult {
   readonly runId: string;
   readonly shiftBranch: string;
-  readonly status: "completed" | "budget_stopped";
+  readonly status: "completed" | "budget_stopped" | "STOPPED_QUOTA_EXHAUSTED";
   readonly processedItems: number;
   readonly stopReason?: string;
+  readonly sonarGate?: ShiftSonarGateResult;
 }
 
 function writeAtomicCheckpoint(
@@ -158,6 +165,7 @@ export async function executeItemWorkflow(params: {
           logger: deps.logger,
           providerPool: deps.workerProviders,
           hostEnv: deps.hostEnv,
+          rateLimiter: deps.rateLimiter,
           tirionRunner: deps.tirionRunner,
           tirionModel: deps.tirionModel,
         },
@@ -185,8 +193,8 @@ export async function executeItemWorkflow(params: {
         worktreePath: authorResult.worktreePath,
         attemptNumber: authorResult.attemptNumber,
         tirionResult: authorResult.tirionResult,
-        provider: deps.rateLimiter.currentProvider()?.id,
-        model: deps.tirionModel ?? deps.rateLimiter.currentProvider()?.model,
+        provider: authorResult.providerId ?? deps.rateLimiter.currentProvider()?.id,
+        model: authorResult.modelUsed ?? deps.tirionModel ?? deps.rateLimiter.currentProvider()?.model,
         config,
         deps: {
           store: deps.store,
@@ -281,7 +289,9 @@ function isDailyQuotaMessage(message: string): boolean {
   return (
     lower.includes("requests per day") ||
     lower.includes("generaterequestsperday") ||
-    lower.includes("daily reset")
+    lower.includes("daily reset") ||
+    lower.includes("daily quota") ||
+    lower.includes("insufficient_quota")
   );
 }
 
@@ -309,34 +319,122 @@ async function handleTransientWorkflowFailure(params: {
     message: `${params.item.itemId} transient workflow error (${nextStatus}): ${msg}`,
   });
   params.deps.rateLimiter.recordTransientError();
-  await params.deps.rateLimiter.handleRateLimit();
+  const alreadyRateHandled =
+    rawMsg.includes("Triage exhausted provider retries") ||
+    rawMsg.includes("Tirion rate-limited");
+  if (!alreadyRateHandled) {
+    await params.deps.rateLimiter.handleRateLimit(params.error);
+  }
+  const allExhausted =
+    params.deps.rateLimiter.allProvidersExhausted("triage") ||
+    params.deps.rateLimiter.allProvidersExhausted("general");
   return {
-    quotaExhausted: isRateLimitError(params.error) && isDailyQuotaMessage(rawMsg),
+    quotaExhausted: allExhausted || isDailyQuotaMessage(rawMsg),
   };
 }
 
-function stopShiftForBudget(params: {
+async function runBoundedFallbackFuzzing(
+  runId: string,
+  config: VigilConfig,
+  deps: ShiftWorkflowDeps,
+): Promise<void> {
+  if (!config.fuzz && !deps.collectFuzzCrashes) {
+    return;
+  }
+  const collect =
+    deps.collectFuzzCrashes ??
+    ((repoPath: string) => collectFastCheckCrashes(repoPath, { numRuns: 40, maxCrashes: 5 }));
+  try {
+    const crashes = await collect(config.targetRepo);
+    if (crashes.length === 0) {
+      return;
+    }
+    const seeds = crashes.map((c) => ({
+      itemId: c.crashId,
+      kind: "fuzz_crash" as const,
+      filePath: c.filePath,
+      mutatorName: c.functionName,
+      startLine: c.startLine,
+      endLine: c.endLine,
+      originalCode: c.shrunkInputJson,
+      replacementCode: c.errorSummary,
+      priorityScore: 45,
+      sonarHotspot: false,
+    }));
+    const added = deps.store.seedWorkItems(runId, seeds);
+    if (added > 0) {
+      const existing = deps.store.getRun(runId)?.fuzzCrashesFound ?? 0;
+      deps.store.updateRunMetrics(runId, { fuzzCrashesFound: existing + added });
+    }
+    deps.logger.log({
+      runId,
+      agent: "scanner",
+      event: "quota_exhausted_fuzz_pass",
+      message: `ran non-LLM fast-check pass after quota exhaustion (${crashes.length} crashes scanned, ${added} new queued)`,
+    });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    deps.logger.log({
+      runId,
+      agent: "scanner",
+      event: "quota_exhausted_fuzz_pass_error",
+      message: `non-LLM fuzzing fallback failed cleanly: ${redactRepoPaths(msg, config.targetRepo)}`,
+    });
+  }
+}
+
+async function finalizeShiftOutcome(params: {
   readonly runId: string;
   readonly shiftBranch: string;
+  readonly status: "completed" | "budget_stopped" | "STOPPED_QUOTA_EXHAUSTED";
   readonly processedItems: number;
-  readonly reason: string;
-  readonly store: VigilStateStore;
-  readonly logger: NightShiftLogger;
-}): ShiftLoopResult {
-  persistFinalMutationScore(params.store, params.runId);
-  params.store.updateRunStatus(params.runId, "budget_stopped");
-  params.logger.log({
-    runId: params.runId,
+  readonly reason?: string;
+  readonly config: VigilConfig;
+  readonly deps: ShiftWorkflowDeps;
+}): Promise<ShiftLoopResult> {
+  const { runId, shiftBranch, status, processedItems, reason, config, deps } = params;
+  if (status === "STOPPED_QUOTA_EXHAUSTED") {
+    await runBoundedFallbackFuzzing(runId, config, deps);
+  }
+  persistFinalMutationScore(deps.store, runId);
+  const exhaustionJson =
+    status === "STOPPED_QUOTA_EXHAUSTED"
+      ? JSON.stringify(deps.rateLimiter.getProviderHealthSnapshot())
+      : undefined;
+  deps.store.updateRunStatus(runId, status, undefined, reason, exhaustionJson);
+
+  const eventName =
+    status === "completed"
+      ? "shift_completed"
+      : status === "STOPPED_QUOTA_EXHAUSTED"
+        ? "shift_stopped_quota_exhausted"
+        : "budget_stopped";
+  deps.logger.log({
+    runId,
     agent: "system",
-    event: "budget_stopped",
-    message: `stopping shift: ${params.reason}`,
+    event: eventName,
+    message: reason
+      ? `shift ended (${status}): ${reason}`
+      : `completed shift ${runId} (${processedItems} item executions)`,
   });
+
+  const executeGate = deps.runSonarGateFn ?? runShiftSonarQualityGate;
+  const sonarGate = await executeGate({
+    runId,
+    shiftBranch,
+    config,
+    store: deps.store,
+    logger: deps.logger,
+    sonarClient: deps.sonarClient,
+  });
+
   return {
-    runId: params.runId,
-    shiftBranch: params.shiftBranch,
-    status: "budget_stopped",
-    processedItems: params.processedItems,
-    stopReason: params.reason,
+    runId,
+    shiftBranch,
+    status,
+    processedItems,
+    ...(reason ? { stopReason: reason } : {}),
+    sonarGate,
   };
 }
 
@@ -390,19 +488,33 @@ export async function runShiftLoop(
   });
 
   let processedItems = 0;
-  let consecutiveDailyQuotaErrors = 0;
-  const maxQuotaErrors = Math.max(3, deps.triageProviders.length * 3);
 
   for (;;) {
-    const budget = deps.rateLimiter.checkBudget();
-    if (!budget.allowed) {
-      return stopShiftForBudget({
+    if (
+      deps.rateLimiter.allProvidersExhausted("triage") ||
+      deps.rateLimiter.allProvidersExhausted("general")
+    ) {
+      return finalizeShiftOutcome({
         runId,
         shiftBranch,
+        status: "STOPPED_QUOTA_EXHAUSTED",
+        processedItems,
+        reason: "All configured LLM providers exhausted daily quota or retry budget",
+        config,
+        deps,
+      });
+    }
+
+    const budget = deps.rateLimiter.checkBudget();
+    if (!budget.allowed) {
+      return finalizeShiftOutcome({
+        runId,
+        shiftBranch,
+        status: "budget_stopped",
         processedItems,
         reason: budget.reason,
-        store: deps.store,
-        logger: deps.logger,
+        config,
+        deps,
       });
     }
 
@@ -420,7 +532,6 @@ export async function runShiftLoop(
         config,
         deps,
       });
-      consecutiveDailyQuotaErrors = 0;
       deps.rateLimiter.recordItemProcessed();
       processedItems += 1;
     } catch (error) {
@@ -431,35 +542,26 @@ export async function runShiftLoop(
         config,
         deps,
       });
-      consecutiveDailyQuotaErrors = outcome.quotaExhausted
-        ? consecutiveDailyQuotaErrors + 1
-        : 0;
-      if (consecutiveDailyQuotaErrors >= maxQuotaErrors) {
-        return stopShiftForBudget({
+      if (outcome.quotaExhausted) {
+        return finalizeShiftOutcome({
           runId,
           shiftBranch,
+          status: "STOPPED_QUOTA_EXHAUSTED",
           processedItems,
-          reason: "All configured LLM providers exhausted daily quota",
-          store: deps.store,
-          logger: deps.logger,
+          reason: "All configured LLM providers exhausted daily quota or retry budget",
+          config,
+          deps,
         });
       }
     }
   }
 
-  persistFinalMutationScore(deps.store, runId);
-  deps.store.updateRunStatus(runId, "completed");
-  deps.logger.log({
-    runId,
-    agent: "system",
-    event: "shift_completed",
-    message: `completed shift ${runId} (${processedItems} item executions)`,
-  });
-
-  return {
+  return finalizeShiftOutcome({
     runId,
     shiftBranch,
     status: "completed",
     processedItems,
-  };
+    config,
+    deps,
+  });
 }
