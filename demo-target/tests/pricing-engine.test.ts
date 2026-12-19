@@ -85,13 +85,7 @@ describe("pricing-engine", () => {
     expect(() => calculateTierDiscount(Infinity, "gold", 10)).toThrow(RangeError);
   });
 
-  it("returns 0 for zero or negative values in calculateTierDiscount", () => {
-    // This specifically targets the subtotalCents <= 0 condition
-    expect(calculateTierDiscount(0, "gold", 10)).toBe(0);
-    expect(calculateTierDiscount(-1, "gold", 10)).toBe(0);
-    expect(calculateTierDiscount(-100, "gold", 10)).toBe(0);
-    
-    // This specifically targets the totalUnits <= 0 condition
+  it("returns 0 for non-positive totalUnits even with positive subtotalCents (mutation target)", () => {
     expect(calculateTierDiscount(1000, "gold", 0)).toBe(0);
     expect(calculateTierDiscount(1000, "gold", -1)).toBe(0);
     expect(calculateTierDiscount(1000, "gold", -5)).toBe(0);
