@@ -55,6 +55,6 @@ describe("cron-matcher", () => {
   it("handles invalid inputs in nextCronMatch", () => {
     expect(() => nextCronMatch("", new Date(), 10)).toThrow();
     expect(() => nextCronMatch("* * * * *", null as any, 10)).toThrow();
-    expect(() => nextCronMatch("* * * * *", new Date(NaN), 10)).toThrow();
+    expect(() => nextCronMatch("* * * * *", new Date(NaN), 10)).toThrow("Invalid start date");
   });
 });
