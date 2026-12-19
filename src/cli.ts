@@ -200,7 +200,9 @@ function getHelpText(): string {
 async function openFileInDefaultBrowser(filePath: string): Promise<void> {
   const resolved = path.resolve(filePath);
   if (process.platform === "win32") {
-    await execFileAsync("explorer.exe", [resolved], { timeout: 10_000 });
+    await execFileAsync("rundll32.exe", ["url.dll,FileProtocolHandler", resolved], {
+      timeout: 10_000,
+    });
     return;
   }
   const opener = process.platform === "darwin" ? "open" : "xdg-open";
