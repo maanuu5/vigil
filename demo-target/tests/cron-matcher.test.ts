@@ -44,6 +44,11 @@ describe("cron-matcher", () => {
     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
   });
 
+  it("classifies hourly density correctly at exactly 24 daily hits", () => {
+    // 2 minutes * 12 hours = 24 daily hits
+    expect(describeCronDensity("0,30 0,2,4,6,8,10,12,14,16,18,20,22 * * *")).toBe("hourly");
+  });
+
   it("handles invalid schedule or date inputs gracefully in matchesCron", () => {
     const schedule = parseCronExpression("* * * * *");
     // Shrunk fuzz input [false, null] or non-standard / invalid date or schedule structure
