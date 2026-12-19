@@ -86,6 +86,11 @@ describe("pricing-engine", () => {
     expect(evaluateCouponDiscount({ code: "TEST", kind: "fixed" as const, value: -50 }, 5000)).toBe(0);
   });
 
+  it("returns 0 when coupon value is exactly 0 for percent coupons too", () => {
+    const zeroPercentCoupon = { code: "ZERO", kind: "percent" as const, value: 0 };
+    expect(evaluateCouponDiscount(zeroPercentCoupon, 5000)).toBe(0);
+  });
+
   it("handles edge cases and NaN values gracefully in computeTaxCents", () => {
     expect(() =>
       computeTaxCents(
