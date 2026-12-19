@@ -41,5 +41,7 @@ describe("cron-matcher", () => {
 
   it("rejects invalid step syntax", () => {
     expect(() => parseCronExpression("1/2/3 * * * *")).toThrow("Invalid cron step syntax: 1/2/3");
+    expect(() => parseCronExpression("*/0 * * * *")).toThrow(RangeError);
+    expect(() => parseCronExpression("*/-1 * * * *")).toThrow(RangeError);
   });
 });
