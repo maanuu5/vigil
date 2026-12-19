@@ -70,4 +70,13 @@ describe("pricing-engine", () => {
       ),
     ).toBe(0);
   });
+
+  it("handles extreme floating point subtotal values", () => {
+    // Regression test for property fuzz crash (fuzz-8)
+    const result = evaluateCouponDiscount(
+      { code: "TEST", kind: "percent", value: 10 },
+      Number.MIN_VALUE,
+    );
+    expect(result).toBe(0);
+  });
 });
