@@ -20,6 +20,7 @@ describe("pricing-engine", () => {
     expect(calculateTierDiscount(-100, "gold", 12)).toBe(0);
     expect(calculateTierDiscount(10000, "gold", 0)).toBe(0);
     expect(calculateTierDiscount(10000, "gold", -5)).toBe(0);
+    expect(calculateTierDiscount(0, "gold", 5)).toBe(0);
   });
 
   it("calculates full order with coupon, shipping, and tax", () => {
