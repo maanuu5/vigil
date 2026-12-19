@@ -44,4 +44,10 @@ describe("cron-matcher", () => {
     expect(matchesCron(schedule, new Date(NaN))).toBe(false);
     expect(() => matchesCron({} as any, new Date())).toThrow();
   });
+
+  it("handles invalid inputs in nextCronMatch", () => {
+    expect(() => nextCronMatch("", new Date(), 10)).toThrow();
+    expect(() => nextCronMatch("* * * * *", null as any, 10)).toThrow();
+    expect(() => nextCronMatch("* * * * *", new Date(NaN), 10)).toThrow();
+  });
 });
