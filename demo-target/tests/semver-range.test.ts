@@ -31,4 +31,9 @@ describe("semver-range", () => {
     expect(satisfiesRange("0.1.5", "^0.1.0")).toBe(true);
     expect(satisfiesRange("0.2.0", "^0.1.0")).toBe(false);
   });
+
+  it("matches wildcard range", () => {
+    expect(satisfiesRange("1.2.3", "*")).toBe(true);
+    expect(satisfiesRange("0.0.0", "*")).toBe(true);
+  });
 });
