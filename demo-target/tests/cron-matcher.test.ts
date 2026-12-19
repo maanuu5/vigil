@@ -34,4 +34,8 @@ describe("cron-matcher", () => {
     expect(describeCronDensity("* * * * *")).toBe("frequent");
     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
   });
+
+  it("rejects invalid tokens in cron fields", () => {
+    expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid cron token: abc");
+  });
 });
