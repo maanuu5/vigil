@@ -31,13 +31,19 @@ describe("cron-matcher", () => {
   it("rejects invalid cron fields and classifies density", () => {
     expect(() => parseCronExpression("invalid")).toThrow();
     expect(() => parseCronExpression("99 * * * *")).toThrow();
+    // '*' in minutes/hours implies daily, but this is frequent because 60*24 > 96
     expect(describeCronDensity("* * * * *")).toBe("frequent");
     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
   });
 
-  it("classifies cron density correctly for 24 hits per day", () => {
+  it("classifies cron density correctly as hourly", () => {
     // 24 hits per day (e.g., '0 * * * *' -> 1 min per hour * 24 hours = 24 hits/day)
     expect(describeCronDensity("0 * * * *")).toBe("hourly");
+  });
+
+  it("classifies cron density correctly as daily", () => {
+    // 1 * 1 = 1 hit/day which is < 24 (hourly) and not frequent, so it should be daily
+    expect(describeCronDensity("0 0 1-31 1-12 0-6")).toBe("daily");
   });
 
   it("throws RangeError for invalid start date in nextCronMatch", () => {
