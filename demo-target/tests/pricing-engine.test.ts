@@ -134,5 +134,13 @@ describe("pricing-engine", () => {
         1000,
       ),
     ).toBe(200);
+
+    // Specifically test the boundary where rawDiscount (e.g. 50) exceeds maxDiscountCents (e.g. 20)
+    expect(
+      evaluateCouponDiscount(
+        { code: "CAP20", kind: "percent", value: 50, maxDiscountCents: 20 },
+        100,
+      ),
+    ).toBe(20);
   });
 });
