@@ -49,6 +49,12 @@ describe("cron-matcher", () => {
     expect(describeCronDensity("0,30 0,2,4,6,8,10,12,14,16,18,20,22 * * *")).toBe("hourly");
   });
 
+  it("classifies daily density correctly when dailyHits < 24 and daysOfMonth/daysOfWeek are full size", () => {
+    // "0 0 * * *" has dailyHits = 1 (< 24), daysOfMonth.size = 31, daysOfWeek.size = 7 -> returns "daily"
+    expect(describeCronDensity("0 0 * * *")).toBe("daily");
+  });
+
+
   it("handles invalid schedule or date inputs gracefully in matchesCron", () => {
     const schedule = parseCronExpression("* * * * *");
     // Shrunk fuzz input [false, null] or non-standard / invalid date or schedule structure
