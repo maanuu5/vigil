@@ -79,4 +79,9 @@ describe("pricing-engine", () => {
     );
     expect(result).toBe(0);
   });
+
+  it("throws RangeError for non-finite values in calculateTierDiscount", () => {
+    expect(() => calculateTierDiscount(NaN, "gold", 10)).toThrow(RangeError);
+    expect(() => calculateTierDiscount(Infinity, "gold", 10)).toThrow(RangeError);
+  });
 });
