@@ -20,8 +20,9 @@ export function renderIncidents(data: MorningReportData): string {
   if (data.crashEvents.length === 0) {
     return `
 <section id="section-incidents">
+  <div class="sec-kicker">Section II · Reliability &amp; Recovery</div>
   <h2>Overnight Incident &amp; Recovery Log</h2>
-  <div class="callout callout-ok">
+  <div class="callout">
     <strong>CLEAN UNATTENDED SHIFT:</strong> 0 unexpected crashes — pull-the-plug recovery verified separately in automated <code>SIGKILL</code> tests. All completed items preserved in SQLite WAL state.
   </div>
 </section>`;
@@ -31,11 +32,13 @@ export function renderIncidents(data: MorningReportData): string {
 
   return `
 <section id="section-incidents">
+  <div class="sec-kicker">Section II · Reliability &amp; Recovery</div>
   <h2>Overnight Incident &amp; Recovery Log</h2>
-  <div class="callout callout-danger">
+  <div class="callout callout-alert">
     <strong>CRASH RECOVERY EXECUTED:</strong> ${data.crashEvents.length} hard interruption(s) recovered automatically.
-    <strong>0 completed items repeated / 0 duplicate tokens spent.</strong>
+    <strong>0 completed items preserved (0 repeated / 0 duplicate tokens)</strong>
   </div>
+  <div class="table-wrap">
   <table>
     <thead>
       <tr>
@@ -49,5 +52,6 @@ export function renderIncidents(data: MorningReportData): string {
     </thead>
     <tbody>${rows}</tbody>
   </table>
+  </div>
 </section>`;
 }

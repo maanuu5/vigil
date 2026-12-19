@@ -2,6 +2,8 @@
 
 **33 TEST GAPS RESOLVED OVERNIGHT; PRICING ENGINE HARDENED (+3.2% SCORE)**
 
+Over a 6h 32m unattended shift on demo-target, Vigil instrumented 1000 logic faults and 12 edge-case input crashes. The agents authored and proved 33 new unit tests (lifting mutation score from 52.2% to 55.4%), quarantined 10 suspected source bugs for review, and handled 117 API rate-limit pauses without touching main.
+
 ## 1. Shift Overview
 
 - **Run ID:** `vigil-2026-12-19T05-18-41` (budget_stopped)
@@ -13,44 +15,44 @@
 
 ## 2. Verified Test Additions
 
-### Mutation Analysis
+### Mutation Analysis (32 Killed)
 
-| Item | File:Line | Mutator | Replacement | Commit |
-| --- | --- | --- | --- | --- |
-| `m-1` | `src/cron-matcher.ts:32` | ConditionalExpression | `!/^\d+$/.test(token)` -> `false` | `ee11d1a3af64b12e75864cd145f0ad376c6c4428` |
-| `m-10` | `src/cron-matcher.ts:91` | ConditionalExpression | `slashParts.length > 2` -> `false` | `466f78fc174f08a263717cf89abddd4d5df5666e` |
-| `m-101` | `src/semver-range.ts:74` | ConditionalExpression | `base.major > 0` -> `true` | `e5f573e86d4c36918bc549993993028912c78009` |
-| `m-103` | `src/semver-range.ts:89` | ConditionalExpression | `trimmed === "*"` -> `false` | `310dd8aa41fb95002c378792babfaa6dea23c160` |
-| `m-106` | `src/semver-range.ts:99` | ConditionalExpression | `compareSemver(version, base) >= 0` -> `true` | `74c3da4ffb6755176066824cdf65b20475b35619` |
-| `m-107` | `src/semver-range.ts:105` | ConditionalExpression | `compareSemver(version, base) >= 0` -> `true` | `3b0465ba4ef83378c4f703061b9086de1b671354` |
-| `m-108` | `src/semver-range.ts:113` | ConditionalExpression | `cmp >= 0` -> `true` | `3f7b61248335cf1c0d7dff0007877653f24630ee` |
-| `m-110` | `src/semver-range.ts:114` | ConditionalExpression | `op === "<="` -> `false` | `98af7b78ca37ae041507fa211b8bf1a42f7d8e87` |
-| `m-111` | `src/semver-range.ts:115` | ConditionalExpression | `op === ">"` -> `false` | `7b13c42168f8ba62975eb60ededbc32ac1d0cc6a` |
-| `m-113` | `src/semver-range.ts:116` | ConditionalExpression | `cmp < 0` -> `true` | `b5d8ebb87ee1f8096a6342c6c4e9762052b001a5` |
-| `m-114` | `src/semver-range.ts:130` | ConditionalExpression | `branch.length > 0` -> `true` | `1553a77e3d1ef7410bf1d3de264d0e1c7367d22b` |
-| `m-117` | `src/semver-range.ts:154` | ConditionalExpression | `!bestParsed || compareSemver(parsed, bestParsed) > 0` -> `true` | `8ec619c93334b7ba65b167ddc052685c15213d10` |
-| `m-12` | `src/cron-matcher.ts:98` | ConditionalExpression | `step <= 0` -> `false` | `37b92b3d641a33e936be0147ec214901cf13330b` |
-| `m-14` | `src/cron-matcher.ts:115` | ConditionalExpression | `parts.length !== 5` -> `false` | `c9101c2164cb35519d54d05c56140bcd76b7f8a0` |
-| `m-15` | `src/cron-matcher.ts:149` | ConditionalExpression | `!Number.isFinite(fromDate.getTime())` -> `false` | `15db9290f92ef478d685905fcedbfbccd99df5a9` |
-| `m-16` | `src/cron-matcher.ts:170` | ConditionalExpression | `dailyHits >= 24` -> `false` | `40e4bcd7690c10782ecee797ed87d38c9c320c2c` |
-| `m-17` | `src/cron-matcher.ts:173` | ConditionalExpression | `schedule.daysOfMonth.size === 31 && schedule.daysOfWeek.size === 7` -> `false` | `0d8a29256f2d1a20c9c4664a3f899124eb583dfc` |
-| `m-18` | `src/pricing-engine.ts:47` | ConditionalExpression | `!Number.isFinite(value)` -> `false` | `d541a3cff0a26a69710ca711ac4e5c56fd737799` |
-| `m-19` | `src/pricing-engine.ts:58` | ConditionalExpression | `subtotalCents <= 0 || totalUnits <= 0` -> `false` | `7eb720c0e6e262d0f5ae670ff92646b281e1055c` |
-| `m-20` | `src/pricing-engine.ts:58` | ConditionalExpression | `subtotalCents <= 0` -> `false` | `59078728e51f6a1c1c07d59dafc4bd0633dc8087` |
-| `m-21` | `src/pricing-engine.ts:58` | ConditionalExpression | `totalUnits <= 0` -> `false` | `3f435a65d0e9121b96fad391f0be681f08988c5f` |
-| `m-22` | `src/pricing-engine.ts:62` | ConditionalExpression | `tier !== "standard"` -> `true` | `82037c935bdba98720a30b006ece0abef309bdf1` |
-| `m-23` | `src/pricing-engine.ts:71` | ConditionalExpression | `eligibleSubtotalCents <= 0 || coupon.value <= 0` -> `false` | `8a632b50bcdefb98fa282d66a77b1200518d2dd5` |
-| `m-24` | `src/pricing-engine.ts:71` | ConditionalExpression | `eligibleSubtotalCents <= 0` -> `false` | `2d92c24e2bb73e5eb8dedb756a9eeaca9e00562e` |
-| `m-25` | `src/pricing-engine.ts:71` | ConditionalExpression | `coupon.value <= 0` -> `false` | `a37b87372b053b15cd16bc9e9e407ef05cd54564` |
-| `m-28` | `src/pricing-engine.ts:85` | ConditionalExpression | `coupon.maxDiscountCents !== undefined && rawDiscount > coupon.maxDiscountCents` -> `false` | `f2d634c0615b3f526d02531c87f761254b09b8d3` |
-| `m-29` | `src/pricing-engine.ts:85` | ConditionalExpression | `coupon.maxDiscountCents !== undefined` -> `true` | `071ed8bb2b373587fe526d5db4986bcad790a7fc` |
-| `m-295` | `src/cron-matcher.ts:61` | ConditionalExpression | `v <= bounds.max` -> `false` | `b3410f7f64fb1e6967de01ae8b224490c9935bf6` |
-| `m-296` | `src/cron-matcher.ts:62` | ConditionalExpression | `bounds.allowSevenAsZero && v === 7` -> `true` | `8c256df1b3475b234c3a3541b2e2d89cca258932` |
-| `m-299` | `src/cron-matcher.ts:173` | ConditionalExpression | `schedule.daysOfWeek.size === 7` -> `true` | `8863b7de688f49ab6cd56881900b468610d39faa` |
-| `m-3` | `src/cron-matcher.ts:39` | ConditionalExpression | `bounds.allowSevenAsZero && value === 7` -> `false` | `87ccc1f28cca93e6a33c40ce059fe8345ba6f553` |
-| `m-30` | `src/pricing-engine.ts:85` | ConditionalExpression | `rawDiscount > coupon.maxDiscountCents` -> `true` | `44cfd99673a015cefd14bf508c64c5d505099a0f` |
+| Item | File:Line | What Was Caught | Commit |
+| --- | --- | --- | --- |
+| `m-1` | `src/cron-matcher.ts:32` | The mutation removes the validation check that ensures the token is a numeric string. If this condition is replaced with 'false', the function stops throwing errors for non-numeric tokens, allowing invalid inputs to reach the 'Number.par... | `ee11d1a` |
+| `m-10` | `src/cron-matcher.ts:91` | The mutation removes validation logic that prevents invalid cron expressions (e.g., '*/1/2') from being processed, effectively allowing malformed inputs that should be rejected by the parser. This is a behavioral regression that can be c... | `466f78f` |
+| `m-101` | `src/semver-range.ts:74` | The mutation forces the upperCaretBound to always increment the major version, bypassing logic that handles cases where major version is 0. This reveals a missing test case covering caret bounds for 0.x.x versions. | `e5f573e` |
+| `m-103` | `src/semver-range.ts:89` | The mutation changes a conditional check (trimmed === '*') to 'false', which effectively removes the handling of wildcard version ranges. This should cause matching logic to fail for wildcard inputs, which is definitely testable. | `310dd8a` |
+| `m-106` | `src/semver-range.ts:99` | The mutation replaces the lower bound check of the caret range logic with 'true', effectively ignoring the requirement that the version must be greater than or equal to the base version. This bypasses the logic enforcing that a caret ran... | `74c3da4` |
+| `m-107` | `src/semver-range.ts:105` | The mutation replaces a semver range bound check (>=) with a literal 'true', essentially bypassing the lower-bound validation for range operators. This indicates a gap in the test suite where the lower-bound logic is not being exercised ... | `3b0465b` |
+| `m-108` | `src/semver-range.ts:113` | The mutation replaces the comparison logic for the '>=' operator with a constant 'true', meaning the function will incorrectly return true for any version regardless of whether it meets the '>=' criteria. This is a clear logic error that... | `3f7b612` |
+| `m-110` | `src/semver-range.ts:114` | The mutation removed the logic for the '<=' operator by forcing the condition to false. The existing test suite lacks a specific case that verifies behavior when the operator is exactly '<='. | `98af7b7` |
+| `m-111` | `src/semver-range.ts:115` | The mutation replaces the conditional check 'op === ">"' with 'false', causing the range logic to ignore the '>' operator. This results in incorrect version comparisons, specifically failing to identify if a version is strictly greater t... | `7b13c42` |
+| `m-113` | `src/semver-range.ts:116` | The mutation replaces the comparison logic for the '<' operator with 'true', meaning any version string starting with '<' will incorrectly return true regardless of the actual comparison result. This is a logic flaw that should be caught... | `b5d8ebb` |
+| `m-114` | `src/semver-range.ts:130` | The mutation removes the filter that ignores empty or whitespace-only branches created by split('||'). This allows invalid range strings (like '1.0.0 || || 2.0.0') to be processed. If the resulting empty string is passed to downstream lo... | `1553a77` |
+| `m-117` | `src/semver-range.ts:154` | The mutation forces the loop to update the bestParsed variable on every iteration that satisfies the range, regardless of whether the new version is greater than the previous best. This bypasses the logic meant to select the highest vers... | `8ec619c` |
+| `m-12` | `src/cron-matcher.ts:98` | The mutation disables validation for non-positive cron steps, potentially allowing invalid zero or negative step values to bypass the RangeError check. This is not equivalent behavior as it permits invalid inputs that the design contract... | `37b92b3` |
+| `m-14` | `src/cron-matcher.ts:115` | The mutation replaces a validation check (length !== 5) with 'false', effectively disabling the guard clause that throws an error for invalid cron expressions. This means expressions with an incorrect number of fields are now processed i... | `c9101c2` |
+| `m-15` | `src/cron-matcher.ts:149` | The mutation removes the input validation for the 'fromDate' parameter. If an invalid date is passed, the function will proceed with calculations using NaN, leading to unpredictable results instead of the expected RangeError. | `15db929` |
+| `m-16` | `src/cron-matcher.ts:170` | The mutation replaces the conditional check 'dailyHits >= 24' with 'false', effectively skipping the 'hourly' category classification. This indicates a lack of test coverage for cron expressions that result in exactly 24 to 95 hits per day. | `40e4bcd` |
+| `m-17` | `src/cron-matcher.ts:173` | The mutation replaces a condition with 'false', effectively disabling a logic branch that determines if a cron expression is 'daily'. This implies that there are no unit tests covering the specific scenario where a cron expression result... | `0d8a292` |
+| `m-18` | `src/pricing-engine.ts:47` | The mutation replaces the validity check '!Number.isFinite(value)' with 'false', effectively disabling the guard clause that throws a RangeError for non-finite inputs like Infinity or NaN. Since the surrounding logic relies on 'value' be... | `d541a3c` |
+| `m-19` | `src/pricing-engine.ts:58` | The mutant removes the guard clause for zero or negative inputs, which means the pricing logic proceeds with invalid values, potentially causing incorrect calculations or unintended behavior in downstream operations. | `7eb720c` |
+| `m-20` | `src/pricing-engine.ts:58` | The mutation replaces the guard clause condition 'subtotalCents <= 0' with 'false', effectively disabling the early exit for non-positive subtotals. This allows the pricing engine to calculate discounts on zero or negative values, which ... | `5907872` |
+| `m-21` | `src/pricing-engine.ts:58` | The mutation replaces the guard clause condition 'totalUnits <= 0' with 'false', effectively disabling the validation check that returns 0 for invalid unit counts. This allows negative or zero unit counts to proceed to discount calculati... | `3f435a6` |
+| `m-22` | `src/pricing-engine.ts:62` | The mutation replaces the conditional check 'tier !== "standard"' with 'true', forcing the bulk bonus to apply to all tiers including 'standard'. This alters the discount calculation logic for standard-tier customers, indicating a lack o... | `82037c9` |
+| `m-23` | `src/pricing-engine.ts:71` | The mutation replaced the guard clause condition with 'false', meaning the function now proceeds with invalid discount calculations when subtotal or coupon value is non-positive. This indicates a missing unit test coverage for invalid ed... | `8a632b5` |
+| `m-24` | `src/pricing-engine.ts:71` | The mutation effectively disables the guard clause that prevents processing of negative or zero subtotals, allowing the discount logic to potentially execute on invalid input. A test case should verify that a non-positive eligibleSubtota... | `2d92c24` |
+| `m-25` | `src/pricing-engine.ts:71` | The mutation replaces a guard clause check with false, effectively disabling the validation that prevents processing coupons with non-positive values. This represents a logic gap where invalid coupon data could bypass security/business c... | `a37b873` |
+| `m-28` | `src/pricing-engine.ts:85` | The mutation disables the upper bound check on coupon discounts, allowing discounts to exceed the specified maxDiscountCents. This represents a functional failure to cap user savings. | `f2d634c` |
+| `m-29` | `src/pricing-engine.ts:85` | The mutation replaces the conditional check with 'true', effectively disabling the maxDiscountCents cap logic. This is not equivalent as it alters the calculation for coupons that define a maximum discount limit. | `071ed8b` |
+| `m-295` | `src/cron-matcher.ts:61` | The mutation replaces the loop condition with 'false', effectively skipping the loop entirely when a step value is provided for a single-value cron segment (e.g., '1/2'). This prevents the intended value from being added to the target se... | `b3410f7` |
+| `m-296` | `src/cron-matcher.ts:62` | The mutation replaces a conditional check that handles the specific cron quirk where '7' is equivalent to '0' (Sunday) with 'true'. This means the code now unconditionally converts '7' to '0' regardless of whether the specific bounds con... | `8c256df` |
+| `m-299` | `src/cron-matcher.ts:173` | The mutation replaces a specific validation (check for all days of the week) with a literal true, which forces the function to return 'daily' for cron expressions that do not actually span all days of the week. This logic error allows in... | `8863b7d` |
+| `m-3` | `src/cron-matcher.ts:39` | The mutation causes the function to always return 7 instead of 0 when value is 7 and allowSevenAsZero is enabled. This represents a failure to implement cron day-of-week normalization, which should be easily detectable with a unit test. | `87ccc1f` |
+| `m-30` | `src/pricing-engine.ts:85` | The mutation effectively disables the logic that caps the discount, allowing a discount greater than the coupon's configured maximum. This is a business logic flaw that should be caught by an explicit unit test verifying that the cap is ... | `44cfd99` |
 
-<details><summary>m-1 diff (ee11d1a3af64b12e75864cd145f0ad376c6c4428)</summary>
+<details><summary>m-1 diff (ee11d1a)</summary>
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
@@ -70,7 +72,7 @@ index 654c1b1..46edcee 100644
 
 </details>
 
-<details><summary>m-10 diff (466f78fc174f08a263717cf89abddd4d5df5666e)</summary>
+<details><summary>m-10 diff (466f78f)</summary>
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
@@ -90,7 +92,7 @@ index 46edcee..4c42b05 100644
 
 </details>
 
-<details><summary>m-101 diff (e5f573e86d4c36918bc549993993028912c78009)</summary>
+<details><summary>m-101 diff (e5f573e)</summary>
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
@@ -111,7 +113,7 @@ index e9f2b53..df88241 100644
 
 </details>
 
-<details><summary>m-103 diff (310dd8aa41fb95002c378792babfaa6dea23c160)</summary>
+<details><summary>m-103 diff (310dd8a)</summary>
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
@@ -132,7 +134,7 @@ index df88241..eea0f11 100644
 
 </details>
 
-<details><summary>m-106 diff (74c3da4ffb6755176066824cdf65b20475b35619)</summary>
+<details><summary>m-106 diff (74c3da4)</summary>
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
@@ -155,7 +157,7 @@ index eea0f11..d76393e 100644
 
 </details>
 
-<details><summary>m-107 diff (3b0465ba4ef83378c4f703061b9086de1b671354)</summary>
+<details><summary>m-107 diff (3b0465b)</summary>
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
@@ -181,7 +183,7 @@ index d76393e..b3de912 100644
 
 </details>
 
-<details><summary>m-108 diff (3f7b61248335cf1c0d7dff0007877653f24630ee)</summary>
+<details><summary>m-108 diff (3f7b612)</summary>
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
@@ -204,7 +206,7 @@ index b3de912..4b7c85c 100644
 
 </details>
 
-<details><summary>m-110 diff (98af7b78ca37ae041507fa211b8bf1a42f7d8e87)</summary>
+<details><summary>m-110 diff (98af7b7)</summary>
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
@@ -229,7 +231,7 @@ index 4b7c85c..5d072c3 100644
 
 </details>
 
-<details><summary>m-111 diff (7b13c42168f8ba62975eb60ededbc32ac1d0cc6a)</summary>
+<details><summary>m-111 diff (7b13c42)</summary>
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
@@ -250,7 +252,7 @@ index 5d072c3..218578c 100644
 
 </details>
 
-<details><summary>m-113 diff (b5d8ebb87ee1f8096a6342c6c4e9762052b001a5)</summary>
+<details><summary>m-113 diff (b5d8ebb)</summary>
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
@@ -275,7 +277,7 @@ index 218578c..fe06e77 100644
 
 </details>
 
-<details><summary>m-114 diff (1553a77e3d1ef7410bf1d3de264d0e1c7367d22b)</summary>
+<details><summary>m-114 diff (1553a77)</summary>
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
@@ -295,7 +297,7 @@ index fe06e77..b4a2fe3 100644
 
 </details>
 
-<details><summary>m-117 diff (8ec619c93334b7ba65b167ddc052685c15213d10)</summary>
+<details><summary>m-117 diff (8ec619c)</summary>
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
@@ -314,7 +316,7 @@ index b4a2fe3..19b252e 100644
 
 </details>
 
-<details><summary>m-12 diff (37b92b3d641a33e936be0147ec214901cf13330b)</summary>
+<details><summary>m-12 diff (37b92b3)</summary>
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
@@ -333,7 +335,7 @@ index 4c42b05..121c81f 100644
 
 </details>
 
-<details><summary>m-14 diff (c9101c2164cb35519d54d05c56140bcd76b7f8a0)</summary>
+<details><summary>m-14 diff (c9101c2)</summary>
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
@@ -354,7 +356,7 @@ index 121c81f..2cc8791 100644
 
 </details>
 
-<details><summary>m-15 diff (15db9290f92ef478d685905fcedbfbccd99df5a9)</summary>
+<details><summary>m-15 diff (15db929)</summary>
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
@@ -376,7 +378,7 @@ index 2cc8791..48ff9f8 100644
 
 </details>
 
-<details><summary>m-16 diff (40e4bcd7690c10782ecee797ed87d38c9c320c2c)</summary>
+<details><summary>m-16 diff (40e4bcd)</summary>
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
@@ -399,7 +401,7 @@ index 48ff9f8..a2252ad 100644
 
 </details>
 
-<details><summary>m-17 diff (0d8a29256f2d1a20c9c4664a3f899124eb583dfc)</summary>
+<details><summary>m-17 diff (0d8a292)</summary>
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
@@ -433,7 +435,7 @@ index a2252ad..70e6093 100644
 
 </details>
 
-<details><summary>m-18 diff (d541a3cff0a26a69710ca711ac4e5c56fd737799)</summary>
+<details><summary>m-18 diff (d541a3c)</summary>
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
@@ -454,7 +456,7 @@ index 9b39821..bdb8db9 100644
 
 </details>
 
-<details><summary>m-19 diff (7eb720c0e6e262d0f5ae670ff92646b281e1055c)</summary>
+<details><summary>m-19 diff (7eb720c)</summary>
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
@@ -477,7 +479,7 @@ index bdb8db9..d8e843b 100644
 
 </details>
 
-<details><summary>m-20 diff (59078728e51f6a1c1c07d59dafc4bd0633dc8087)</summary>
+<details><summary>m-20 diff (5907872)</summary>
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
@@ -504,7 +506,7 @@ index d8e843b..a9c6591 100644
 
 </details>
 
-<details><summary>m-21 diff (3f435a65d0e9121b96fad391f0be681f08988c5f)</summary>
+<details><summary>m-21 diff (3f435a6)</summary>
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
@@ -530,7 +532,7 @@ index a9c6591..1cd1ec4 100644
 
 </details>
 
-<details><summary>m-22 diff (82037c935bdba98720a30b006ece0abef309bdf1)</summary>
+<details><summary>m-22 diff (82037c9)</summary>
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
@@ -560,7 +562,7 @@ index 1cd1ec4..480bf40 100644
 
 </details>
 
-<details><summary>m-23 diff (8a632b50bcdefb98fa282d66a77b1200518d2dd5)</summary>
+<details><summary>m-23 diff (8a632b5)</summary>
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
@@ -583,7 +585,7 @@ index 480bf40..3e2210b 100644
 
 </details>
 
-<details><summary>m-24 diff (2d92c24e2bb73e5eb8dedb756a9eeaca9e00562e)</summary>
+<details><summary>m-24 diff (2d92c24)</summary>
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
@@ -610,7 +612,7 @@ index 3e2210b..45cd252 100644
 
 </details>
 
-<details><summary>m-25 diff (a37b87372b053b15cd16bc9e9e407ef05cd54564)</summary>
+<details><summary>m-25 diff (a37b873)</summary>
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
@@ -637,7 +639,7 @@ index 45cd252..2f160d9 100644
 
 </details>
 
-<details><summary>m-28 diff (f2d634c0615b3f526d02531c87f761254b09b8d3)</summary>
+<details><summary>m-28 diff (f2d634c)</summary>
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
@@ -673,7 +675,7 @@ index 2f160d9..cbff5cb 100644
 
 </details>
 
-<details><summary>m-29 diff (071ed8bb2b373587fe526d5db4986bcad790a7fc)</summary>
+<details><summary>m-29 diff (071ed8b)</summary>
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
@@ -708,7 +710,7 @@ index cbff5cb..0290211 100644
 
 </details>
 
-<details><summary>m-295 diff (b3410f7f64fb1e6967de01ae8b224490c9935bf6)</summary>
+<details><summary>m-295 diff (b3410f7)</summary>
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
@@ -732,7 +734,7 @@ index 70e6093..f4a32f5 100644
 
 </details>
 
-<details><summary>m-296 diff (8c256df1b3475b234c3a3541b2e2d89cca258932)</summary>
+<details><summary>m-296 diff (8c256df)</summary>
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher-mutation.test.ts b/demo-target/tests/cron-matcher-mutation.test.ts
@@ -759,7 +761,7 @@ index 0000000..07e8094
 
 </details>
 
-<details><summary>m-299 diff (8863b7de688f49ab6cd56881900b468610d39faa)</summary>
+<details><summary>m-299 diff (8863b7d)</summary>
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
@@ -781,7 +783,7 @@ index f4a32f5..198cb18 100644
 
 </details>
 
-<details><summary>m-3 diff (87ccc1f28cca93e6a33c40ce059fe8345ba6f553)</summary>
+<details><summary>m-3 diff (87ccc1f)</summary>
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
@@ -803,7 +805,7 @@ index 198cb18..326d360 100644
 
 </details>
 
-<details><summary>m-30 diff (44cfd99673a015cefd14bf508c64c5d505099a0f)</summary>
+<details><summary>m-30 diff (44cfd99)</summary>
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
@@ -832,11 +834,11 @@ index 0290211..f41449b 100644
 
 | Crash ID | File:Line | Exported Fn | Shrunk Input | Commit |
 | --- | --- | --- | --- | --- |
-| `fuzz-8` | `src/pricing-engine.ts:67` | `evaluateCouponDiscount` | `["",5e-324]` | `1a0eb35fec31d17d6368a994d0d99a986703992e` |
+| `fuzz-8` | `src/pricing-engine.ts:67` | `evaluateCouponDiscount` | `["",5e-324]` | `1a0eb35` |
 
 ## 3. Overnight Incident & Crash Recovery Log
 
-Zero `SIGKILL` or process crash interruptions occurred during this run.
+0 unexpected crashes — pull-the-plug recovery verified separately in automated `SIGKILL` tests.
 
 ## 4. Skipped, Escalated & Flagged Source Issues
 
@@ -852,177 +854,24 @@ Zero `SIGKILL` or process crash interruptions occurred during this run.
 - **fuzz-7** (`src/pricing-engine.ts:53`): Triage flagged suspected production bug: The calculateTierDiscount function fails to validate input types for subtotalCents and totalUnits, allowing NaN or Infinity values to bypass the initial guard clauses. While roundHalfUp has a guard, calculateTierDiscount proceeds to arithmetic operations before reaching it, leading to invalid state.
 - **fuzz-9** (`src/pricing-engine.ts:91`): Triage flagged suspected production bug: The crash occurs because the function lacks input validation for the coupon objects within the array. When a null or malformed coupon object is passed, evaluateCouponDiscount is called on an undefined or null reference, causing the runtime to throw. This is a production contract issue because the API signature expects CouponCode[], but it does not sanitize or validate the elements, leading to unhandled runtime exceptions.
 
-### Escalated After 2 Attempts
+### Escalated After 2 Attempts (17)
 - **fuzz-1** (`src/cron-matcher.ts:81`, `parseCronField`): Attempt 1: Fuzz regression test did not reference parseCronField | Attempt 2: TypeScript check failed: tests/cron-matcher.test.ts(46,18): error TS2304: Cannot find name 'parseCronField'.
-
-
-Command failed: C:\Program Files\nodejs\node.exe .\.vigil\worktrees\fuzz-1\demo-target\node_modules\typescript\bin\tsc --noEmit
 - **m-100** (`src/semver-range.ts:55`, `ConditionalExpression`): Attempt 1: Mutant still Survived after new test | Attempt 2: Mutant still Survived after new test
-- **m-102** (`src/semver-range.ts:89`, `ConditionalExpression`): Attempt 1: Vitest suite failed: [34msatisfiesRange[39m([32m"0.0.0"[39m[33m,[39m [32m"*"[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
-    [90m 38| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"1.2.3"[39m[33m,[39m [32m""[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
-    [90m   | [39m                                        [31m^[39m
-    [90m 39| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"0.0.0"[39m[33m,[39m [32m""[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
-    [90m 40| [39m  })[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m | Attempt 2: Vitest suite failed: [34msatisfiesRange[39m([32m"0.0.0"[39m[33m,[39m [32m"*"[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
-    [90m 38| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"1.2.3"[39m[33m,[39m [32m""[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
-    [90m   | [39m                                        [31m^[39m
-    [90m 39| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"0.0.0"[39m[33m,[39m [32m""[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
-    [90m 40| [39m  })[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
-- **m-104** (`src/semver-range.ts:89`, `ConditionalExpression`): Attempt 1: Vitest suite failed: 90m 39| [39m
-    [90m 40| [39m  [34mit[39m([32m"matches empty string as wildcard"[39m[33m,[39m () [33m=>[39m {
-    [90m 41| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"1.2.3"[39m[33m,[39m [32m""[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
-    [90m   | [39m                                        [31m^[39m
-    [90m 42| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"0.0.0"[39m[33m,[39m [32m""[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
-    [90m 43| [39m  })[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m | Attempt 2: Vitest suite failed: 0m 39| [39m
-    [90m 40| [39m  [34mit[39m([32m"treats empty string as wildcard"[39m[33m,[39m () [33m=>[39m {
-    [90m 41| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"1.2.3"[39m[33m,[39m [32m""[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
-    [90m   | [39m                                        [31m^[39m
-    [90m 42| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"0.0.0"[39m[33m,[39m [32m"  "[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
-    [90m 43| [39m  })[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+- **m-102** (`src/semver-range.ts:89`, `ConditionalExpression`): Attempt 1: Vitest suite failed: satisfiesRange("0.0.0", "*")).toBe(true); · 38|     expect(satisfiesRange("1.2.3", "")).toBe(true); · |                                         ^ | Attempt 2: Vitest suite failed: satisfiesRange("0.0.0", "*")).toBe(true); · 38|     expect(satisfiesRange("1.2.3", "")).toBe(true); · |                                         ^
+- **m-104** (`src/semver-range.ts:89`, `ConditionalExpression`): Attempt 1: Vitest suite failed: 90m 39| · 40|   it("matches empty string as wildcard", () => { · 41|     expect(satisfiesRange("1.2.3", "")).toBe(true); | Attempt 2: Vitest suite failed: 0m 39| · 40|   it("treats empty string as wildcard", () => { · 41|     expect(satisfiesRange("1.2.3", "")).toBe(true);
 - **m-105** (`src/semver-range.ts:96`, `ConditionalExpression`): Attempt 1: Mutant still Survived after new test | Attempt 2: Mutant still Survived after new test
 - **m-109** (`src/semver-range.ts:114`, `ConditionalExpression`): Attempt 1: Mutant still Survived after new test | Attempt 2: Mutant still Survived after new test
-- **m-11** (`src/cron-matcher.ts:98`, `ConditionalExpression`): Attempt 1: Vitest suite failed: 2m: expected function to throw an error, but it didn't[39m
-[36m [2m❯[22m tests/cron-matcher.test.ts:[2m47:56[22m[39m
-    [90m 45| [39m
-    [90m 46| [39m  [34mit[39m([32m"rejects invalid step values"[39m[33m,[39m () [33m=>[39m {
-    [90m 47| [39m    expect(() => parseCronExpression("*/1.5 * * * *")).toThrow(RangeEr…
-    [90m   | [39m                                                       [31m^[39m
-    [90m 48| [39m    expect(() => parseCronExpression("*/-5 * * * *")).toThrow(RangeErr…
-    [90m 49| [39m  })[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m | Attempt 2: Vitest suite failed: m: expected function to throw an error, but it didn't[39m
-[36m [2m❯[22m tests/cron-matcher.test.ts:[2m45:56[22m[39m
-    [90m 43| [39m    expect(() => parseCronExpression("1/2/3 * * * *")).toThrow("Invali…
-    [90m 44| [39m    expect(() => parseCronExpression("*/0 * * * *")).toThrow(RangeErro…
-    [90m 45| [39m    expect(() => parseCronExpression("*/1.5 * * * *")).toThrow(RangeEr…
-    [90m   | [39m                                                       [31m^[39m
-    [90m 46| [39m  })[33m;[39m
-    [90m 47| [39m})[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+- **m-11** (`src/cron-matcher.ts:98`, `ConditionalExpression`): Attempt 1: Vitest suite failed: 2m: expected function to throw an error, but it didn't · ❯ tests/cron-matcher.test.ts:47:56 · 45| | Attempt 2: Vitest suite failed: m: expected function to throw an error, but it didn't · ❯ tests/cron-matcher.test.ts:45:56 · 43|     expect(() => parseCronExpression("1/2/3 * * * *")).toThrow("Invali…
 - **m-112** (`src/semver-range.ts:116`, `ConditionalExpression`): Attempt 1: Mutant still Survived after new test | Attempt 2: Mutant still Survived after new test
-- **m-115** (`src/semver-range.ts:132`, `ConditionalExpression`): Attempt 1: Vitest suite failed: |  
-  86 |  });
-     |  ^
-  87 |  
-  [39m
-[90m [2m❯[22m failureErrorWithLog ../../../../node_modules/esbuild/lib/main.js:[2m1752:15[22m[39m
-[90m [2m❯[22m ../../../../node_modules/esbuild/lib/main.js:[2m1019:50[22m[39m
-[90m [2m❯[22m responseCallbacks.<computed> ../../../../node_modules/esbuild/lib/main.js:[2m886:9[22m[39m
-[90m [2m❯[22m handleIncomingPacket ../../../../node_modules/esbuild/lib/main.js:[2m941:12[22m[39m
-[90m [2m❯[22m Socket.readFromStdout ../../../../node_modules/esbuild/lib/main.js:[2m864:7[22m[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m | Attempt 2: Mutant still Survived after new test
-- **m-13** (`src/cron-matcher.ts:105`, `ConditionalExpression`): Attempt 1: Mutant still Survived after new test | Attempt 2: Vitest suite failed: Cron [7mrange start 10 exceeds end [27m5"[39m
-
-[36m [2m❯[22m tests/cron-matcher.test.ts:[2m50:55[22m[39m
-    [90m 48| [39m  [34mit[39m([32m"rejects cron fields that match no values"[39m[33m,[39m () [33m=>[39m {
-    [90m 49| [39m    [90m// 10-5 yields an empty set because 10 > 5[39m
-    [90m 50| [39m    expect(() => parseCronExpression("10-5 * * * *")).toThrow("Cron fi…
-    [90m   | [39m                                                      [31m^[39m
-    [90m 51| [39m  })[33m;[39m
-    [90m 52| [39m})[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
-- **m-2** (`src/cron-matcher.ts:36`, `ConditionalExpression`): Attempt 1: Vitest suite failed: eceived:[39m 
-Error {
-  "message": "Invalid cron token: ",
-}
-
-[36m [2m❯[22m tests/cron-matcher.test.ts:[2m69:53[22m[39m
-    [90m 67| [39m
-    [90m 68| [39m  [34mit[39m([32m"rejects values out of range"[39m[33m,[39m () [33m=>[39m {
-    [90m 69| [39m    expect(() => parseCronExpression("-1 * * * *")).toThrow(RangeError…
-    [90m   | [39m                                                    [31m^[39m
-    [90m 70| [39m    expect(() => parseCronExpression("60 * * * *")).toThrow(RangeError…
-    [90m 71| [39m  })[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m | Attempt 2: Vitest suite failed: eceived:[39m 
-Error {
-  "message": "Invalid cron token: ",
-}
-
-[36m [2m❯[22m tests/cron-matcher.test.ts:[2m69:53[22m[39m
-    [90m 67| [39m
-    [90m 68| [39m  [34mit[39m([32m"rejects values out of range"[39m[33m,[39m () [33m=>[39m {
-    [90m 69| [39m    expect(() => parseCronExpression("-1 * * * *")).toThrow(RangeError…
-    [90m   | [39m                                                    [31m^[39m
-    [90m 70| [39m    expect(() => parseCronExpression("60 * * * *")).toThrow(RangeError…
-    [90m 71| [39m  })[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
-- **m-26** (`src/pricing-engine.ts:75`, `ConditionalExpression`): Attempt 1: Mutant still Survived after new test | Attempt 2: Vitest suite failed:  143 |    });
-  144 |  
-      |  ^
-  [39m
-[90m [2m❯[22m failureErrorWithLog ../../../../node_modules/esbuild/lib/main.js:[2m1752:15[22m[39m
-[90m [2m❯[22m ../../../../node_modules/esbuild/lib/main.js:[2m1019:50[22m[39m
-[90m [2m❯[22m responseCallbacks.<computed> ../../../../node_modules/esbuild/lib/main.js:[2m886:9[22m[39m
-[90m [2m❯[22m handleIncomingPacket ../../../../node_modules/esbuild/lib/main.js:[2m941:12[22m[39m
-[90m [2m❯[22m Socket.readFromStdout ../../../../node_modules/esbuild/lib/main.js:[2m864:7[22m[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
-- **m-27** (`src/pricing-engine.ts:76`, `ConditionalExpression`): Attempt 1: Mutant still Survived after new test | Attempt 2: TypeScript check failed: tests/pricing-engine.test.ts(135,35): error TS2345: Argument of type '{ code: string; kind: string; value: number; minSubtotalCents: number; }' is not assignable to parameter of type 'CouponCode'.
-  Types of property 'kind' are incompatible.
-    Type 'string' is not assignable to type '"percent" | "fixed"'.
-
-
-Command failed: C:\Program Files\nodejs\node.exe .\.vigil\worktrees\m-27\demo-target\node_modules\typescript\bin\tsc --noEmit
-- **m-297** (`src/cron-matcher.ts:62`, `ConditionalExpression`): Attempt 1: Vitest suite failed:  [39m  [35mif[39m (start [33m>[39m end) {
-    [90m 74| [39m    throw new RangeError(`Cron range start ${start} exceeds end ${end}…
-    [90m   | [39m          [31m^[39m
-    [90m 75| [39m  }
-    [90m 76| [39m  [35mfor[39m ([35mlet[39m v [33m=[39m start[33m;[39m v [33m<=[39m end[33m;[39m v [33m+=[39m step) {
-[90m [2m❯[22m parseCronField src/cron-matcher.ts:[2m102:5[22m[39m
-[90m [2m❯[22m parseCronExpression src/cron-matcher.ts:[2m124:17[22m[39m
-[90m [2m❯[22m tests/cron-matcher.test.ts:[2m83:27[22m[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m | Attempt 2: Vitest suite failed: [35mif[39m (start [33m>[39m end) {
-    [90m 74| [39m    throw new RangeError(`Cron range start ${start} exceeds end ${end}…
-    [90m   | [39m          [31m^[39m
-    [90m 75| [39m  }
-    [90m 76| [39m  [35mfor[39m ([35mlet[39m v [33m=[39m start[33m;[39m v [33m<=[39m end[33m;[39m v [33m+=[39m step) {
-[90m [2m❯[22m parseCronField src/cron-matcher.ts:[2m102:5[22m[39m
-[90m [2m❯[22m parseCronExpression src/cron-matcher.ts:[2m124:17[22m[39m
-[90m [2m❯[22m tests/cron-matcher-mutation.test.ts:[2m7:22[22m[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
-- **m-298** (`src/cron-matcher.ts:62`, `ConditionalExpression`): Attempt 1: Vitest suite failed: [35mif[39m (start [33m>[39m end) {
-    [90m 74| [39m    throw new RangeError(`Cron range start ${start} exceeds end ${end}…
-    [90m   | [39m          [31m^[39m
-    [90m 75| [39m  }
-    [90m 76| [39m  [35mfor[39m ([35mlet[39m v [33m=[39m start[33m;[39m v [33m<=[39m end[33m;[39m v [33m+=[39m step) {
-[90m [2m❯[22m parseCronField src/cron-matcher.ts:[2m102:5[22m[39m
-[90m [2m❯[22m parseCronExpression src/cron-matcher.ts:[2m124:17[22m[39m
-[90m [2m❯[22m tests/cron-matcher-mutation.test.ts:[2m14:22[22m[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m | Attempt 2: Vitest suite failed: [35mif[39m (start [33m>[39m end) {
-    [90m 74| [39m    throw new RangeError(`Cron range start ${start} exceeds end ${end}…
-    [90m   | [39m          [31m^[39m
-    [90m 75| [39m  }
-    [90m 76| [39m  [35mfor[39m ([35mlet[39m v [33m=[39m start[33m;[39m v [33m<=[39m end[33m;[39m v [33m+=[39m step) {
-[90m [2m❯[22m parseCronField src/cron-matcher.ts:[2m102:5[22m[39m
-[90m [2m❯[22m parseCronExpression src/cron-matcher.ts:[2m124:17[22m[39m
-[90m [2m❯[22m tests/cron-matcher-mutation.test.ts:[2m7:22[22m[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
-- **m-300** (`src/semver-range.ts:28`, `ConditionalExpression`): Attempt 1: Vitest suite failed: ❯[22m tests/semver-range.test.ts:[2m23:35[22m[39m
-    [90m 21| [39m    [90m// "alpha" (str) vs 1 (num) -> compareIdentifiers("alpha", 1) [39m
-    [90m 22| [39m    [90m// aIsNum(false) !== bIsNum(true) -> -1[39m
-    [90m 23| [39m    [34mexpect[39m([34mcompareSemver[39m(v1[33m,[39m v2))[33m.[39m[34mtoBe[39m([33m-[39m[34m1[39m)[33m;[39m
-    [90m   | [39m                                  [31m^[39m
-    [90m 24| [39m    
-    [90m 25| [39m    [90m// 1 (num) vs "alpha" (str) -> compareIdentifiers(1, "alpha")[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m | Attempt 2: Tirion produced no file changes (provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.1-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 22h53m53.019396939s. · wait for Google's daily reset or ask Google for more quota)
-- **m-301** (`src/semver-range.ts:28`, `ConditionalExpression`): Attempt 1: Tirion produced no file changes (provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.1-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 22h48m44.368292479s. · wait for Google's daily reset or ask Google for more quota) | Attempt 2: Tirion produced no file changes (provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.1-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 22h47m52.909355545s. · wait for Google's daily reset or ask Google for more quota)
+- **m-115** (`src/semver-range.ts:132`, `ConditionalExpression`): Attempt 1: Vitest suite failed: | · 86 |  }); · |  ^ | Attempt 2: Mutant still Survived after new test
+- **m-13** (`src/cron-matcher.ts:105`, `ConditionalExpression`): Attempt 1: Mutant still Survived after new test | Attempt 2: Vitest suite failed: Cron range start 10 exceeds end 5" · ❯ tests/cron-matcher.test.ts:50:55 · 48|   it("rejects cron fields that match no values", () => {
+- **m-2** (`src/cron-matcher.ts:36`, `ConditionalExpression`): Attempt 1: Vitest suite failed: eceived: · Error { · "message": "Invalid cron token: ", | Attempt 2: Vitest suite failed: eceived: · Error { · "message": "Invalid cron token: ",
+- **m-26** (`src/pricing-engine.ts:75`, `ConditionalExpression`): Attempt 1: Mutant still Survived after new test | Attempt 2: Vitest suite failed:  143 |    }); · 144 | · |  ^
+- **m-27** (`src/pricing-engine.ts:76`, `ConditionalExpression`): Attempt 1: Mutant still Survived after new test | Attempt 2: TypeScript check failed: tests/pricing-engine.test.ts(135,35): error TS2345: Argument of type '{ code: string; kind: string; value: number; minSubtotalCents: number; }' is not assignable to parameter of type 'CouponCode'. · Types of prop...
+- **m-297** (`src/cron-matcher.ts:62`, `ConditionalExpression`): Attempt 1: Vitest suite failed:    if (start > end) { · 74|     throw new RangeError(`Cron range start ${start} exceeds end ${end}… · |           ^ | Attempt 2: Vitest suite failed: if (start > end) { · 74|     throw new RangeError(`Cron range start ${start} exceeds end ${end}… · |           ^
+- **m-298** (`src/cron-matcher.ts:62`, `ConditionalExpression`): Attempt 1: Vitest suite failed: [35mif (start > end) { · 74|     throw new RangeError(`Cron range start ${start} exceeds end ${end}… · |           ^ | Attempt 2: Vitest suite failed: if (start > end) { · 74|     throw new RangeError(`Cron range start ${start} exceeds end ${end}… · |           ^
+- **m-300** (`src/semver-range.ts:28`, `ConditionalExpression`): Attempt 1: Vitest suite failed: ❯ tests/semver-range.test.ts:23:35 · 21|     // "alpha" (str) vs 1 (num) -> compareIdentifiers("alpha", 1) · 22|     // aIsNum(false) !== bIsNum(true) -> -1 | Attempt 2: Tirion produced no file changes (provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ais...
+- **m-301** (`src/semver-range.ts:28`, `ConditionalExpression`): Attempt 1: Tirion produced no file changes (provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ais... | Attempt 2: Tirion produced no file changes (provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ais...
 
 ### Skipped as Equivalent (1)
 - `m-116` (`src/semver-range.ts:137`): The filter function removes empty strings from the token array. Since the array is split by regex \s+, any empty strings are already excluded from the resulting array, making the length > 0 check redundant. Mutation to true effectively does nothing as no empty strings are present to filter out.

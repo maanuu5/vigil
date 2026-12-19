@@ -10,6 +10,7 @@ import type {
   WorkItemRecord,
 } from "../state/store.js";
 import { redactRepoPaths } from "../workspace/git.js";
+import { stripAnsiCodes } from "./edition/escape.js";
 import { renderBroadsheetHtml } from "./edition/render.js";
 import { renderMarkdownReport } from "./markdown.js";
 
@@ -31,6 +32,8 @@ export interface MorningReportData {
   readonly summary: RunSummary;
   readonly sonarQualityGate: QualityGateBadgeStatus;
   readonly headline: string;
+  readonly executiveDeck: string;
+  readonly moduleBreakdown: readonly { readonly filePath: string; readonly count: number }[];
   readonly publishedAtIso: string;
   readonly publishedLabel: string;
   readonly durationMs: number;
@@ -148,20 +151,35 @@ function readFuzzFlag(configJson: string): boolean {
   }
 }
 
-function findTopHardenedModule(
+function computeModuleBreakdown(
   resolvedItems: readonly WorkItemRecord[],
-): { readonly filePath: string; readonly count: number } | undefined {
+): { readonly filePath: string; readonly count: number }[] {
   const counts = new Map<string, number>();
   for (const item of resolvedItems) {
     counts.set(item.filePath, (counts.get(item.filePath) ?? 0) + 1);
   }
-  let top: { filePath: string; count: number } | undefined;
-  for (const [filePath, count] of counts.entries()) {
-    if (!top || count > top.count || (count === top.count && filePath.localeCompare(top.filePath) < 0)) {
-      top = { filePath, count };
-    }
-  }
-  return top;
+  return [...counts.entries()]
+    .map(([filePath, count]) => ({ filePath, count }))
+    .sort((a, b) => b.count - a.count || a.filePath.localeCompare(b.filePath));
+}
+
+function buildExecutiveDeck(params: {
+  readonly run: ShiftRunRecord;
+  readonly summary: RunSummary;
+  readonly durationLabel: string;
+  readonly baselineScore: number;
+  readonly finalScore: number;
+  readonly rateBackoffs: number;
+}): string {
+  const totalFixed = params.summary.killedMutants + params.summary.coveredFuzzCrashes;
+  const repoName = path.basename(params.run.targetRepo);
+  const parts = [
+    `Over a ${params.durationLabel} unattended shift on ${repoName}, Vigil instrumented ${params.run.totalMutants} logic faults and ${params.run.fuzzCrashesFound} edge-case input crashes.`,
+    totalFixed > 0
+      ? `The agents authored and proved ${totalFixed} new unit tests (lifting mutation score from ${params.baselineScore.toFixed(1)}% to ${params.finalScore.toFixed(1)}%), quarantined ${params.summary.bugSuspected} suspected source bugs for review, and handled ${params.rateBackoffs} API rate-limit pauses without touching main.`
+      : `Vigil filtered ${params.summary.equivalent} equivalent mutations, quarantined ${params.summary.bugSuspected} suspected source bugs for human review, and preserved clean branch state without modifying production code.`,
+  ];
+  return parts.join(" ");
 }
 
 function formatModuleBannerName(filePath: string): string {
@@ -237,7 +255,8 @@ function summarizeRateLimits(events: readonly ShiftLogEntry[]): RateLimitSummary
 }
 
 function sanitizeReportText(text: string, targetRepo: string, runsDir: string): string {
-  let cleaned = redactRepoPaths(text, targetRepo);
+  let cleaned = stripAnsiCodes(text);
+  cleaned = redactRepoPaths(cleaned, targetRepo);
   cleaned = redactRepoPaths(cleaned, path.dirname(targetRepo));
   cleaned = redactRepoPaths(cleaned, path.dirname(runsDir));
   return cleaned;
@@ -293,21 +312,33 @@ export function compileMorningReportData(options: CompileReportOptions): Morning
     .map((item) => ({ item, attempts: attemptsByItem.get(item.itemId) ?? [] }));
 
   const scores = computeScores(run, summary);
-  const topModule = findTopHardenedModule([...killedMutants, ...fuzzFixes]);
+  const moduleBreakdown = computeModuleBreakdown([...killedMutants, ...fuzzFixes]);
+  const topModule = moduleBreakdown[0];
   const startMs = Date.parse(run.startedAt);
   const endMs = run.finishedAt ? Date.parse(run.finishedAt) : now.getTime();
   const durationMs = Number.isFinite(startMs) && Number.isFinite(endMs) ? Math.max(0, endMs - startMs) : 0;
+  const durationLabel = formatDurationLabel(durationMs);
   const costUsd = options.costUsd ?? 0;
+  const rateLimits = summarizeRateLimits(timelineEvents);
 
   return {
     run,
     summary,
     sonarQualityGate: options.sonarQualityGate ?? "UNCONFIGURED",
     headline: buildHeadline(summary, scores.scoreDelta, topModule),
+    executiveDeck: buildExecutiveDeck({
+      run,
+      summary,
+      durationLabel,
+      baselineScore: scores.baselineScore,
+      finalScore: scores.finalScore,
+      rateBackoffs: rateLimits.rateLimitBackoffs,
+    }),
+    moduleBreakdown,
     publishedAtIso: now.toISOString(),
     publishedLabel: formatClockTime(now),
     durationMs,
-    durationLabel: formatDurationLabel(durationMs),
+    durationLabel,
     costUsd,
     costLabel: costUsd === 0 ? "$0.00 (FREE TIER)" : `$${costUsd.toFixed(4)}`,
     baselineScore: scores.baselineScore,
@@ -321,7 +352,7 @@ export function compileMorningReportData(options: CompileReportOptions): Morning
     equivalentItems,
     bugSuspectedItems,
     crashEvents,
-    rateLimits: summarizeRateLimits(timelineEvents),
+    rateLimits,
     timelineEvents,
     fuzzEnabled: readFuzzFlag(run.configJson) || run.fuzzCrashesFound > 0 || fuzzFixes.length > 0,
     mergeCommand: `git merge --no-ff ${run.shiftBranch}`,

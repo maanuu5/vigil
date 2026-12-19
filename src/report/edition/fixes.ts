@@ -2,37 +2,94 @@ import type { WorkItemRecord } from "../../state/store.js";
 import type { MorningReportData } from "../generator.js";
 import { escapeHtml } from "./escape.js";
 
-function renderDiffControls(item: WorkItemRecord): string {
+function firstSentenceOrFallback(text: string | null, fallback: string): string {
+  if (!text) {
+    return fallback;
+  }
+  const clean = text.trim();
+  const dotIdx = clean.indexOf(". ");
+  if (dotIdx > 12 && dotIdx < 140) {
+    return clean.slice(0, dotIdx + 1);
+  }
+  return clean.length <= 140 ? clean : `${clean.slice(0, 137)}...`;
+}
+
+function formatMutantPlainHeadline(item: WorkItemRecord): string {
+  if (item.triageRationale) {
+    return firstSentenceOrFallback(item.triageRationale, `Hardened ${item.filePath}:${item.startLine}`);
+  }
+  return `Caught surviving ${item.mutatorName} fault in ${item.filePath}:${item.startLine}`;
+}
+
+function renderDiffDrawer(item: WorkItemRecord): string {
+  if (!item.testDiffSnippet) {
+    return "";
+  }
+  return `<details class="diff-drawer">
+    <summary>Inspect added Vitest diff</summary>
+    <pre><code>${escapeHtml(item.testDiffSnippet)}</code></pre>
+  </details>`;
+}
+
+function renderCardActions(item: WorkItemRecord): string {
   const sha = item.finalCommitSha ?? "";
+  const shortSha = sha ? sha.slice(0, 7) : "uncommitted";
   const copyBtn = sha
     ? `<button type="button" class="btn copy-btn" data-copy="${escapeHtml(`git cherry-pick ${sha}`)}">Copy cherry-pick</button>`
     : "";
-  const diffHtml = item.testDiffSnippet
-    ? `<details><summary>Inspect added Vitest diff</summary><pre><code>${escapeHtml(item.testDiffSnippet)}</code></pre></details>`
-    : `<span class="muted">No diff recorded</span>`;
-  return `${copyBtn}${diffHtml}`;
+  return `
+  <div class="dispatch-meta">
+    <span>COMMIT <code>${escapeHtml(shortSha)}</code></span>
+    ${copyBtn}
+  </div>`;
 }
 
-function renderMutantRow(item: WorkItemRecord): string {
-  const operatorSummary = `${item.mutatorName}: ${item.originalCode} -> ${item.replacementCode}`;
-  return `<tr id="item-${escapeHtml(item.itemId)}">
-    <td><code>${escapeHtml(item.itemId)}</code></td>
-    <td><code>${escapeHtml(item.filePath)}:${item.startLine}</code></td>
-    <td><code>${escapeHtml(operatorSummary)}</code></td>
-    <td><code>${escapeHtml(item.finalCommitSha ?? "-")}</code></td>
-    <td>${renderDiffControls(item)}</td>
-  </tr>`;
+function renderMutantArticle(item: WorkItemRecord): string {
+  const headline = formatMutantPlainHeadline(item);
+  const fullExplanation =
+    item.triageRationale && item.triageRationale.trim() !== headline.trim()
+      ? item.triageRationale
+      : `Existing unit tests passed even when "${item.originalCode}" was mutated to "${item.replacementCode}". The added test enforces this condition.`;
+  const mutationPair = `${item.originalCode} -> ${item.replacementCode}`;
+
+  return `
+  <article class="dispatch-card" id="item-${escapeHtml(item.itemId)}">
+    <div class="dispatch-kicker">
+      <span>Mutant Killed · ${escapeHtml(item.itemId)}</span>
+      <span><code>${escapeHtml(item.filePath)}:${item.startLine}</code></span>
+    </div>
+    <h4 class="dispatch-title">${escapeHtml(headline)}</h4>
+    <p class="dispatch-body">${escapeHtml(fullExplanation)}</p>
+    <div class="dispatch-meta">
+      <span><strong>Fault Caught:</strong> <code>${escapeHtml(item.mutatorName)}</code> (<code>${escapeHtml(mutationPair)}</code>)</span>
+    </div>
+    ${renderCardActions(item)}
+    ${renderDiffDrawer(item)}
+  </article>`;
 }
 
-function renderFuzzRow(item: WorkItemRecord): string {
-  return `<tr id="item-${escapeHtml(item.itemId)}">
-    <td><code>${escapeHtml(item.itemId)}</code></td>
-    <td><code>${escapeHtml(item.filePath)}:${item.startLine}</code></td>
-    <td><code>${escapeHtml(item.mutatorName)}</code></td>
-    <td><code>${escapeHtml(item.originalCode)}</code></td>
-    <td><code>${escapeHtml(item.finalCommitSha ?? "-")}</code></td>
-    <td>${renderDiffControls(item)}</td>
-  </tr>`;
+function renderFuzzArticle(item: WorkItemRecord): string {
+  const headline = item.triageRationale
+    ? firstSentenceOrFallback(item.triageRationale, `Locked down fuzz crash in ${item.mutatorName}`)
+    : `Guarded ${item.mutatorName} against edge input ${item.originalCode}`;
+  const fullExplanation =
+    item.triageRationale ??
+    `Property fuzzing uncovered an unhandled crash on shrunk input ${item.originalCode} (${item.replacementCode}).`;
+
+  return `
+  <article class="dispatch-card" id="item-${escapeHtml(item.itemId)}">
+    <div class="dispatch-kicker">
+      <span>Fuzz Regression Added · ${escapeHtml(item.itemId)}</span>
+      <span><code>${escapeHtml(item.filePath)}:${item.startLine}</code></span>
+    </div>
+    <h4 class="dispatch-title">${escapeHtml(headline)}</h4>
+    <p class="dispatch-body">${escapeHtml(fullExplanation)}</p>
+    <div class="dispatch-meta">
+      <span><strong>Function:</strong> <code>${escapeHtml(item.mutatorName)}</code> · <strong>Shrunk Input:</strong> <code>${escapeHtml(item.originalCode)}</code></span>
+    </div>
+    ${renderCardActions(item)}
+    ${renderDiffDrawer(item)}
+  </article>`;
 }
 
 function renderMutationSection(items: readonly WorkItemRecord[]): string {
@@ -41,20 +98,7 @@ function renderMutationSection(items: readonly WorkItemRecord[]): string {
   }
   return `
   <h3>Mutation Analysis (${items.length} Killed)</h3>
-  <div class="table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>File:Line</th>
-        <th>Operator Change</th>
-        <th>Commit SHA</th>
-        <th>Vitest Diff &amp; Cherry-Pick</th>
-      </tr>
-    </thead>
-    <tbody>${items.map(renderMutantRow).join("")}</tbody>
-  </table>
-  </div>`;
+  <div class="newspaper-cols">${items.map(renderMutantArticle).join("")}</div>`;
 }
 
 function renderFuzzSection(data: MorningReportData): string {
@@ -66,30 +110,18 @@ function renderFuzzSection(data: MorningReportData): string {
   }
   return `
   <h3>Property Fuzzing (${data.fuzzFixes.length} Regression Tests Added)</h3>
-  <div class="table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Crash ID</th>
-        <th>File:Line</th>
-        <th>Function</th>
-        <th>Shrunk Input</th>
-        <th>Commit SHA</th>
-        <th>Regression Diff</th>
-      </tr>
-    </thead>
-    <tbody>${data.fuzzFixes.map(renderFuzzRow).join("")}</tbody>
-  </table>
-  </div>`;
+  <div class="newspaper-cols">${data.fuzzFixes.map(renderFuzzArticle).join("")}</div>`;
 }
 
 /**
- * Renders verified Mutation Analysis and Property Fuzzing test additions with expandable HTML-escaped diffs.
+ * Renders verified Mutation Analysis and Property Fuzzing additions as multi-column broadsheet dispatches
+ * with plain-English explanations and layout-safe collapsible diff drawers.
  */
 export function renderFixes(data: MorningReportData): string {
   return `
 <section id="section-fixes">
-  <h2>Verified Test Additions</h2>
+  <div class="sec-kicker">Section III · Verified Test Additions</div>
+  <h2>Verified Test Dispatches</h2>
   ${renderMutationSection(data.killedMutants)}
   ${renderFuzzSection(data)}
 </section>`;

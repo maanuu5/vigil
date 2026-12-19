@@ -6,7 +6,7 @@ function classifyTick(eventName: string): { readonly cssClass: string; readonly 
   if (eventName === "crash_recovered") {
     return { cssClass: "tick-crash", label: "SIGKILL recovery" };
   }
-  if (eventName === "mutant_killed" || eventName === "item_verified") {
+  if (eventName === "mutant_killed" || eventName === "item_verified" || eventName === "fuzz_covered") {
     return { cssClass: "tick-kill", label: "Verified addition" };
   }
   if (eventName === "triage_equivalent") {
@@ -19,6 +19,7 @@ function isTimelineInteresting(entry: ShiftLogEntry): boolean {
   return (
     entry.event === "crash_recovered" ||
     entry.event === "mutant_killed" ||
+    entry.event === "fuzz_covered" ||
     entry.event === "item_verified" ||
     entry.event === "triage_equivalent" ||
     entry.event === "verification_failed" ||
@@ -49,7 +50,7 @@ function targetDomId(entry: ShiftLogEntry): string {
 }
 
 /**
- * Renders the interactive horizontal overnight timeline scrubber and embedded JSONL data island.
+ * Renders the monochrome horizontal overnight timeline scrubber and embedded JSONL data island.
  */
 export function renderTimeline(data: MorningReportData): string {
   const startMs = Date.parse(data.run.startedAt);
@@ -68,11 +69,12 @@ export function renderTimeline(data: MorningReportData): string {
 
   return `
 <section id="section-timeline">
+  <div class="sec-kicker">Section I · Overnight Chronicle</div>
   <h2>Overnight Timeline Scrubber</h2>
   <div class="timeline-bar" role="region" aria-label="Overnight Timeline">${ticks.join("")}</div>
   <div class="timeline-legend">
     <span>Start: ${escapeHtml(data.run.startedAt)}</span>
-    <span>Legend: Green = Verified Fix · Gray = Equivalent · Amber = Retry/429 · Red = SIGKILL Recovery</span>
+    <span>Key: Solid Bar = Verified Fix · Hollow = Equivalent · Striped = Retry/429 · Heavy = SIGKILL Recovery (click to jump)</span>
     <span>End: ${escapeHtml(data.run.finishedAt ?? data.publishedAtIso)}</span>
   </div>
   <script id="shift-data" type="application/json">${payload}</script>

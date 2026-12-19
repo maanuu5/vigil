@@ -1,3 +1,4 @@
+import { summarizeFailureReason } from "./edition/escape.js";
 import type { MorningReportData } from "./generator.js";
 
 function formatSignedDelta(delta: number): string {
@@ -13,19 +14,22 @@ function renderFixesSection(data: MorningReportData): string[] {
   } else {
     lines.push(
       "",
-      "### Mutation Analysis",
+      `### Mutation Analysis (${data.killedMutants.length} Killed)`,
       "",
-      "| Item | File:Line | Mutator | Replacement | Commit |",
-      "| --- | --- | --- | --- | --- |",
+      "| Item | File:Line | What Was Caught | Commit |",
+      "| --- | --- | --- | --- |",
     );
     for (const m of data.killedMutants) {
+      const summary = m.triageRationale
+        ? summarizeFailureReason(m.triageRationale)
+        : `${m.mutatorName}: \`${m.originalCode}\` -> \`${m.replacementCode}\``;
       lines.push(
-        `| \`${m.itemId}\` | \`${m.filePath}:${m.startLine}\` | ${m.mutatorName} | \`${m.originalCode}\` -> \`${m.replacementCode}\` | \`${m.finalCommitSha ?? "-"}\` |`,
+        `| \`${m.itemId}\` | \`${m.filePath}:${m.startLine}\` | ${summary} | \`${m.finalCommitSha?.slice(0, 7) ?? "-"}\` |`,
       );
     }
     for (const m of data.killedMutants) {
       if (m.testDiffSnippet) {
-        lines.push("", `<details><summary>${m.itemId} diff (${m.finalCommitSha ?? "commit"})</summary>`, "", "```diff", m.testDiffSnippet, "```", "", "</details>");
+        lines.push("", `<details><summary>${m.itemId} diff (${m.finalCommitSha?.slice(0, 7) ?? "commit"})</summary>`, "", "```diff", m.testDiffSnippet, "```", "", "</details>");
       }
     }
   }
@@ -38,7 +42,7 @@ function renderFixesSection(data: MorningReportData): string[] {
       lines.push("", "| Crash ID | File:Line | Exported Fn | Shrunk Input | Commit |", "| --- | --- | --- | --- | --- |");
       for (const f of data.fuzzFixes) {
         lines.push(
-          `| \`${f.itemId}\` | \`${f.filePath}:${f.startLine}\` | \`${f.mutatorName}\` | \`${f.originalCode}\` | \`${f.finalCommitSha ?? "-"}\` |`,
+          `| \`${f.itemId}\` | \`${f.filePath}:${f.startLine}\` | \`${f.mutatorName}\` | \`${f.originalCode}\` | \`${f.finalCommitSha?.slice(0, 7) ?? "-"}\` |`,
         );
       }
     }
@@ -50,7 +54,7 @@ function renderFixesSection(data: MorningReportData): string[] {
 function renderIncidentsSection(data: MorningReportData): string[] {
   const lines: string[] = ["", "## 3. Overnight Incident & Crash Recovery Log"];
   if (data.crashEvents.length === 0) {
-    lines.push("", "Zero `SIGKILL` or process crash interruptions occurred during this run.");
+    lines.push("", "0 unexpected crashes — pull-the-plug recovery verified separately in automated `SIGKILL` tests.");
     return lines;
   }
 
@@ -75,16 +79,16 @@ function renderHonestySection(data: MorningReportData): string[] {
     }
   }
 
-  lines.push("", "### Escalated After 2 Attempts");
+  lines.push("", `### Escalated After 2 Attempts (${data.escalatedItems.length})`);
   if (data.escalatedItems.length === 0) {
     lines.push("None.");
   } else {
     for (const entry of data.escalatedItems) {
       const reasons = entry.attempts
-        .map((a) => `Attempt ${a.attemptNumber}: ${a.failureReason ?? "failed"}`)
+        .map((a) => `Attempt ${a.attemptNumber}: ${summarizeFailureReason(a.failureReason ?? "failed")}`)
         .join(" | ");
       lines.push(
-        `- **${entry.item.itemId}** (\`${entry.item.filePath}:${entry.item.startLine}\`, \`${entry.item.mutatorName}\`): ${reasons || entry.item.escalationReason || "Max attempts reached"}`,
+        `- **${entry.item.itemId}** (\`${entry.item.filePath}:${entry.item.startLine}\`, \`${entry.item.mutatorName}\`): ${reasons || summarizeFailureReason(entry.item.escalationReason ?? "Max attempts reached")}`,
       );
     }
   }
@@ -115,6 +119,8 @@ export function renderMarkdownReport(data: MorningReportData): string {
     "# Vigil Morning Report",
     "",
     `**${data.headline}**`,
+    "",
+    data.executiveDeck,
     "",
     "## 1. Shift Overview",
     "",

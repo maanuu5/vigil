@@ -8,7 +8,12 @@ import {
 } from "../src/integrations/webhook.js";
 import { NightShiftLogger } from "../src/logging/logger.js";
 import { formatDurationLabel, writeMorningReports } from "../src/report/generator.js";
-import { escapeHtml, escapeJsonForScript } from "../src/report/edition/escape.js";
+import {
+  escapeHtml,
+  escapeJsonForScript,
+  stripAnsiCodes,
+  summarizeFailureReason,
+} from "../src/report/edition/escape.js";
 import { VigilStateStore } from "../src/state/store.js";
 
 const tempDirs: string[] = [];
@@ -33,6 +38,11 @@ describe("Vigil Morning Edition and Digest Webhook", () => {
     const jsonIsland = escapeJsonForScript({ evil: "</script><script>alert(1)</script>&\u2028" });
     expect(jsonIsland).not.toContain("</script>");
     expect(jsonIsland).toContain("\\u003c/script\\u003e");
+
+    expect(stripAnsiCodes("\u001b[34msatisfiesRange\u001b[39m ok\u001bK")).toBe("satisfiesRange ok");
+    expect(
+      summarizeFailureReason("Command failed: node\n⎯⎯⎯⎯\n\u001b[31mAssertionError: expected 1 to be 2\u001b[39m"),
+    ).toBe("AssertionError: expected 1 to be 2");
   });
 
   it("renders all broadsheet sections, timeline ticks, diffs, honesty boxes, and Markdown report", () => {
@@ -127,12 +137,15 @@ describe("Vigil Morning Edition and Digest Webhook", () => {
       store.updateWorkItem("run-ed-01", "m-1", {
         status: "killed",
         attempts: 1,
+        triageRationale:
+          "Ensures boundary equality applies to premium discounts. Tests that equal thresholds retain exact rounding.",
         finalCommitSha: "abc1234",
         testDiffSnippet: "+expect(apply(10, 10)).toBe('<script>alert(1)</script>');",
       });
       store.updateWorkItem("run-ed-01", "f-1", {
         status: "killed",
         attempts: 1,
+        triageRationale: "Guards cron field parser against zero-step division inputs.",
         finalCommitSha: "def5678",
         testDiffSnippet: "+expect(() => parseCronField('*/0')).toThrow();",
       });
@@ -259,6 +272,10 @@ describe("Vigil Morning Edition and Digest Webhook", () => {
       expect(html).toContain("SONARQUBE QUALITY GATE: PASSED");
       expect(html).toContain("git merge --no-ff vigil/2026-12-18");
       expect(html).toContain("Coverage Gap Comparison Chart");
+      expect(html).toContain("engraved-hatch");
+      expect(html).toContain("Module Fixes Chart");
+      expect(html).toContain("newspaper-cols");
+      expect(html).toContain("diff-drawer");
       expect(html).toContain("id=\"shift-data\"");
       expect(html).toContain("tick-kill");
       expect(html).toContain("tick-crash");
