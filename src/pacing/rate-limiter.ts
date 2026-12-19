@@ -1,6 +1,6 @@
 import type { ProviderSlot } from "../config/providers.js";
 
-export type QuotaErrorKind = "none" | "rpm_limit" | "daily_quota";
+export type QuotaErrorKind = "none" | "rpm_limit" | "daily_quota" | "fatal_model";
 
 export interface ProviderHealthStatus {
   readonly id: string;
@@ -104,12 +104,33 @@ export function isRateLimitError(error: unknown): boolean {
   );
 }
 
+export function isFatalModelError(error: unknown): boolean {
+  const status =
+    typeof error === "object" && error !== null && "status" in error
+      ? (error as { status?: unknown }).status
+      : undefined;
+  if (status === 404 || status === 401 || status === 403) {
+    return true;
+  }
+  const lower = extractErrorText(error).toLowerCase();
+  return (
+    lower.includes("404") ||
+    lower.includes("not_found") ||
+    lower.includes("no longer available") ||
+    lower.includes("model not found") ||
+    lower.includes("permission_denied")
+  );
+}
+
 /**
- * Distinguishes daily free-tier quota exhaustion from short transient RPM throttling.
+ * Distinguishes daily free-tier quota exhaustion and permanent 404 model failures from transient RPM throttling.
  */
 export function classifyQuotaError(error: unknown): QuotaErrorKind {
   if (error === undefined || error === null) {
     return "none";
+  }
+  if (isFatalModelError(error)) {
+    return "fatal_model";
   }
   const lower = extractErrorText(error).toLowerCase();
   const isDaily =
@@ -349,10 +370,13 @@ export class RateLimiter {
       return false;
     }
     const kind = classifyQuotaError(error);
-    if (kind === "daily_quota") {
+    if (kind === "daily_quota" || kind === "fatal_model") {
       state.exhausted = true;
       state.exhaustedAt = new Date(this.now()).toISOString();
-      state.exhaustionReason = "Daily free-tier quota exhausted";
+      state.exhaustionReason =
+        kind === "fatal_model"
+          ? "Provider model unavailable or unauthorized (404/401/403)"
+          : "Daily free-tier quota exhausted";
       return true;
     }
     if (

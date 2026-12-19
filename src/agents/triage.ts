@@ -3,7 +3,11 @@ import { agent, createOmega } from "@future-agi/omega-sdk";
 import { z } from "zod";
 import type { ProviderSlot } from "../config/providers.js";
 import type { NightShiftLogger } from "../logging/logger.js";
-import { isRateLimitError, type RateLimiter } from "../pacing/rate-limiter.js";
+import {
+  isFatalModelError,
+  isRateLimitError,
+  type RateLimiter,
+} from "../pacing/rate-limiter.js";
 import type { VigilStateStore, WorkItemRecord } from "../state/store.js";
 
 export const TriageVerdictSchema = z.object({
@@ -175,7 +179,7 @@ export async function triageWorkItem(
       };
     } catch (error) {
       lastError = error;
-      if (!isRateLimitError(error)) {
+      if (!isRateLimitError(error) && !isFatalModelError(error)) {
         throw error;
       }
       const failover = await deps.rateLimiter.handleRateLimit(error, slot.id);
@@ -185,7 +189,7 @@ export async function triageWorkItem(
         event: failover.switched ? "rate_limit_failover" : "rate_limit_wait",
         itemId: item.itemId,
         message: failover.switched
-          ? `switched ${failover.fromProvider ?? "unknown"} -> ${failover.toProvider ?? "unknown"} (reason: 429 quota, backoff ${failover.backoffMs}ms)`
+          ? `switched ${failover.fromProvider ?? "unknown"} -> ${failover.toProvider ?? "unknown"} (reason: ${isFatalModelError(error) ? "model unavailable" : "429 quota"}, backoff ${failover.backoffMs}ms)`
           : `rate-limit backoff ${failover.backoffMs}ms on ${failover.fromProvider ?? "unknown"} (${failover.providerExhausted ? "provider exhausted" : "no alternate provider configured"})`,
       });
       if (failover.allExhausted) {

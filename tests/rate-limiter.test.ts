@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ProviderSlot } from "../src/config/providers.js";
 import {
   classifyQuotaError,
+  isFatalModelError,
   isRateLimitError,
   RateLimiter,
 } from "../src/pacing/rate-limiter.js";
@@ -161,6 +162,8 @@ describe("RateLimiter", () => {
       classifyQuotaError(new Error("429 GenerateRequestsPerDayPerProjectPerModel-FreeTier")),
     ).toBe("daily_quota");
     expect(classifyQuotaError({ status: 429 })).toBe("rpm_limit");
+    expect(classifyQuotaError({ status: 404 })).toBe("fatal_model");
+    expect(isFatalModelError(new Error("404 NOT_FOUND model no longer available"))).toBe(true);
     expect(classifyQuotaError(new Error("Syntax error"))).toBe("none");
 
     // Primary hits daily quota -> marked exhausted immediately and switches without long sleep.
