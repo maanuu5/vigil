@@ -91,6 +91,28 @@ describe("pricing-engine", () => {
     expect(evaluateCouponDiscount(zeroPercentCoupon, 5000)).toBe(0);
   });
 
+  it("caps the discount at maxDiscountCents for percent coupons", () => {
+    const coupon = {
+      code: "CAP10",
+      kind: "percent" as const,
+      value: 10,
+      maxDiscountCents: 500,
+    };
+    // 10% of 10000 is 1000, which is > 500. Should be capped at 500.
+    expect(evaluateCouponDiscount(coupon, 10000)).toBe(500);
+  });
+
+  it("caps the discount at maxDiscountCents for fixed coupons", () => {
+    const coupon = {
+      code: "CAPFIXED",
+      kind: "fixed" as const,
+      value: 1000,
+      maxDiscountCents: 500,
+    };
+    // Fixed value 1000, which is > 500. Should be capped at 500.
+    expect(evaluateCouponDiscount(coupon, 10000)).toBe(500);
+  });
+
   it("handles edge cases and NaN values gracefully in computeTaxCents", () => {
     expect(() =>
       computeTaxCents(
