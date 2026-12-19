@@ -33,6 +33,7 @@ describe("cron-matcher", () => {
     expect(() => parseCronExpression("99 * * * *")).toThrow();
     expect(() => parseCronExpression("NaN * * * *")).toThrow();
     expect(() => parseCronExpression("*/NaN * * * *")).toThrow();
+    expect(() => describeCronDensity("")).toThrow();
     expect(describeCronDensity("* * * * *")).toBe("frequent");
     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
   });
