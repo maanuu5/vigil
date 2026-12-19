@@ -23,6 +23,8 @@ describe("semver-range", () => {
     expect(satisfiesRange("1.2.3", "*")).toBe(true);
     // Prerelease version tests for caret comparison (m-105 mutation survival)
     expect(satisfiesRange("1.2.4-beta", "^1.2.3")).toBe(false);
+    // Caret range with version lower than base (m-106 mutation survival)
+    expect(satisfiesRange("1.2.2", "^1.2.3")).toBe(false);
   });
 
   it("selects highest matching version", () => {
