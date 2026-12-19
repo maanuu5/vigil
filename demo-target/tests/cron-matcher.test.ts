@@ -33,6 +33,7 @@ describe("cron-matcher", () => {
     expect(() => parseCronExpression("99 * * * *")).toThrow();
     expect(() => parseCronExpression("NaN * * * *")).toThrow();
     expect(() => parseCronExpression("*/NaN * * * *")).toThrow();
+    expect(() => parseCronExpression("*/2/3 * * * *")).toThrow("Invalid cron step syntax: */2/3");
     expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid cron token: abc");
     expect(() => describeCronDensity("")).toThrow();
     expect(describeCronDensity("* * * * *")).toBe("frequent");
