@@ -24,6 +24,7 @@ function isTimelineInteresting(entry: ShiftLogEntry): boolean {
     entry.event === "verification_failed" ||
     entry.event === "rate_limit_wait" ||
     entry.event === "provider_failover" ||
+    entry.event === "rate_limit_failover" ||
     entry.event === "bug_suspected"
   );
 }

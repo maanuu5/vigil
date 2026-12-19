@@ -216,8 +216,8 @@ describe("Vigil Morning Edition and Digest Webhook", () => {
       logger.log({
         runId: "run-ed-01",
         agent: "provider",
-        event: "provider_failover",
-        message: "switched google -> openrouter",
+        event: "rate_limit_failover",
+        message: "switched google -> openrouter (reason: 429 quota)",
         timestamp: new Date("2026-12-18T02:00:30.000Z"),
       });
       logger.log({

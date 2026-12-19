@@ -210,13 +210,22 @@ function summarizeRateLimits(events: readonly ShiftLogEntry[]): RateLimitSummary
   let rateLimitBackoffs = 0;
   let providerFailovers = 0;
   for (const entry of events) {
-    if (entry.event === "rate_limit_wait" || entry.event === "provider_failover") {
+    if (
+      entry.event === "rate_limit_wait" ||
+      entry.event === "provider_failover" ||
+      entry.event === "rate_limit_failover"
+    ) {
       rateEvents.push(entry);
     }
     if (entry.event === "rate_limit_wait") {
       rateLimitBackoffs += 1;
     } else if (entry.event === "provider_failover") {
       providerFailovers += 1;
+    } else if (entry.event === "rate_limit_failover") {
+      rateLimitBackoffs += 1;
+      if (!entry.message.includes("google -> google")) {
+        providerFailovers += 1;
+      }
     }
   }
   return {
