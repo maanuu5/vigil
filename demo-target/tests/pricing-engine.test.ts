@@ -118,13 +118,21 @@ describe("pricing-engine", () => {
 
   it("caps discount at maxDiscountCents", () => {
     // rawDiscount for 1000 * 20% = 200. maxDiscountCents = 150.
-    // Original behavior: 200 > 150 is true, returns 150.
-    // Mutant: false, returns 200.
     expect(
       evaluateCouponDiscount(
         { code: "CAP150", kind: "percent", value: 20, maxDiscountCents: 150 },
         1000,
       ),
     ).toBe(150);
+
+    // rawDiscount for 1000 * 20% = 200. maxDiscountCents = 300.
+    // Original behavior: 200 > 300 is false, returns 200.
+    // Mutant: true, returns 300.
+    expect(
+      evaluateCouponDiscount(
+        { code: "CAP300", kind: "percent", value: 20, maxDiscountCents: 300 },
+        1000,
+      ),
+    ).toBe(200);
   });
 });
