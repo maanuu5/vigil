@@ -44,4 +44,9 @@ describe("cron-matcher", () => {
     expect(() => parseCronExpression("*/0 * * * *")).toThrow(RangeError);
     expect(() => parseCronExpression("*/-1 * * * *")).toThrow(RangeError);
   });
+
+  it("rejects invalid number of cron fields", () => {
+    expect(() => parseCronExpression("1 2 3 4")).toThrow("Expected 5 cron fields, got 4");
+    expect(() => parseCronExpression("1 2 3 4 5 6")).toThrow("Expected 5 cron fields, got 6");
+  });
 });
