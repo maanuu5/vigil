@@ -35,6 +35,10 @@ describe("cron-matcher", () => {
     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
   });
 
+  it("throws RangeError for invalid start date in nextCronMatch", () => {
+    expect(() => nextCronMatch("* * * * *", new Date(NaN))).toThrow(RangeError);
+  });
+
   it("rejects invalid tokens in cron fields", () => {
     expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid cron token: abc");
   });
