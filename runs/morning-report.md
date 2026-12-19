@@ -1,6 +1,6 @@
 # The Vigil Morning Edition
 
-_Saturday, December 19, 2026 · Edition No. 1 · Printed at 16:31 UTC_
+_Saturday, December 19, 2026 · Edition No. 1 · Printed at 16:43 UTC_
 
 ## **33 weak spots covered; 10 possible bugs need eyes.**
 
@@ -8,7 +8,7 @@ Over 6h 32m on demo-target, your tests went from catching 52 of every 100 plante
 
 ## What Should I Do This Morning?
 
-**READ FIRST, NEEDS A HUMAN** — The new tests passed SonarQube's final inspection, and our safety lock left your app code alone. Please review the flagged real bugs below.
+**DO NOT MERGE YET** — SonarQube's final inspection has not signed off on this branch yet.
 
 - **Bug-catch rate:** 52 -> 55 of every 100 planted bugs caught
 - **Merge command:** `git merge --no-ff vigil/vigil-2026-12-19T05-18-41`
@@ -896,7 +896,7 @@ index 3361c49..9b39821 100644
 - **Stryker Mutation Score:** 52.2% -> 55.4% (1000 mutants scanned, 32 killed)
 - **fast-check Fuzzing:** 12 crashes found, 1 covered
 - **Tirion & Omega:** 72 Tirion sessions | Tokens in=13826063, out=100462, trimmed=10508680 | Diff Guard blocked=0
-- **SonarQube Inspection:** status=`PASSED` | mergeReady=`false` | analysis=`n/a` | ceTask=`n/a` | commit=`n/a`
+- **SonarQube Inspection:** status=`UNCONFIGURED` | mergeReady=`false` | analysis=`n/a` | ceTask=`n/a` | commit=`n/a`
 - **Rate Limits:** `429` Backoffs=117 | Failovers=0
 
 </details>

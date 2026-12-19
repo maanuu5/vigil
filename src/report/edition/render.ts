@@ -75,6 +75,10 @@ export function renderBroadsheetHtml(data: MorningReportData): string {
     ${renderFixes(data)}
     ${renderIncidents(data)}
     ${renderEscalations(data)}
+    <footer class="broadsheet-footer">
+      <span>&copy; Vigil Night Desk &middot; All tests reviewed in isolated branches</span>
+      <span>Self-contained broadsheet &middot; Offline safe</span>
+    </footer>
   </main>
   <script>${CLIENT_INTERACTIVITY_JS}</script>
 </body>

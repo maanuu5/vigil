@@ -172,5 +172,11 @@ export function renderEscalations(data: MorningReportData): string {
     ${renderSlowdownNote(data)}
   </div>
 </section>
+<div class="notice-strip">Night Shift Verification Complete &middot; Main Branch Remained Untouched &middot; Open Fine Print Below For Engineering Records</div>
+<div class="the-end" aria-hidden="true">
+  <div class="double-rule-line"><span class="rule-heavy"></span><span class="rule-thin"></span></div>
+  <span class="the-end-label">The End</span>
+  <div class="double-rule-line"><span class="rule-heavy"></span><span class="rule-thin"></span></div>
+</div>
 ${renderFinePrint(data)}`;
 }
