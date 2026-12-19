@@ -227,4 +227,84 @@ describe("runShiftLoop with Omega defineWorkflow checkpoints", () => {
       store.close();
     }
   });
+
+  it("logs and continues shift loop if an individual item hits a transient workflow error", async () => {
+    const repo = await initSampleTargetRepo();
+    const stateDir = path.join(repo, ".vigil");
+    const runsDir = path.join(repo, "runs");
+    const config = loadVigilConfig(
+      {},
+      { targetRepo: repo, stateDir, runsDir, runId: "run-wf-err", cooldownSec: 0, maxHours: 1 },
+      repo,
+    );
+    const store = new VigilStateStore(path.join(stateDir, "vigil.sqlite"));
+    const memory = await VigilLessonMemory.open(path.join(stateDir, "memory.sqlite"));
+    const logger = new NightShiftLogger({ runsDir });
+    const providers = [
+      { id: "google", vendor: "google" as const, model: "google:gemini-3.1-flash-lite", triageOnly: false },
+    ];
+    const rateLimiter = new RateLimiter({
+      cooldownSec: 0,
+      maxHours: 1,
+      maxLlmCalls: 10,
+      maxCostUsd: 0,
+      backoffScheduleSec: [0],
+      providers,
+    });
+
+    const strykerRunner: StrykerCommandRunner = {
+      async run(workDir, args) {
+        if (!args.includes("--dryRunOnly")) {
+          const outDir = path.join(workDir, "reports", "mutation");
+          fs.mkdirSync(outDir, { recursive: true });
+          const single = fs.readFileSync(FIXTURE_PATH, "utf8");
+          fs.writeFileSync(path.join(outDir, "mutation.json"), single, "utf8");
+        }
+        return { stdout: "", stderr: "" };
+      },
+    };
+
+    let calls = 0;
+    const flakyTriage = (modelSpec: string): ModelProvider => ({
+      id: modelSpec,
+      supports: ["text"],
+      async generate() {
+        calls += 1;
+        if (calls <= 2) {
+          throw new Error("429 RESOURCE_EXHAUSTED");
+        }
+        return {
+          content: JSON.stringify({
+            verdict: "equivalent",
+            confidence: 0.99,
+            rationale: "Recovered on subsequent pass",
+            testHint: "",
+          }),
+          usage: { inputTokens: 10, outputTokens: 5 },
+        };
+      },
+    });
+
+    try {
+      const result = await runShiftLoop(config, {
+        store,
+        memory,
+        logger,
+        rateLimiter,
+        sonarClient: new SonarQubeClient(),
+        triageProviders: providers,
+        workerProviders: providers,
+        hostEnv: {},
+        strykerRunner,
+        buildTriageProvider: flakyTriage,
+      });
+      expect(result.status).toBe("completed");
+      expect(result.processedItems).toBeGreaterThanOrEqual(2);
+      const logContent = fs.readFileSync(logger.logPath, "utf8");
+      expect(logContent).toContain("transient workflow error");
+    } finally {
+      memory.close();
+      store.close();
+    }
+  }, 15_000);
 });

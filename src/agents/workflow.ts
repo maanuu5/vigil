@@ -333,13 +333,32 @@ export async function runShiftLoop(
     }
 
     await deps.rateLimiter.waitCooldown();
-    await executeItemWorkflow({
-      runId,
-      shiftBranch,
-      item: nextItem,
-      config,
-      deps,
-    });
+    try {
+      await executeItemWorkflow({
+        runId,
+        shiftBranch,
+        item: nextItem,
+        config,
+        deps,
+      });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      const current = deps.store.getWorkItem(runId, nextItem.itemId) ?? nextItem;
+      const nextStatus = current.attempts >= 2 ? "escalated" : "queued";
+      deps.store.updateWorkItem(runId, nextItem.itemId, {
+        status: nextStatus,
+        worktreePath: null,
+        escalationReason: nextStatus === "escalated" ? msg : undefined,
+      });
+      deps.logger.log({
+        runId,
+        agent: "system",
+        event: "item_error",
+        itemId: nextItem.itemId,
+        message: `${nextItem.itemId} transient workflow error (${nextStatus}): ${msg}`,
+      });
+      await deps.rateLimiter.handleRateLimit();
+    }
     deps.rateLimiter.recordItemProcessed();
     processedItems += 1;
   }

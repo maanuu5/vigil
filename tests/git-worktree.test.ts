@@ -89,4 +89,41 @@ describe("git worktree manager", () => {
     expect(fs.existsSync(wtPath)).toBe(false);
     expect(fs.existsSync(path.join(repo, "node_modules", "fake-pkg"))).toBe(true);
   }, 15_000);
+
+  it("supports monorepo subdirectory targets seamlessly across worktrees", async () => {
+    const rootRepo = createTempDir("vigil-monorepo-");
+    const subDir = path.join(rootRepo, "packages", "sublib");
+    fs.mkdirSync(path.join(subDir, "src"), { recursive: true });
+    fs.mkdirSync(path.join(subDir, "tests"), { recursive: true });
+    fs.mkdirSync(path.join(subDir, "node_modules", "subpkg"), { recursive: true });
+    fs.writeFileSync(path.join(subDir, "src", "index.ts"), "export const x = 1;\n", "utf8");
+    fs.writeFileSync(path.join(subDir, "tests", "index.test.ts"), "// base\n", "utf8");
+    fs.writeFileSync(path.join(rootRepo, ".gitignore"), "node_modules/\n.vigil/\n", "utf8");
+
+    await runGit(rootRepo, ["init", "-b", "main"]);
+    await runGit(rootRepo, ["config", "user.name", "Vigil Test"]);
+    await runGit(rootRepo, ["config", "user.email", "vigil@example.com"]);
+    await runGit(rootRepo, ["add", "-A"]);
+    await runGit(rootRepo, ["commit", "-m", "Init monorepo"]);
+
+    await ensureShiftBranch(subDir, "main", "vigil/mono-01");
+    const wtBase = path.join(subDir, ".vigil", "worktrees", "m-1");
+    const effectiveWt = await createWorktree(subDir, wtBase, "vigil/mono-01");
+    expect(effectiveWt).toBe(path.join(wtBase, "packages", "sublib"));
+
+    fs.writeFileSync(path.join(effectiveWt, "tests", "added.test.ts"), "// added\n", "utf8");
+    expect(await getChangedFiles(effectiveWt)).toEqual(["tests/added.test.ts"]);
+
+    const committed = await commitAndCherryPick(
+      subDir,
+      effectiveWt,
+      "vigil/mono-01",
+      ["tests/added.test.ts"],
+      "test: add sublib test",
+    );
+    expect(committed.shiftCommitSha.length).toBeGreaterThan(6);
+
+    await removeWorktree(subDir, effectiveWt);
+    expect(fs.existsSync(wtBase)).toBe(false);
+  }, 15_000);
 });

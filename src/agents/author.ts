@@ -168,8 +168,8 @@ export async function runTestAuthor(
   deps: AuthorDependencies,
 ): Promise<AuthorResult> {
   const attemptNumber = item.attempts + 1;
-  const worktreePath = path.join(config.stateDir, "worktrees", item.itemId);
-  await createWorktree(config.targetRepo, worktreePath, shiftBranch);
+  const worktreeBase = path.join(config.stateDir, "worktrees", item.itemId);
+  const worktreePath = await createWorktree(config.targetRepo, worktreeBase, shiftBranch);
 
   deps.store.updateWorkItem(runId, item.itemId, {
     status: "patching",

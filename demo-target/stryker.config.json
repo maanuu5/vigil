@@ -15,5 +15,10 @@
   ],
   "coverageAnalysis": "perTest",
   "tempDirName": ".stryker-tmp",
+  "ignorePatterns": [
+    ".vigil/**",
+    "runs/**",
+    "reports/**"
+  ],
   "concurrency": 2
 }

@@ -77,6 +77,16 @@ function isNestedInside(childPath: string, parentPath: string): boolean {
   return rel.length > 0 && !rel.startsWith("..") && !path.isAbsolute(rel);
 }
 
+async function getSubdirPrefix(dirPath: string): Promise<string> {
+  const { stdout } = await runGit(dirPath, ["rev-parse", "--show-prefix"]);
+  return stdout.trim().replaceAll("\\", "/");
+}
+
+async function getTopLevelDir(dirPath: string): Promise<string> {
+  const { stdout } = await runGit(dirPath, ["rev-parse", "--show-toplevel"]);
+  return path.resolve(stdout.trim());
+}
+
 function linkNodeModules(targetRepo: string, worktreePath: string): void {
   const sourceModules = path.join(targetRepo, "node_modules");
   const targetModules = path.join(worktreePath, "node_modules");
@@ -121,10 +131,14 @@ export async function createWorktree(
   if (fs.existsSync(worktreePath)) {
     await removeWorktree(targetRepo, worktreePath);
   }
+  const subdirPrefix = await getSubdirPrefix(targetRepo);
   fs.mkdirSync(path.dirname(worktreePath), { recursive: true });
   await runGit(targetRepo, ["worktree", "add", "--detach", worktreePath, ref]);
-  linkNodeModules(targetRepo, worktreePath);
-  return worktreePath;
+  const effectiveTarget = subdirPrefix
+    ? path.join(worktreePath, subdirPrefix.replace(/\/$/, ""))
+    : worktreePath;
+  linkNodeModules(targetRepo, effectiveTarget);
+  return effectiveTarget;
 }
 
 export async function pruneWorktrees(targetRepo: string): Promise<void> {
@@ -139,11 +153,25 @@ export async function removeWorktree(
   worktreePath: string,
 ): Promise<void> {
   unlinkNodeModulesIfLinked(worktreePath);
+  let wtRoot = worktreePath;
+  if (fs.existsSync(worktreePath)) {
+    try {
+      const detectedTop = await getTopLevelDir(worktreePath);
+      const repoTop = await getTopLevelDir(targetRepo);
+      if (detectedTop !== repoTop) {
+        wtRoot = detectedTop;
+      }
+    } catch (error) {
+      void error;
+    }
+  }
+  unlinkNodeModulesIfLinked(wtRoot);
   try {
-    await runGit(targetRepo, ["worktree", "remove", "--force", worktreePath]);
-  } catch {
-    if (fs.existsSync(worktreePath)) {
-      fs.rmSync(worktreePath, { recursive: true, force: true });
+    await runGit(targetRepo, ["worktree", "remove", "--force", wtRoot]);
+  } catch (error) {
+    void error;
+    if (fs.existsSync(wtRoot)) {
+      fs.rmSync(wtRoot, { recursive: true, force: true });
     }
   }
   await pruneWorktrees(targetRepo);
@@ -175,11 +203,16 @@ function extractPorcelainPath(line: string): string | undefined {
  * Lists all modified, added, or untracked files in a worktree excluding ephemeral tool artifacts.
  */
 export async function getChangedFiles(worktreePath: string): Promise<string[]> {
+  const prefix = await getSubdirPrefix(worktreePath);
   const { stdout } = await runGit(worktreePath, ["status", "--porcelain", "-uall"]);
   const changed = new Set<string>();
   for (const rawLine of stdout.split(/\r?\n/)) {
-    const relPath = extractPorcelainPath(rawLine);
-    if (relPath && !isIgnoredArtifact(relPath)) {
+    const rawRel = extractPorcelainPath(rawLine);
+    if (!rawRel) {
+      continue;
+    }
+    const relPath = prefix && rawRel.startsWith(prefix) ? rawRel.slice(prefix.length) : rawRel;
+    if (!isIgnoredArtifact(relPath)) {
       changed.add(relPath);
     }
   }
@@ -213,8 +246,9 @@ export async function commitAndCherryPick(
     return { worktreeCommitSha, shiftCommitSha: shiftShaRaw.trim() };
   }
 
+  const wtRoot = await getTopLevelDir(worktreePath).catch(() => worktreePath);
   const mergeWorktree = path.join(
-    path.dirname(worktreePath),
+    path.dirname(wtRoot),
     `.shift-merge-${Date.now()}`,
   );
   try {
