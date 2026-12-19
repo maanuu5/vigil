@@ -267,10 +267,11 @@ describe("SonarQube Quality Gate Runner", () => {
       const reports = writeMorningReports({ store, runId: "run-gate-err", runsDir });
       const html = fs.readFileSync(reports.htmlPath, "utf8");
       const md = fs.readFileSync(reports.markdownPath, "utf8");
-      expect(html).toContain("MERGE BLOCKED (ERROR)");
+      expect(html).toContain("DO NOT MERGE YET");
       expect(html).toContain("new_coverage");
       expect(html).toContain("gate_failed");
       expect(html).toContain("https://sonarcloud.io/dashboard?id=maanuu5_vigil-demo-target");
+      expect(md).toContain("DO NOT MERGE YET");
       expect(md).toContain("new_coverage=62.0");
 
       // Unconfigured and missing-token failure paths preserve mergeReady=false cleanly.

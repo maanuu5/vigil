@@ -1,133 +1,176 @@
 import type { WorkItemRecord } from "../../state/store.js";
 import type { EscalatedItemDetail, MorningReportData } from "../generator.js";
-import { escapeHtml, summarizeFailureReason } from "./escape.js";
+import { escapeHtml, escapeJsonForScript, summarizeFailureReason } from "./escape.js";
+import { describeMutatorPlainly, toFrontDomId, toPlainEnglish } from "./plain-language.js";
 
-function renderBugCard(item: WorkItemRecord): string {
-  const detail = item.escalationReason ?? item.triageRationale ?? "Suspected bug in src/";
-  const inputNote =
-    item.kind === "fuzz_crash"
-      ? `Fuzz input: <code>${escapeHtml(item.originalCode)}</code> -> <code>${escapeHtml(item.replacementCode)}</code>`
-      : `Mutation: <code>${escapeHtml(item.originalCode)}</code> -> <code>${escapeHtml(item.replacementCode)}</code>`;
-  return `
-  <div class="brief-item" id="item-${escapeHtml(item.itemId)}">
-    <div class="dispatch-kicker">
-      <span>Quarantined ${escapeHtml(item.kind)} · ${escapeHtml(item.itemId)}</span>
-      <span><code>${escapeHtml(item.filePath)}:${item.startLine}</code> (<code>${escapeHtml(item.mutatorName)}</code>)</span>
-    </div>
-    <p class="dispatch-body" style="margin-top:6px;">${escapeHtml(detail)}</p>
-    <p class="dispatch-body" style="font-size:0.82rem;color:var(--muted);margin-top:4px;">${inputNote}</p>
-  </div>`;
-}
-
-function renderBugSuspectedBlock(items: readonly WorkItemRecord[]): string {
+function renderBugCards(items: readonly WorkItemRecord[]): string {
   if (items.length === 0) {
-    return `<div class="callout"><strong>Flagged for Human Review (Quarantined src/ Issues):</strong> None flagged.</div>`;
+    return `<div class="sidebar-box"><strong>Possible real bugs in your code:</strong> None spotted.</div>`;
   }
-  return `
-  <div class="callout callout-alert" id="flagged-human-review">
-    <strong>Flagged for Human Review (Quarantined src/ Issues):</strong>
-    ${items.length} item(s) appear to expose real production contract defects that tests alone should not mask. Vigil's Diff Guard refused to modify <code>src/</code>.
-  </div>
-  <div class="brief-list">${items.map(renderBugCard).join("")}</div>`;
-}
-
-function renderEscalatedCard(entry: EscalatedItemDetail): string {
-  const attemptsSummary =
-    entry.attempts.length > 0
-      ? entry.attempts
-          .map((a) => {
-            const summary = summarizeFailureReason(a.failureReason ?? a.tirionOutcome ?? "failed");
-            return `<li><strong>Attempt #${a.attemptNumber}</strong> (<code>sonar:${escapeHtml(a.sonarStatus)}</code>): ${escapeHtml(summary)}</li>`;
-          })
-          .join("")
-      : `<li>${escapeHtml(summarizeFailureReason(entry.item.escalationReason ?? "Max attempts reached"))}</li>`;
-
-  const rawTrace = entry.attempts
-    .map((a) => `--- Attempt #${a.attemptNumber} (sonar:${a.sonarStatus}) ---\n${a.failureReason ?? "failed"}`)
-    .join("\n\n");
-
-  const traceDrawer = rawTrace
-    ? `<details class="diff-drawer"><summary>Inspect full diagnostic output</summary><pre><code>${escapeHtml(rawTrace)}</code></pre></details>`
-    : "";
-
-  return `
-  <div class="brief-item" id="item-${escapeHtml(entry.item.itemId)}">
-    <div class="dispatch-kicker">
-      <span>Escalated · ${escapeHtml(entry.item.itemId)}</span>
-      <span><code>${escapeHtml(entry.item.filePath)}:${entry.item.startLine}</code> (<code>${escapeHtml(entry.item.mutatorName)}</code>)</span>
-    </div>
-    <ul style="margin:6px 0 8px;padding-left:18px;">${attemptsSummary}</ul>
-    ${traceDrawer}
-  </div>`;
-}
-
-function renderEscalatedBlock(items: readonly EscalatedItemDetail[]): string {
-  if (items.length === 0) {
-    return `<h3>Escalated After 2 Attempts (0)</h3><p>No items exhausted the 2-attempt budget.</p>`;
-  }
-  return `
-  <h3>Escalated After 2 Attempts (${items.length})</h3>
-  <div class="brief-list">${items.map(renderEscalatedCard).join("")}</div>`;
-}
-
-function renderEquivalentBlock(items: readonly WorkItemRecord[]): string {
-  if (items.length === 0) {
-    return `<h3>Skipped as Equivalent (0)</h3><p>No items discarded as equivalent.</p>`;
-  }
-  const listItems = items
-    .map(
-      (item) =>
-        `<li id="item-${escapeHtml(item.itemId)}"><strong><code>${escapeHtml(item.itemId)}</code></strong> (<code>${escapeHtml(item.filePath)}:${item.startLine}</code>): ${escapeHtml(item.triageRationale ?? "Semantically equivalent")}</li>`,
-    )
+  const cards = items
+    .map((item) => {
+      const reason = toPlainEnglish(
+        item.escalationReason ??
+          item.triageRationale ??
+          describeMutatorPlainly(item.mutatorName, item.kind),
+      );
+      return `
+      <div class="brief-item" id="${escapeHtml(toFrontDomId(item.itemId))}">
+        <span class="story-card-kicker" style="color:var(--accent);">Needs a human · Possible real bug</span>
+        <p style="margin:6px 0 4px;">${escapeHtml(reason)}</p>
+        <p class="file-sub">${escapeHtml(toPlainEnglish(item.filePath))}:${item.startLine}</p>
+      </div>`;
+    })
     .join("");
-  return `<h3>Skipped as Equivalent (${items.length})</h3><ul>${listItems}</ul>`;
+  return `
+  <div class="alert-callout" id="flagged-human-review">
+    <strong>Possible real bugs in your code (${items.length}):</strong>
+    These appear to expose genuine bugs in your app logic. Our safety lock refused to edit your app files, so a person should check these first.
+  </div>
+  <div class="brief-grid">${cards}</div>`;
 }
 
-function renderQuotaExhaustionBlock(data: MorningReportData): string {
-  if (data.run.status !== "STOPPED_QUOTA_EXHAUSTED" && data.providerExhaustions.length === 0) {
+function renderStumpedCards(items: readonly EscalatedItemDetail[]): string {
+  if (items.length === 0) {
+    return `<h3 style="margin:16px 0 6px;">Stumped: Tried Twice, Gave Up (0)</h3><p style="margin:0;">Every item attempted was either fixed or safely classified.</p>`;
+  }
+  const cards = items
+    .map((entry) => {
+      const latestReason = entry.attempts.at(-1)?.failureReason ?? entry.item.escalationReason ?? "Did not pass verification after two tries.";
+      const plainSummary = toPlainEnglish(summarizeFailureReason(latestReason));
+      const fullTrace = entry.attempts
+        .map((a) => `Try #${a.attemptNumber}: ${toPlainEnglish(summarizeFailureReason(a.failureReason ?? "failed"))}`)
+        .join("\n");
+      return `
+      <div class="brief-item" id="${escapeHtml(toFrontDomId(entry.item.itemId))}">
+        <span class="story-card-kicker">Stumped: tried twice, gave up</span>
+        <p style="margin:6px 0 4px;">${escapeHtml(plainSummary)}</p>
+        <p class="file-sub" style="margin-bottom:8px;">${escapeHtml(toPlainEnglish(entry.item.filePath))}:${entry.item.startLine}</p>
+        <details class="diff-drawer"><summary>See what stopped both tries</summary><pre><code>${escapeHtml(fullTrace)}</code></pre></details>
+      </div>`;
+    })
+    .join("");
+  return `<h3 style="margin:18px 0 6px;">Stumped: Tried Twice, Gave Up (${items.length})</h3><div class="brief-grid">${cards}</div>`;
+}
+
+function renderHarmlessBlock(items: readonly WorkItemRecord[]): string {
+  if (items.length === 0) {
+    return `<h3 style="margin:16px 0 6px;">Harmless Changes Skipped (0)</h3><p style="margin:0;">No harmless no-op changes needed skipping.</p>`;
+  }
+  const list = items
+    .slice(0, 8)
+    .map((item) => {
+      const note = toPlainEnglish(item.triageRationale ?? "Harmless change, nothing to test.");
+      return `<li>${escapeHtml(note)} <span class="file-sub">(${escapeHtml(toPlainEnglish(item.filePath))}:${item.startLine})</span></li>`;
+    })
+    .join("");
+  return `<h3 style="margin:18px 0 6px;">Harmless Changes Skipped (${items.length})</h3><p style="margin:0 0 6px;font-size:0.9rem;color:var(--muted);">Harmless change, nothing to test — these edits do not alter how your program behaves.</p><ul style="margin:0;padding-left:18px;">${list}</ul>`;
+}
+
+function renderSlowdownNote(data: MorningReportData): string {
+  if (data.run.status !== "STOPPED_QUOTA_EXHAUSTED" && data.rateLimits.rateLimitBackoffs === 0) {
     return "";
   }
-  const rows = data.providerExhaustions
+  const msg =
+    data.run.status === "STOPPED_QUOTA_EXHAUSTED"
+      ? `The AI service hit its daily limit after ${data.rateLimits.rateLimitBackoffs} slowdown pause(s), so the night desk wrapped up cleanly early.`
+      : `The AI service asked us to slow down ${data.rateLimits.rateLimitBackoffs} time(s); work resumed automatically after short pauses.`;
+  return `<div class="sidebar-box" style="margin-top:16px;"><strong>AI Service Pacing:</strong> ${escapeHtml(msg)}</div>`;
+}
+
+function renderFinePrint(data: MorningReportData): string {
+  const payload = escapeJsonForScript(data.timelineEvents);
+  const metrics = [
+    { label: "RUN ID", val: data.run.runId },
+    { label: "SHIFT BRANCH", val: data.run.shiftBranch },
+    { label: "RUN STATUS", val: data.run.status },
+    { label: "MUTANTS SCANNED", val: String(data.run.totalMutants) },
+    { label: "FUZZ CRASHES FOUND", val: data.fuzzEnabled ? String(data.run.fuzzCrashesFound) : "OFF" },
+    { label: "TIRION INVOCATIONS", val: String(data.summary.tirionInvocations) },
+    { label: "TOKENS IN / OUT", val: `${data.summary.tokensIn} / ${data.summary.tokensOut}` },
+    { label: "CACHED / TRIMMED TOKENS", val: String(data.summary.tokensTrimmed) },
+    { label: "DIFF GUARD BLOCKED", val: String(data.summary.diffGuardViolations) },
+    { label: "429 BACKOFFS / FAILOVERS", val: `${data.rateLimits.rateLimitBackoffs} / ${data.rateLimits.providerFailovers}` },
+  ]
     .map(
-      (p) =>
-        `<li><code>${escapeHtml(p.id)}</code> (<code>${escapeHtml(p.model)}</code>): ${p.exhausted ? `<strong>EXHAUSTED</strong> at <code>${escapeHtml(p.exhaustedAt ?? "unknown")}</code> — ${escapeHtml(p.exhaustionReason ?? "quota exhausted")}` : "healthy"}</li>`,
+      (b) =>
+        `<div class="metric-box"><div class="metric-label">${escapeHtml(b.label)}</div><div class="metric-val">${escapeHtml(b.val)}</div></div>`,
     )
     .join("");
-  return `<div class="callout callout-alert">
-    <strong>Early Exit (${escapeHtml(data.run.status)}):</strong> ${escapeHtml(data.run.stopReason ?? "All LLM providers exhausted quota; exited cleanly after Quality Gate check.")}
-    ${rows ? `<ul style="margin:6px 0 0;padding-left:18px;">${rows}</ul>` : ""}
-  </div>`;
+
+  const failingCondsText =
+    data.sonarGateDetail.failingConditions.length > 0
+      ? `<p style="font-size:0.86rem;"><strong>Failing SonarQube Conditions:</strong> ${data.sonarGateDetail.failingConditions
+          .map((c) => `<code>${escapeHtml(c.metricKey)}=${escapeHtml(c.actualValue ?? "?")}</code>`)
+          .join(", ")}</p>`
+      : "";
+
+  const sonarGateInfo = `<p style="font-size:0.86rem;">
+    <strong>SonarQube &amp; Stryker Telemetry:</strong>
+    Baseline Mutation Score <code>${data.baselineScore.toFixed(1)}%</code> -> Final <code>${data.finalScore.toFixed(1)}%</code> |
+    Gate Status: <code>${escapeHtml(data.sonarGateDetail.status)}</code> |
+    Merge Ready: <code>${String(data.sonarGateDetail.mergeReady ?? false)}</code> |
+    Analysis ID: <code>${escapeHtml(data.sonarGateDetail.analysisId ?? "n/a")}</code> |
+    CE Task ID: <code>${escapeHtml(data.sonarGateDetail.ceTaskId ?? "n/a")}</code> |
+    Commit: <code>${escapeHtml(data.sonarGateDetail.commitSha ?? "n/a")}</code>
+  </p>${failingCondsText}`;
+
+  const crashTable =
+    data.crashEvents.length > 0
+      ? `<p style="font-size:0.86rem;"><strong>SIGKILL Crash Recovery Log (${data.crashEvents.length}):</strong></p><div class="table-wrap"><table>
+          <thead><tr><th>Detected</th><th>Item</th><th>Stage</th><th>Orphaned Worktree</th><th>Recovery ms</th><th>Preserved (0 repeated)</th></tr></thead>
+          <tbody>${data.crashEvents
+            .map(
+              (c) =>
+                `<tr><td><code>${escapeHtml(c.detectedAt)}</code></td><td><code>${escapeHtml(c.interruptedItemId ?? "none")}</code></td><td><code>${escapeHtml(c.interruptedStage ?? "-")}</code></td><td><code>${escapeHtml(c.orphanedWorktreeCleaned ?? "none")}</code></td><td>${c.recoveryDurationMs}ms</td><td>${c.completedBeforeCrash}</td></tr>`,
+            )
+            .join("")}</tbody>
+        </table></div>`
+      : `<p style="font-size:0.86rem;"><strong>SIGKILL Crash Recovery Log:</strong> 0 runtime SIGKILL events (verified via automated SIGKILL integration tests).</p>`;
+
+  const commitsList = [...data.killedMutants, ...data.fuzzFixes]
+    .map((item) => {
+      const st = data.itemSonarStatuses.get(item.itemId) ?? "pending_gate";
+      return `<li><code>${escapeHtml(item.itemId)}</code> [<code>${escapeHtml(item.kind)}</code> · <code>${escapeHtml(item.mutatorName)}</code>] at <code>${escapeHtml(item.filePath)}:${item.startLine}</code> — commit <code>${escapeHtml(item.finalCommitSha ?? "none")}</code> (sonar: <code>${escapeHtml(st)}</code>)</li>`;
+    })
+    .join("");
+
+  const rateLog = data.rateLimits.events
+    .slice(-10)
+    .map(
+      (e) =>
+        `<li><code>${escapeHtml(e.ts)}</code> [<code>${escapeHtml(e.event)}</code>]: ${escapeHtml(summarizeFailureReason(e.message))}</li>`,
+    )
+    .join("");
+
+  return `
+<details id="fine-print">
+  <summary>The Fine Print (for engineers)</summary>
+  <p style="font-size:0.88rem;color:var(--muted);margin:10px 0;">Managed by Omega workflows &amp; headless Tirion workers inside StrykerJS / fast-check verification sandboxes.</p>
+  <div class="telemetry-strip">${metrics}</div>
+  ${sonarGateInfo}
+  ${crashTable}
+  ${commitsList ? `<p style="font-size:0.86rem;margin-bottom:4px;"><strong>Technical Item Index &amp; Commit SHAs:</strong></p><ul style="font-size:0.82rem;">${commitsList}</ul>` : ""}
+  ${rateLog ? `<p style="font-size:0.86rem;margin-bottom:4px;"><strong>Recent 429 &amp; Failover Events:</strong></p><ul style="font-size:0.82rem;">${rateLog}</ul>` : ""}
+  <script id="shift-data" type="application/json">${payload}</script>
+</details>`;
 }
 
 /**
- * Renders Flagged Human Review items, 2-attempt Escalations, Equivalent Skips, and Rate-Limit logs.
+ * Renders Corrections & Open Questions in plain English followed by the collapsible
+ * engineering appendix ("The Fine Print (for engineers)").
  */
 export function renderEscalations(data: MorningReportData): string {
-  const recentRateEvents = data.rateLimits.events.slice(-8);
-  const rateNote =
-    data.rateLimits.events.length > recentRateEvents.length
-      ? `<p style="font-size:0.84rem;color:var(--muted);">Showing latest ${recentRateEvents.length} of ${data.rateLimits.events.length} logged rate-limit events.</p>`
-      : "";
-  const rateEventsHtml =
-    recentRateEvents.length > 0
-      ? `${rateNote}<ul>${recentRateEvents
-          .map(
-            (e) =>
-              `<li><code>${escapeHtml(e.ts)}</code> [<code>${escapeHtml(e.event)}</code>]: ${escapeHtml(summarizeFailureReason(e.message))}</li>`,
-          )
-          .join("")}</ul>`
-      : `<p>Zero HTTP 429 rate-limit backoffs or provider failovers triggered.</p>`;
-
   return `
-<section id="section-escalations">
-  <div class="sec-kicker">Section IV · Editorial Disclaimers &amp; Unresolved Items</div>
-  <h2>Skipped, Escalated &amp; Flagged Issues</h2>
-  ${renderQuotaExhaustionBlock(data)}
-  ${renderBugSuspectedBlock(data.bugSuspectedItems)}
-  ${renderEscalatedBlock(data.escalatedItems)}
-  ${renderEquivalentBlock(data.equivalentItems)}
-  <h3>Rate-Limit &amp; Failover Log</h3>
-  <p><code>429</code> Backoffs: <strong>${data.rateLimits.rateLimitBackoffs}</strong> · Provider Failovers: <strong>${data.rateLimits.providerFailovers}</strong></p>
-  ${rateEventsHtml}
-</section>`;
+<section id="section-escalations" class="section-block">
+  <div class="corrections-box">
+    <p class="sec-kicker">Corrections &amp; Open Questions</p>
+    <h2 class="section-heading">What Needs a Human Look</h2>
+    ${renderBugCards(data.bugSuspectedItems)}
+    ${renderStumpedCards(data.escalatedItems)}
+    ${renderHarmlessBlock(data.equivalentItems)}
+    ${renderSlowdownNote(data)}
+  </div>
+</section>
+${renderFinePrint(data)}`;
 }

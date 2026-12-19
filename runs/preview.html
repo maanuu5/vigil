@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Vigil Morning Edition · vigil-2026-12-19T05-18-41</title>
+  <style>
+:root, [data-theme="light"] {
+  --bg: #e5decb;
+  --paper: #f7f3e8;
+  --paper-alt: #efe9d8;
+  --ink: #161412;
+  --muted: #4a443d;
+  --subtle: #59534a;
+  --rule: #b6ae9e;
+  --rule-strong: #161412;
+  --accent: #991b1b;
+  --accent-bg: #f9ebe9;
+  --clear-ink: #14532d;
+  --clear-bg: #e8f1eb;
+  --review-ink: #78350f;
+  --review-bg: #fbf2de;
+  --code-bg: #eee8d7;
+  --btn-ink: #161412;
+  --btn-bg: #f7f3e8;
+  --grain: rgba(22, 20, 18, 0.022);
+}
+[data-theme="dark"] {
+  --bg: #0e0d0c;
+  --paper: #181614;
+  --paper-alt: #211f1b;
+  --ink: #efe9dc;
+  --muted: #c2bbb0;
+  --subtle: #a8a095;
+  --rule: #413c35;
+  --rule-strong: #efe9dc;
+  --accent: #f28b82;
+  --accent-bg: #2e1c1b;
+  --clear-ink: #81c995;
+  --clear-bg: #18291f;
+  --review-ink: #f6c46d;
+  --review-bg: #2d2515;
+  --code-bg: #22201c;
+  --btn-ink: #efe9dc;
+  --btn-bg: #181614;
+  --grain: rgba(255, 255, 255, 0.018);
+}
+* { box-sizing: border-box; }
+html {
+  scroll-behavior: smooth;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Georgia, Charter, "Times New Roman", Times, serif;
+  font-size: 16px;
+  line-height: 1.6;
+  padding: 24px 14px 56px;
+}
+@media (max-width: 639px) {
+  body {
+    font-size: 17px;
+    padding: 12px 8px 40px;
+  }
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--rule-strong);
+  color: var(--paper);
+  padding: 8px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  z-index: 100;
+}
+.skip-link:focus { left: 12px; top: 12px; }
+.sheet {
+  max-width: 1220px;
+  width: 100%;
+  margin: 0 auto;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(var(--grain) 1px, transparent 0),
+    linear-gradient(180deg, transparent 0, var(--grain) 100%);
+  background-size: 4px 4px, 100% 100%;
+  border: 1px solid var(--rule-strong);
+  outline: 4px solid var(--paper);
+  padding: 28px 36px 36px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
+}
+@media (max-width: 720px) {
+  .sheet { padding: 18px 16px 28px; outline: none; }
+}
+.masthead {
+  border-bottom: 4px double var(--rule-strong);
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+}
+.masthead-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+@media (max-width: 860px) {
+  .masthead-top {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: center;
+  }
+}
+.ear-box {
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-alt);
+  padding: 7px 11px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.ear-left { justify-self: start; }
+.ear-right {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+@media (max-width: 860px) {
+  .ear-left, .ear-right { justify-self: center; }
+}
+.ear-label {
+  display: block;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.09em;
+  font-weight: 700;
+  color: var(--subtle);
+}
+.nameplate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+.nameplate-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.title {
+  font-family: Didot, "Bodoni 72", Georgia, "Times New Roman", serif;
+  font-size: clamp(1.9rem, 4.1vw, 3.15rem);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.02;
+}
+.tagline {
+  margin: 2px 0 0;
+  font-style: italic;
+  font-size: 0.94rem;
+  color: var(--muted);
+}
+.dateline-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule-strong);
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.index-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 8px 0 2px;
+  font-size: 0.84rem;
+}
+.index-label {
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.09em;
+  font-weight: 700;
+  color: var(--subtle);
+}
+.index-strip a {
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--rule-strong);
+}
+.index-strip a:hover {
+  color: var(--accent);
+  border-bottom-style: solid;
+}
+button.btn {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  border: 1.5px solid var(--rule-strong);
+  padding: 6px 12px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.07em;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+button.btn:hover {
+  background: var(--rule-strong);
+  color: var(--paper);
+}
+.decision-box {
+  border: 2px solid var(--rule-strong);
+  padding: 16px 20px;
+  margin-bottom: 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+@media (max-width: 860px) {
+  .decision-box { grid-template-columns: minmax(0, 1fr); }
+}
+.stamp-clear { background: var(--clear-bg); border-left: 8px solid var(--clear-ink); }
+.stamp-review { background: var(--review-bg); border-left: 8px solid var(--review-ink); }
+.stamp-blocked { background: var(--accent-bg); border-left: 8px solid var(--accent); }
+.decision-kicker {
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.1em;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--subtle);
+  margin: 0 0 6px;
+}
+.decision-stamp {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 2px solid currentColor;
+  font-family: Didot, "Bodoni 72", Georgia, serif;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.stamp-clear .decision-stamp { color: var(--clear-ink); }
+.stamp-review .decision-stamp { color: var(--review-ink); }
+.stamp-blocked .decision-stamp { color: var(--accent); }
+.decision-title {
+  margin: 0 0 4px;
+  font-family: Didot, "Bodoni 72", Georgia, serif;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+.decision-copy {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--ink);
+}
+.merge-panel {
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  padding: 12px 14px;
+  min-width: 0;
+}
+.merge-cmd-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.merge-reassure {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.front-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 24px;
+  padding-bottom: 24px;
+  border-bottom: 2px solid var(--rule-strong);
+}
+@media (max-width: 960px) {
+  .front-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.lead-story {
+  min-width: 0;
+  padding-right: 22px;
+  border-right: 1px solid var(--rule);
+}
+@media (max-width: 960px) {
+  .lead-story {
+    padding-right: 0;
+    border-right: none;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 20px;
+  }
+}
+.story-kicker {
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.1em;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0 0 6px;
+}
+.lead-headline {
+  font-family: Didot, "Bodoni 72", Georgia, "Times New Roman", serif;
+  font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+  line-height: 1.08;
+  margin: 0 0 10px;
+  font-weight: 700;
+}
+.byline {
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  font-size: 0.84rem;
+  color: var(--subtle);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding: 4px 0;
+  margin: 0 0 14px;
+}
+.lead-deck {
+  font-size: 1.08rem;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+.lead-body-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 18px;
+}
+@media (max-width: 680px) {
+  .lead-body-wrap { grid-template-columns: minmax(0, 1fr); }
+}
+.dropcap::first-letter {
+  float: left;
+  font-family: Didot, "Bodoni 72", Georgia, serif;
+  font-size: 3.4rem;
+  line-height: 0.84;
+  padding: 4px 10px 0 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+.pull-quote {
+  border-top: 3px solid var(--rule-strong);
+  border-bottom: 3px solid var(--rule-strong);
+  background: var(--paper-alt);
+  padding: 14px 16px;
+  margin: 0;
+  text-align: center;
+}
+.pull-num {
+  display: block;
+  font-family: Didot, "Bodoni 72", Georgia, serif;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.pull-caption {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 700px) {
+  .charts-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.chart-frame {
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-alt);
+  padding: 12px 14px;
+  min-width: 0;
+}
+.chart-kicker {
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  font-size: 0.82rem;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+.front-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.sidebar-box {
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-alt);
+  padding: 14px 16px;
+  min-width: 0;
+}
+.sidebar-box h3 {
+  font-family: Didot, "Bodoni 72", Georgia, serif;
+  font-size: 1.05rem;
+  margin: 0 0 8px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 5px;
+}
+.stat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  border-bottom: 1px dotted var(--rule);
+  padding-bottom: 4px;
+  font-size: 0.92rem;
+}
+.stat-val {
+  font-weight: 700;
+  font-family: Didot, Georgia, serif;
+  font-size: 1.08rem;
+}
+.section-block {
+  border-top: 2px solid var(--rule-strong);
+  padding-top: 20px;
+  margin-top: 24px;
+  min-width: 0;
+}
+.sec-kicker {
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.1em;
+  font-size: 0.82rem;
+  color: var(--subtle);
+  margin: 0 0 2px;
+  font-weight: 700;
+}
+.section-heading {
+  font-family: Didot, "Bodoni 72", Georgia, serif;
+  font-size: 1.45rem;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 6px;
+}
+.timeline-bar {
+  position: relative;
+  height: 34px;
+  background: var(--paper-alt);
+  border: 1px solid var(--rule-strong);
+  margin: 10px 0 8px;
+}
+.tick {
+  position: absolute;
+  top: 4px;
+  width: 7px;
+  height: 24px;
+  border: 1px solid var(--rule-strong);
+  padding: 0;
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+.tick-fix { background: var(--ink); }
+.tick-skip { background: var(--paper); border-style: dotted; }
+.tick-pause { background: repeating-linear-gradient(45deg, var(--ink), var(--ink) 2px, var(--paper) 2px, var(--paper) 4px); }
+.tick-power { background: var(--accent); width: 11px; border-width: 2px; }
+.timeline-legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  color: var(--muted);
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stories-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 14px;
+}
+@media (max-width: 1020px) {
+  .stories-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 639px) {
+  .stories-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.story-card {
+  border-top: 2px solid var(--rule-strong);
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+  padding: 12px 14px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  break-inside: avoid;
+}
+.story-card-kicker {
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+  color: var(--subtle);
+  font-weight: 700;
+}
+.story-title {
+  font-family: Didot, "Bodoni 72", Georgia, serif;
+  font-size: 1.06rem;
+  line-height: 1.28;
+  margin: 0;
+  font-weight: 700;
+}
+.story-body {
+  font-size: 0.93rem;
+  margin: 0;
+  color: var(--ink);
+}
+.file-sub {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  color: var(--subtle);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.card-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+details.diff-drawer {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--rule);
+  background: var(--code-bg);
+  padding: 6px 10px;
+}
+details.diff-drawer summary {
+  cursor: pointer;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.06em;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+  list-style-position: inside;
+}
+details.diff-drawer[open] { border-color: var(--rule-strong); }
+code, pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+pre {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 10px 12px;
+  margin: 8px 0 2px;
+  max-width: 100%;
+  width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.corrections-box {
+  border: 2px solid var(--rule-strong);
+  background: var(--paper-alt);
+  padding: 18px 20px;
+}
+.alert-callout {
+  border: 1.5px solid var(--accent);
+  border-left: 6px solid var(--accent);
+  background: var(--accent-bg);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.brief-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+@media (max-width: 780px) {
+  .brief-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.brief-item {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  padding: 12px 14px;
+  min-width: 0;
+  break-inside: avoid;
+}
+.highlight-target {
+  outline: 3px solid var(--accent);
+  background: var(--accent-bg);
+}
+details#fine-print {
+  margin-top: 26px;
+  border-top: 4px double var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+  padding: 14px 16px;
+  background: var(--paper-alt);
+}
+details#fine-print > summary {
+  cursor: pointer;
+  font-family: Didot, Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  list-style-position: inside;
+}
+.telemetry-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.metric-box {
+  border: 1px solid var(--rule-strong);
+  padding: 8px 10px;
+  background: var(--paper);
+}
+.metric-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.metric-val {
+  font-family: Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-top: 3px;
+}
+.table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  margin-top: 10px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+th, td {
+  text-align: left;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+th {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media print {
+  body {
+    background: #ffffff;
+    color: #000000;
+    padding: 0;
+    font-size: 11pt;
+  }
+  .sheet {
+    max-width: none;
+    border: none;
+    outline: none;
+    box-shadow: none;
+    background: #ffffff;
+    padding: 0;
+  }
+  #theme-toggle, .copy-btn, .skip-link {
+    display: none !important;
+  }
+  .decision-box, .lead-story, .sidebar-box, .story-card, .brief-item {
+    break-inside: avoid;
+  }
+}
+</style>
+</head>
+<body>
+  <a class="skip-link" href="#front-page">Skip to Front Page</a>
+  <main class="sheet">
+    
+<header class="masthead">
+  <div class="masthead-top">
+    <div class="ear-box ear-left">
+      <span class="ear-label">Shift Weather</span>
+      Main branch untouched · Cost $0.00 (FREE TIER)
+    </div>
+    <div class="nameplate">
+      <div class="nameplate-lockup">
+        <svg width="42" height="42" viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2" />
+    <circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" />
+    <circle cx="18" cy="21" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+    <circle cx="30" cy="21" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+    <circle cx="18" cy="21" r="1.5" fill="currentColor" />
+    <circle cx="30" cy="21" r="1.5" fill="currentColor" />
+    <polygon points="24,24 21,28 27,28" fill="currentColor" />
+    <path d="M13 13 L18 16 M35 13 L30 16" stroke="currentColor" stroke-width="2" />
+  </svg>
+        <h1 class="title">The Vigil Morning Edition</h1>
+      </div>
+      <p class="tagline">All the bugs your tests slept through, caught before breakfast.</p>
+    </div>
+    <div class="ear-box ear-right">
+      <div>
+        <span class="ear-label">Duration</span>
+        6h 32m overnight
+      </div>
+      <button type="button" class="btn" id="theme-toggle">Dark Mode</button>
+    </div>
+  </div>
+  <div class="dateline-bar">
+    <span>Saturday, December 19, 2026 · Edition No. 1 · Printed at 11:51 UTC</span>
+    <span>SonarQube Final Inspection: PASSED</span>
+  </div>
+  <nav class="index-strip" aria-label="Inside this edition">
+    <span class="index-label">Inside this edition:</span>
+    <a href="#morning-decision">Morning Decision</a>
+    <a href="#front-page">Front Page</a>
+    <a href="#section-timeline">Night Chronicle</a>
+    <a href="#section-fixes">What Was Fixed (3)</a>
+    <a href="#section-escalations">Corrections &amp; Open Questions</a>
+    <a href="#fine-print">The Fine Print</a>
+  </nav>
+</header>
+
+<section id="morning-decision" class="decision-box stamp-clear" aria-label="What should I do this morning">
+  <div>
+    <p class="decision-kicker">What should I do this morning?</p>
+    <div class="decision-stamp">ALL CLEAR, SAFE TO MERGE</div>
+    <h2 class="decision-title">Everything passed SonarQube&#39;s final inspection</h2>
+    <p class="decision-copy">Every new test passed our safety lock, your full test suite stayed green, and zero issues blocked sign-off.</p>
+    <p style="margin:6px 0 0;font-size:0.86rem;"><a href="https://sonarcloud.io/dashboard?id=maanuu5_vigil-demo-target" target="_blank" rel="noopener">Open SonarQube's final inspection report</a></p>
+  </div>
+  <div class="merge-panel">
+    <div class="merge-cmd-row">
+      <code>git merge --no-ff vigil/vigil-2026-12-19T05-18-41</code>
+      <button type="button" class="btn copy-btn" data-copy="git merge --no-ff vigil/vigil-2026-12-19T05-18-41">Copy merge command</button>
+    </div>
+    <p class="merge-reassure">Merging adds the new tests to your project. None of your real code changes.</p>
+  </div>
+</section>
+<section id="front-page" class="front-grid" aria-label="Front Page Lead Story">
+  <article class="lead-story">
+    <p class="story-kicker">Overnight Dispatch</p>
+    <h2 class="lead-headline">3 weak spots covered; 1 problems stumped the AI.</h2>
+    <p class="byline">By the Night Desk · Automated Verification Edition</p>
+    <p class="lead-deck">Over 6h 32m on demo-target, your tests went from catching 52 of every 100 planted bugs to 55 (3 weak spots closed). Notes for your morning review: 1 problems stumped the AI writer; the AI service asked us to slow down 117 times. Next step: copy the merge command below when you are ready to add the new tests.</p>
+    
+<div class="lead-body-wrap">
+  <p class="dropcap" style="margin:0;">While your team slept, our safety lock kept all production files locked and unedited while the AI writer added 3 targeted checks inside test files alone. Closing weak spots in 3 project file(s) means future edits that quietly break boundary rules or crash on strange inputs will now get caught immediately.</p>
+  <aside class="pull-quote" aria-label="Key morning figure">
+    <span class="pull-num">52 -&gt; 55</span>
+    <span class="pull-caption">out of every 100 planted bugs caught by your tests</span>
+  </aside>
+</div>
+    <div class="charts-grid">
+      
+<div class="chart-frame">
+  <div class="chart-kicker">Fig. 1 · How Strong Your Tests Are</div>
+  <svg viewBox="0 0 535 90" width="100%" height="90" role="img" aria-label="Before and after test strength comparison">
+    <defs>
+      <pattern id="engraved-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="2" />
+      </pattern>
+    </defs>
+    <text x="0" y="25" fill="currentColor" font-size="11" font-weight="700" font-family="Georgia, serif">Lines Checked</text><rect x="118" y="12" width="220" height="17" fill="none" stroke="currentColor" stroke-width="1" /><rect x="118" y="12" width="186" height="17" fill="url(#engraved-hatch)" /><rect x="118" y="15" width="178" height="11" fill="currentColor" opacity="0.86" /><text x="346" y="25" fill="currentColor" font-size="10.5" font-family="ui-monospace, monospace">81.1% -&gt; 84.6% (+3.5%)</text><text x="0" y="67" fill="currentColor" font-size="11" font-weight="700" font-family="Georgia, serif">Bug-Catch Rate</text><rect x="118" y="54" width="220" height="17" fill="none" stroke="currentColor" stroke-width="1" /><rect x="118" y="54" width="122" height="17" fill="url(#engraved-hatch)" /><rect x="118" y="57" width="115" height="11" fill="currentColor" opacity="0.86" /><text x="346" y="67" fill="currentColor" font-size="10.5" font-family="ui-monospace, monospace">52.2% -&gt; 55.4% (+3.2%)</text>
+    <text x="0" y="86" fill="currentColor" font-size="10" font-family="Georgia, serif">Solid Ink = Evening Baseline · Striped = After Night Shift</text>
+  </svg>
+</div>
+      
+<div class="chart-frame">
+  <div class="chart-kicker">Fig. 2 · Where Weak Spots Were Closed</div>
+  <svg viewBox="0 0 430 74" width="100%" height="74" role="img" aria-label="Files with newly added tests">
+    <text x="0" y="18" fill="currentColor" font-size="11" font-family="ui-monospace, monospace">cron-matcher.ts</text><rect x="165" y="7" width="180" height="13" fill="currentColor" /><text x="353" y="18" fill="currentColor" font-size="11" font-weight="700" font-family="Georgia, serif">1 caught</text><text x="0" y="40" fill="currentColor" font-size="11" font-family="ui-monospace, monospace">pricing-engine.ts</text><rect x="165" y="29" width="180" height="13" fill="currentColor" /><text x="353" y="40" fill="currentColor" font-size="11" font-weight="700" font-family="Georgia, serif">1 caught</text><text x="0" y="62" fill="currentColor" font-size="11" font-family="ui-monospace, monospace">semver-range.ts</text><rect x="165" y="51" width="180" height="13" fill="currentColor" /><text x="353" y="62" fill="currentColor" font-size="11" font-weight="700" font-family="Georgia, serif">1 caught</text>
+  </svg>
+</div>
+    </div>
+  </article>
+  <aside class="front-sidebar" aria-label="Edition Summary Sidebars">
+    <div class="sidebar-box">
+      <h3>The Night in Numbers</h3>
+      <ul class="stat-list">
+        <li class="stat-row"><span>Weak spots covered</span><span class="stat-val">3</span></li>
+        <li class="stat-row"><span>Possible real bugs flagged</span><span class="stat-val">0</span></li>
+        <li class="stat-row"><span>Problems that stumped AI</span><span class="stat-val">1</span></li>
+        <li class="stat-row"><span>Harmless changes skipped</span><span class="stat-val">1</span></li>
+        <li class="stat-row"><span>Files with stronger tests</span><span class="stat-val">3</span></li>
+      </ul>
+    </div>
+    
+<div class="sidebar-box">
+  <h3>Risky Files Checked First</h3>
+  <p style="margin:0 0 8px;font-size:0.86rem;color:var(--muted);">SonarQube flagged these complex or thinly tested files as highest priority.</p>
+  <ul class="stat-list"><li class="stat-row"><span><code>src/pricing-engine.ts</code></span><span class="stat-val">1/1 caught</span></li><li class="stat-row"><span><code>src/cron-matcher.ts</code></span><span class="stat-val">1/1 caught</span></li><li class="stat-row"><span><code>src/semver-range.ts</code></span><span class="stat-val">1/1 caught</span></li><li class="stat-row"><span><code>src/retry-policy.ts</code></span><span class="stat-val">0/1 caught</span></li></ul>
+</div>
+    
+<div class="sidebar-box">
+  <h3>Night Desk Operations</h3>
+  <ul style="margin:0;padding-left:18px;font-size:0.9rem;display:grid;gap:6px;">
+    <li>Ran straight through with 0 unexpected shutdowns.</li><li>The AI service asked us to slow down 117 time(s); traffic paced itself automatically.</li>
+  </ul>
+</div>
+  </aside>
+</section>
+    
+<section id="section-timeline" class="section-block">
+  <p class="sec-kicker">Night Chronicle</p>
+  <h2 class="section-heading">Hour-by-Hour Night Log</h2>
+  <div class="timeline-bar" role="region" aria-label="Overnight activity bar"><button type="button" class="tick tick-fix" style="left:13.1%" data-target="story-m-1" title="06:10 UTC · Weak spot caught" aria-label="06:10 UTC · Weak spot caught"></button><button type="button" class="tick tick-fix" style="left:51.4%" data-target="story-check-1" title="08:40 UTC · Weak spot caught" aria-label="08:40 UTC · Weak spot caught"></button></div>
+  <div class="timeline-legend">
+    <span>Started: 05:18 UTC</span>
+    <span>Solid = Caught gap · Dotted = Harmless change · Striped = Slowdown pause · Red = Power-cut pickup</span>
+    <span>Ended: 11:50 UTC</span>
+  </div>
+</section>
+    
+<section id="section-fixes" class="section-block">
+  <p class="sec-kicker">Night's Work</p>
+  <h2 class="section-heading">What the Night Desk Fixed (3)</h2>
+  <div class="stories-grid">
+  <article class="story-card" id="story-m-1">
+    <span class="story-card-kicker">Risky File · Weak Spot Caught</span>
+    <h3 class="story-title">Rejects non-numeric cron strings instead of silently parsing partial numbers.</h3>
+    <p class="story-body">A yes-or-no check was forced one way. The AI writer added a test so this mistake gets caught automatically.</p>
+    <p class="file-sub">src/cron-matcher.ts:32 · Passed SonarQube inspection</p>
+    <div class="card-actions"><button type="button" class="btn copy-btn" data-copy="git cherry-pick b4bec09a1234">Copy cherry-pick</button></div>
+    <details class="diff-drawer">
+    <summary>See the test the AI wrote</summary>
+    <pre><code>+  it(&#39;rejects non-numeric text units&#39;, () =&gt; {
++    expect(() =&gt; parseCronExpression(&#39;abc * * * *&#39;)).toThrow();
++  });</code></pre>
+  </details>
+  </article>
+  <article class="story-card" id="story-m-14">
+    <span class="story-card-kicker">Risky File · Weak Spot Caught</span>
+    <h3 class="story-title">Locks in the exact dollar boundary where the volume discount begins.</h3>
+    <p class="story-body">A boundary or &#39;equal to&#39; check was changed. The AI writer added a test so this mistake gets caught automatically.</p>
+    <p class="file-sub">src/pricing-engine.ts:86 · Passed SonarQube inspection</p>
+    <div class="card-actions"><button type="button" class="btn copy-btn" data-copy="git cherry-pick 86e3117b5678">Copy cherry-pick</button></div>
+    <details class="diff-drawer">
+    <summary>See the test the AI wrote</summary>
+    <pre><code>+  it(&#39;applies tier discount at exact threshold&#39;, () =&gt; {
++    expect(applyTierDiscount(100, 100)).toBe(90);
++  });</code></pre>
+  </details>
+  </article>
+  <article class="story-card" id="story-check-1">
+    <span class="story-card-kicker">Strange Input Guarded</span>
+    <h3 class="story-title">Stops negative version numbers from crashing the parser cleanly.</h3>
+    <p class="story-body">A strange input crashed your code inside this helper. The AI writer added a test so this mistake gets caught automatically.</p>
+    <p class="file-sub">src/semver-range.ts:27 · Passed SonarQube inspection</p>
+    <div class="card-actions"><button type="button" class="btn copy-btn" data-copy="git cherry-pick c91d440e9012">Copy cherry-pick</button></div>
+    <details class="diff-drawer">
+    <summary>See the test the AI wrote</summary>
+    <pre><code>+  it(&#39;rejects negative major versions cleanly&#39;, () =&gt; {
++    expect(() =&gt; parseSemver(&#39;-1.0.0&#39;)).toThrow();
++  });</code></pre>
+  </details>
+  </article></div>
+</section>
+    
+<section id="section-incidents" class="section-block">
+  <p class="sec-kicker">Power &amp; Continuity</p>
+  <h2 class="section-heading">Smooth Sailing All Night</h2>
+  <div class="sidebar-box">
+    <p style="margin:0;">Zero unexpected stops happened during the shift. Every new test was saved safely step by step without touching your main branch.</p>
+  </div>
+</section>
+    
+<section id="section-escalations" class="section-block">
+  <div class="corrections-box">
+    <p class="sec-kicker">Corrections &amp; Open Questions</p>
+    <h2 class="section-heading">What Needs a Human Look</h2>
+    <div class="sidebar-box"><strong>Possible real bugs in your code:</strong> None spotted.</div>
+    <h3 style="margin:18px 0 6px;">Stumped: Tried Twice, Gave Up (1)</h3><div class="brief-grid">
+      <div class="brief-item" id="story-m-201">
+        <span class="story-card-kicker">Stumped: tried twice, gave up</span>
+        <p style="margin:6px 0 4px;">planted bug still Survived after new test</p>
+        <p class="file-sub" style="margin-bottom:8px;">src/retry-policy.ts:58</p>
+        <details class="diff-drawer"><summary>See what stopped both tries</summary><pre><code>Try #1: Assertion failed on retry backoff boundary
+Try #2: planted bug still Survived after new test</code></pre></details>
+      </div></div>
+    <h3 style="margin:18px 0 6px;">Harmless Changes Skipped (1)</h3><p style="margin:0 0 6px;font-size:0.9rem;color:var(--muted);">Harmless change, nothing to test — these edits do not alter how your program behaves.</p><ul style="margin:0;padding-left:18px;"><li>Internal label text does not change any output. <span class="file-sub">(src/rate-limiter.ts:19)</span></li></ul>
+    <div class="sidebar-box" style="margin-top:16px;"><strong>AI Service Pacing:</strong> The AI service asked us to slow down 117 time(s); work resumed automatically after short pauses.</div>
+  </div>
+</section>
+
+<details id="fine-print">
+  <summary>The Fine Print (for engineers)</summary>
+  <p style="font-size:0.88rem;color:var(--muted);margin:10px 0;">Managed by Omega workflows &amp; headless Tirion workers inside StrykerJS / fast-check verification sandboxes.</p>
+  <div class="telemetry-strip"><div class="metric-box"><div class="metric-label">RUN ID</div><div class="metric-val">vigil-2026-12-19T05-18-41</div></div><div class="metric-box"><div class="metric-label">SHIFT BRANCH</div><div class="metric-val">vigil/vigil-2026-12-19T05-18-41</div></div><div class="metric-box"><div class="metric-label">RUN STATUS</div><div class="metric-val">completed</div></div><div class="metric-box"><div class="metric-label">MUTANTS SCANNED</div><div class="metric-val">1000</div></div><div class="metric-box"><div class="metric-label">FUZZ CRASHES FOUND</div><div class="metric-val">4</div></div><div class="metric-box"><div class="metric-label">TIRION INVOCATIONS</div><div class="metric-val">5</div></div><div class="metric-box"><div class="metric-label">TOKENS IN / OUT</div><div class="metric-val">1400 / 220</div></div><div class="metric-box"><div class="metric-label">CACHED / TRIMMED TOKENS</div><div class="metric-val">640</div></div><div class="metric-box"><div class="metric-label">DIFF GUARD BLOCKED</div><div class="metric-val">0</div></div><div class="metric-box"><div class="metric-label">429 BACKOFFS / FAILOVERS</div><div class="metric-val">117 / 0</div></div></div>
+  <p style="font-size:0.86rem;">
+    <strong>SonarQube &amp; Stryker Telemetry:</strong>
+    Baseline Mutation Score <code>52.2%</code> -> Final <code>55.4%</code> |
+    Gate Status: <code>OK</code> |
+    Merge Ready: <code>true</code> |
+    Analysis ID: <code>447fd021-8588-40a9-9a7b-cff1bfef5d7b</code> |
+    CE Task ID: <code>AaKPETiEefOcOpzrx_DM</code> |
+    Commit: <code>c91d440e9012</code>
+  </p>
+  <p style="font-size:0.86rem;"><strong>SIGKILL Crash Recovery Log:</strong> 0 runtime SIGKILL events (verified via automated SIGKILL integration tests).</p>
+  <p style="font-size:0.86rem;margin-bottom:4px;"><strong>Technical Item Index &amp; Commit SHAs:</strong></p><ul style="font-size:0.82rem;"><li><code>m-1</code> [<code>mutant</code> · <code>ConditionalExpression</code>] at <code>src/cron-matcher.ts:32</code> — commit <code>b4bec09a1234</code> (sonar: <code>passed</code>)</li><li><code>m-14</code> [<code>mutant</code> · <code>EqualityOperator</code>] at <code>src/pricing-engine.ts:86</code> — commit <code>86e3117b5678</code> (sonar: <code>passed</code>)</li><li><code>fuzz-1</code> [<code>fuzz_crash</code> · <code>parseSemver</code>] at <code>src/semver-range.ts:27</code> — commit <code>c91d440e9012</code> (sonar: <code>passed</code>)</li></ul>
+  <p style="font-size:0.86rem;margin-bottom:4px;"><strong>Recent 429 &amp; Failover Events:</strong></p><ul style="font-size:0.82rem;"><li><code>2026-12-19T11:30:53.723Z</code> [<code>rate_limit_failover</code>]: switched google -&gt; google (reason: 429 quota, backoff 30000ms)</li><li><code>2026-12-19T11:31:54.347Z</code> [<code>rate_limit_failover</code>]: switched google -&gt; google (reason: 429 quota, backoff 60000ms)</li><li><code>2026-12-19T11:35:09.755Z</code> [<code>rate_limit_failover</code>]: switched google -&gt; google (reason: 429 quota, backoff 30000ms)</li><li><code>2026-12-19T11:36:10.382Z</code> [<code>rate_limit_failover</code>]: switched google -&gt; google (reason: 429 quota, backoff 60000ms)</li><li><code>2026-12-19T11:39:26.171Z</code> [<code>rate_limit_failover</code>]: switched google -&gt; google (reason: 429 quota, backoff 30000ms)</li><li><code>2026-12-19T11:40:26.477Z</code> [<code>rate_limit_failover</code>]: switched google -&gt; google (reason: 429 quota, backoff 60000ms)</li><li><code>2026-12-19T11:43:41.951Z</code> [<code>rate_limit_failover</code>]: switched google -&gt; google (reason: 429 quota, backoff 30000ms)</li><li><code>2026-12-19T11:44:42.578Z</code> [<code>rate_limit_failover</code>]: switched google -&gt; google (reason: 429 quota, backoff 60000ms)</li><li><code>2026-12-19T11:47:57.992Z</code> [<code>rate_limit_failover</code>]: switched google -&gt; google (reason: 429 quota, backoff 30000ms)</li><li><code>2026-12-19T11:48:58.643Z</code> [<code>rate_limit_failover</code>]: switched google -&gt; google (reason: 429 quota, backoff 60000ms)</li></ul>
+  <script id="shift-data" type="application/json">[{"ts":"2026-12-19T06:10:00.000Z","runId":"vigil-2026-12-19T05-18-41","agent":"verifier","event":"mutant_killed","itemId":"m-1","message":"m-1 killed"},{"ts":"2026-12-19T08:40:00.000Z","runId":"vigil-2026-12-19T05-18-41","agent":"verifier","event":"fuzz_covered","itemId":"fuzz-1","message":"fuzz-1 covered"}]</script>
+</details>
+  </main>
+  <script>
+(function() {
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme-toggle");
+  if (toggle) {
+    toggle.addEventListener("click", function() {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      toggle.textContent = next === "dark" ? "Newsprint Light" : "Dark Mode";
+    });
+  }
+  document.querySelectorAll(".copy-btn").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      var text = btn.getAttribute("data-copy") || "";
+      if (navigator.clipboard && navigator.clipboard.writeText && text) {
+        navigator.clipboard.writeText(text).catch(function() { fallbackCopy(text); });
+      } else if (text) {
+        fallbackCopy(text);
+      }
+      var prev = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(function() { btn.textContent = prev; }, 1500);
+    });
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  document.querySelectorAll(".tick[data-target]").forEach(function(tick) {
+    tick.addEventListener("click", function() {
+      var targetId = tick.getAttribute("data-target");
+      if (!targetId) return;
+      var el = document.getElementById(targetId);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("highlight-target");
+      setTimeout(function() { el.classList.remove("highlight-target"); }, 2200);
+    });
+  });
+})();
+</script>
+</body>
+</html>

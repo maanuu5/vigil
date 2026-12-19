@@ -1,24 +1,24 @@
 import type { AttemptSonarStatus, WorkItemRecord } from "../../state/store.js";
 import type { MorningReportData } from "../generator.js";
 import { escapeHtml } from "./escape.js";
+import {
+  describeMutatorPlainly,
+  firstPlainSentence,
+  toFrontDomId,
+  toPlainEnglish,
+} from "./plain-language.js";
 
-function firstSentenceOrFallback(text: string | null, fallback: string): string {
-  if (!text) {
-    return fallback;
+function plainGateLabel(status: AttemptSonarStatus): string {
+  if (status === "passed") {
+    return "Passed SonarQube inspection";
   }
-  const clean = text.trim();
-  const dotIdx = clean.indexOf(". ");
-  if (dotIdx > 12 && dotIdx < 140) {
-    return clean.slice(0, dotIdx + 1);
+  if (status === "gate_failed" || status === "gate_error") {
+    return "Held by SonarQube inspection";
   }
-  return clean.length <= 140 ? clean : `${clean.slice(0, 137)}...`;
-}
-
-function formatMutantPlainHeadline(item: WorkItemRecord): string {
-  if (item.triageRationale) {
-    return firstSentenceOrFallback(item.triageRationale, `Hardened ${item.filePath}:${item.startLine}`);
+  if (status === "pending_gate") {
+    return "Waiting for final inspection";
   }
-  return `Caught surviving ${item.mutatorName} fault in ${item.filePath}:${item.startLine}`;
+  return "Not checked";
 }
 
 function renderDiffDrawer(item: WorkItemRecord): string {
@@ -26,117 +26,64 @@ function renderDiffDrawer(item: WorkItemRecord): string {
     return "";
   }
   return `<details class="diff-drawer">
-    <summary>Inspect added Vitest diff</summary>
-    <pre><code>${escapeHtml(item.testDiffSnippet)}</code></pre>
+    <summary>See the test the AI wrote</summary>
+    <pre><code>${escapeHtml(toPlainEnglish(item.testDiffSnippet))}</code></pre>
   </details>`;
 }
 
-function renderCardActions(item: WorkItemRecord, sonarStatus: AttemptSonarStatus): string {
+function renderStoryCard(
+  item: WorkItemRecord,
+  itemSonarStatuses: ReadonlyMap<string, AttemptSonarStatus>,
+): string {
+  const genericPhrase = describeMutatorPlainly(item.mutatorName, item.kind);
+  const title = firstPlainSentence(item.triageRationale, genericPhrase);
+  const plainRationale = item.triageRationale ? toPlainEnglish(item.triageRationale) : "";
+  const bodyText =
+    plainRationale.length > 0 && plainRationale !== title
+      ? `${genericPhrase}. ${plainRationale}`
+      : `${genericPhrase}. The AI writer added a test so this mistake gets caught automatically.`;
+
   const sha = item.finalCommitSha ?? "";
-  const shortSha = sha ? sha.slice(0, 7) : "uncommitted";
-  const priorityNote = item.prioritizedBySonar
-    ? ` · SONAR PRIORITY (H:${item.sonarHotspotCount} I:${item.sonarIssueCount})`
-    : "";
   const copyBtn = sha
     ? `<button type="button" class="btn copy-btn" data-copy="${escapeHtml(`git cherry-pick ${sha}`)}">Copy cherry-pick</button>`
     : "";
-  return `
-  <div class="dispatch-meta">
-    <span>COMMIT <code>${escapeHtml(shortSha)}</code> · GATE: <code>${escapeHtml(sonarStatus)}</code>${escapeHtml(priorityNote)}</span>
-    ${copyBtn}
-  </div>`;
-}
-
-function renderMutantArticle(
-  item: WorkItemRecord,
-  itemSonarStatuses: ReadonlyMap<string, AttemptSonarStatus>,
-): string {
-  const headline = formatMutantPlainHeadline(item);
-  const fullExplanation =
-    item.triageRationale && item.triageRationale.trim() !== headline.trim()
-      ? item.triageRationale
-      : `Existing unit tests passed even when "${item.originalCode}" was mutated to "${item.replacementCode}". The added test enforces this condition.`;
-  const mutationPair = `${item.originalCode} -> ${item.replacementCode}`;
-  const sonarStatus = itemSonarStatuses.get(item.itemId) ?? "pending_gate";
+  const gateStatus = itemSonarStatuses.get(item.itemId) ?? "pending_gate";
+  const kicker =
+    item.kind === "fuzz_crash"
+      ? "Strange Input Guarded"
+      : item.prioritizedBySonar
+        ? "Risky File · Weak Spot Caught"
+        : "Weak Spot Caught";
 
   return `
-  <article class="dispatch-card" id="item-${escapeHtml(item.itemId)}">
-    <div class="dispatch-kicker">
-      <span>Mutant Killed · ${escapeHtml(item.itemId)}</span>
-      <span><code>${escapeHtml(item.filePath)}:${item.startLine}</code></span>
-    </div>
-    <h4 class="dispatch-title">${escapeHtml(headline)}</h4>
-    <p class="dispatch-body">${escapeHtml(fullExplanation)}</p>
-    <div class="dispatch-meta">
-      <span><strong>Fault Caught:</strong> <code>${escapeHtml(item.mutatorName)}</code> (<code>${escapeHtml(mutationPair)}</code>)</span>
-    </div>
-    ${renderCardActions(item, sonarStatus)}
+  <article class="story-card" id="${escapeHtml(toFrontDomId(item.itemId))}">
+    <span class="story-card-kicker">${escapeHtml(kicker)}</span>
+    <h3 class="story-title">${escapeHtml(title)}</h3>
+    <p class="story-body">${escapeHtml(bodyText)}</p>
+    <p class="file-sub">${escapeHtml(toPlainEnglish(item.filePath))}:${item.startLine} · ${escapeHtml(plainGateLabel(gateStatus))}</p>
+    <div class="card-actions">${copyBtn}</div>
     ${renderDiffDrawer(item)}
   </article>`;
-}
-
-function renderFuzzArticle(
-  item: WorkItemRecord,
-  itemSonarStatuses: ReadonlyMap<string, AttemptSonarStatus>,
-): string {
-  const headline = item.triageRationale
-    ? firstSentenceOrFallback(item.triageRationale, `Locked down fuzz crash in ${item.mutatorName}`)
-    : `Guarded ${item.mutatorName} against edge input ${item.originalCode}`;
-  const fullExplanation =
-    item.triageRationale ??
-    `Property fuzzing uncovered an unhandled crash on shrunk input ${item.originalCode} (${item.replacementCode}).`;
-  const sonarStatus = itemSonarStatuses.get(item.itemId) ?? "pending_gate";
-
-  return `
-  <article class="dispatch-card" id="item-${escapeHtml(item.itemId)}">
-    <div class="dispatch-kicker">
-      <span>Fuzz Regression Added · ${escapeHtml(item.itemId)}</span>
-      <span><code>${escapeHtml(item.filePath)}:${item.startLine}</code></span>
-    </div>
-    <h4 class="dispatch-title">${escapeHtml(headline)}</h4>
-    <p class="dispatch-body">${escapeHtml(fullExplanation)}</p>
-    <div class="dispatch-meta">
-      <span><strong>Function:</strong> <code>${escapeHtml(item.mutatorName)}</code> · <strong>Shrunk Input:</strong> <code>${escapeHtml(item.originalCode)}</code></span>
-    </div>
-    ${renderCardActions(item, sonarStatus)}
-    ${renderDiffDrawer(item)}
-  </article>`;
-}
-
-function renderMutationSection(
-  items: readonly WorkItemRecord[],
-  itemSonarStatuses: ReadonlyMap<string, AttemptSonarStatus>,
-): string {
-  if (items.length === 0) {
-    return `<p>No surviving mutants were resolved during this shift.</p>`;
-  }
-  return `
-  <h3>Mutation Analysis (${items.length} Killed)</h3>
-  <div class="newspaper-cols">${items.map((item) => renderMutantArticle(item, itemSonarStatuses)).join("")}</div>`;
-}
-
-function renderFuzzSection(data: MorningReportData): string {
-  if (!data.fuzzEnabled) {
-    return "";
-  }
-  if (data.fuzzFixes.length === 0) {
-    return `<h3>Property Fuzzing</h3><p>Fuzzing enabled; zero new regression fixes committed.</p>`;
-  }
-  return `
-  <h3>Property Fuzzing (${data.fuzzFixes.length} Regression Tests Added)</h3>
-  <div class="newspaper-cols">${data.fuzzFixes.map((item) => renderFuzzArticle(item, data.itemSonarStatuses)).join("")}</div>`;
 }
 
 /**
- * Renders verified Mutation Analysis and Property Fuzzing additions as multi-column broadsheet dispatches
- * with plain-English explanations and layout-safe collapsible diff drawers.
+ * Renders the multi-column broadsheet stories of newly added tests in plain English.
  */
 export function renderFixes(data: MorningReportData): string {
+  const allFixed = [...data.killedMutants, ...data.fuzzFixes];
+  if (allFixed.length === 0) {
+    return `
+<section id="section-fixes" class="section-block">
+  <p class="sec-kicker">Night's Work</p>
+  <h2 class="section-heading">New Tests Added Overnight (0)</h2>
+  <p>No new test files were added during this run.</p>
+</section>`;
+  }
+
   return `
-<section id="section-fixes">
-  <div class="sec-kicker">Section III · Verified Test Additions</div>
-  <h2>Verified Test Dispatches</h2>
-  ${renderMutationSection(data.killedMutants, data.itemSonarStatuses)}
-  ${renderFuzzSection(data)}
+<section id="section-fixes" class="section-block">
+  <p class="sec-kicker">Night's Work</p>
+  <h2 class="section-heading">What the Night Desk Fixed (${allFixed.length})</h2>
+  <div class="stories-grid">${allFixed.map((item) => renderStoryCard(item, data.itemSonarStatuses)).join("")}</div>
 </section>`;
 }

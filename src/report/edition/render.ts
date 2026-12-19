@@ -15,7 +15,7 @@ const CLIENT_INTERACTIVITY_JS = `
     toggle.addEventListener("click", function() {
       var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
-      toggle.textContent = next === "dark" ? "Editorial Light" : "Dark Mode";
+      toggle.textContent = next === "dark" ? "Newsprint Light" : "Dark Mode";
     });
   }
   document.querySelectorAll(".copy-btn").forEach(function(btn) {
@@ -55,26 +55,6 @@ const CLIENT_INTERACTIVITY_JS = `
 })();
 `;
 
-function renderTelemetryStrip(data: MorningReportData): string {
-  const boxes = [
-    { label: "MUTANTS SCANNED", val: String(data.run.totalMutants) },
-    { label: "FUZZ CRASHES FOUND", val: data.fuzzEnabled ? String(data.run.fuzzCrashesFound) : "OFF" },
-    { label: "TIRION INVOCATIONS", val: String(data.summary.tirionInvocations) },
-    { label: "CACHED / TRIMMED INPUT TOKENS", val: String(data.summary.tokensTrimmed) },
-    { label: "DIFF GUARD VIOLATIONS BLOCKED", val: String(data.summary.diffGuardViolations) },
-    { label: "TOTAL RUNTIME", val: data.durationLabel },
-  ];
-
-  const html = boxes
-    .map(
-      (b) =>
-        `<div class="metric-box"><div class="metric-label">${escapeHtml(b.label)}</div><div class="metric-val">${escapeHtml(b.val)}</div></div>`,
-    )
-    .join("");
-
-  return `<footer class="telemetry-strip">${html}</footer>`;
-}
-
 /**
  * Assembles the self-contained single-file Vigil Morning Edition broadsheet HTML document.
  */
@@ -84,17 +64,17 @@ export function renderBroadsheetHtml(data: MorningReportData): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Vigil Morning Edition · ${escapeHtml(data.run.runId)}</title>
+  <title>The Vigil Morning Edition · ${escapeHtml(data.run.runId)}</title>
   <style>${BROADSHEET_CSS}</style>
 </head>
 <body>
+  <a class="skip-link" href="#front-page">Skip to Front Page</a>
   <main class="sheet">
     ${renderMasthead(data)}
     ${renderTimeline(data)}
-    ${renderIncidents(data)}
     ${renderFixes(data)}
+    ${renderIncidents(data)}
     ${renderEscalations(data)}
-    ${renderTelemetryStrip(data)}
   </main>
   <script>${CLIENT_INTERACTIVITY_JS}</script>
 </body>

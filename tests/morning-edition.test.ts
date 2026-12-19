@@ -7,21 +7,40 @@ import {
   sendMorningDigestWebhooks,
 } from "../src/integrations/webhook.js";
 import { NightShiftLogger } from "../src/logging/logger.js";
-import { formatDurationLabel, writeMorningReports } from "../src/report/generator.js";
 import {
   escapeHtml,
   escapeJsonForScript,
   stripAnsiCodes,
   summarizeFailureReason,
 } from "../src/report/edition/escape.js";
+import { formatDurationLabel, writeMorningReports } from "../src/report/generator.js";
 import { VigilStateStore } from "../src/state/store.js";
 
 const tempDirs: string[] = [];
+const FORBIDDEN_FRONT_PAGE_WORDS = [
+  "mutant",
+  "tirion",
+  "omega",
+  "sigkill",
+  "429",
+  "token",
+  "stryker",
+  "fuzz",
+] as const;
 
 function createTempDir(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vigil-report-"));
   tempDirs.push(dir);
   return dir;
+}
+
+function assertNoJargonBeforeFinePrint(html: string): void {
+  const finePrintIndex = html.indexOf("The Fine Print");
+  expect(finePrintIndex).toBeGreaterThan(0);
+  const frontHalf = html.slice(0, finePrintIndex).toLowerCase();
+  for (const term of FORBIDDEN_FRONT_PAGE_WORDS) {
+    expect(frontHalf).not.toContain(term);
+  }
 }
 
 afterEach(() => {
@@ -31,7 +50,7 @@ afterEach(() => {
 });
 
 describe("Vigil Morning Edition and Digest Webhook", () => {
-  it("escapes XSS payloads in HTML and script JSON islands", () => {
+  it("escapes XSS payloads in HTML and script JSON islands and strips ANSI escapes", () => {
     const escaped = escapeHtml(`<script>alert("x") & 'y'</script>`);
     expect(escaped).toBe("&lt;script&gt;alert(&quot;x&quot;) &amp; &#39;y&#39;&lt;/script&gt;");
 
@@ -41,11 +60,13 @@ describe("Vigil Morning Edition and Digest Webhook", () => {
 
     expect(stripAnsiCodes("\u001b[34msatisfiesRange\u001b[39m ok\u001bK")).toBe("satisfiesRange ok");
     expect(
-      summarizeFailureReason("Command failed: node\n⎯⎯⎯⎯\n\u001b[31mAssertionError: expected 1 to be 2\u001b[39m"),
+      summarizeFailureReason(
+        "Command failed: node\n⎯⎯⎯⎯\n\u001b[31mAssertionError: expected 1 to be 2\u001b[39m",
+      ),
     ).toBe("AssertionError: expected 1 to be 2");
   });
 
-  it("renders all broadsheet sections, timeline ticks, diffs, honesty boxes, and Markdown report", () => {
+  it("renders broadsheet newspaper layout, plain English copy above Fine Print, and full technical telemetry inside Fine Print", () => {
     const dir = createTempDir();
     const stateDir = path.join(dir, ".vigil");
     const runsDir = path.join(dir, "runs");
@@ -73,9 +94,6 @@ describe("Vigil Morning Edition and Digest Webhook", () => {
         fuzzCrashesFound: 2,
       });
 
-      expect(store.getLatestRun(dir)?.runId).toBe("run-ed-01");
-      expect(store.getLatestRun()?.runId).toBe("run-ed-01");
-
       store.seedWorkItems("run-ed-01", [
         {
           itemId: "m-1",
@@ -87,9 +105,11 @@ describe("Vigil Morning Edition and Digest Webhook", () => {
           originalCode: "a >= b",
           replacementCode: "a > b",
           priorityScore: 90,
+          sonarHotspot: true,
+          prioritizedBySonar: true,
         },
         {
-          itemId: "f-1",
+          itemId: "fuzz-1",
           kind: "fuzz_crash",
           filePath: "src/cron-matcher.ts",
           mutatorName: "parseCronField",
@@ -138,14 +158,14 @@ describe("Vigil Morning Edition and Digest Webhook", () => {
         status: "killed",
         attempts: 1,
         triageRationale:
-          "Ensures boundary equality applies to premium discounts. Tests that equal thresholds retain exact rounding.",
+          "Ensures boundary equality applies to premium discounts. Tests retain exact rounding.",
         finalCommitSha: "abc1234",
         testDiffSnippet: "+expect(apply(10, 10)).toBe('<script>alert(1)</script>');",
       });
-      store.updateWorkItem("run-ed-01", "f-1", {
+      store.updateWorkItem("run-ed-01", "fuzz-1", {
         status: "killed",
         attempts: 1,
-        triageRationale: "Guards cron field parser against zero-step division inputs.",
+        triageRationale: "Guards cron field parser against zero-step inputs.",
         finalCommitSha: "def5678",
         testDiffSnippet: "+expect(() => parseCronField('*/0')).toThrow();",
       });
@@ -178,6 +198,7 @@ describe("Vigil Morning Edition and Digest Webhook", () => {
         suitePassed: true,
         strykerKilled: true,
         sonarPassed: true,
+        sonarStatus: "passed",
         durationMs: 1200,
       });
       store.recordAttempt({
@@ -208,6 +229,14 @@ describe("Vigil Morning Edition and Digest Webhook", () => {
         recoveryDurationMs: 410,
       });
 
+      store.finalizeSonarGate("run-ed-01", {
+        qualityGateStatus: "OK",
+        analysisId: "ax-1",
+        ceTaskId: "ce-1",
+        commitSha: "def5678",
+        dashboardUrl: "https://sonarcloud.io/dashboard?id=maanuu5_vigil-demo-target",
+        mergeReady: true,
+      });
       store.updateRunStatus("run-ed-01", "completed", finishedAt);
 
       logger.log({
@@ -259,85 +288,137 @@ describe("Vigil Morning Edition and Digest Webhook", () => {
         now: new Date("2026-12-18T06:32:00.000Z"),
       });
 
-      expect(fs.existsSync(res.htmlPath)).toBe(true);
-      expect(fs.existsSync(res.markdownPath)).toBe(true);
-
       const html = fs.readFileSync(res.htmlPath, "utf8");
       const md = fs.readFileSync(res.markdownPath, "utf8");
 
-      // Masthead, SVG chart, Timeline, Incidents, Fixes, Escalations & Telemetry
-      expect(html).toContain("VIGIL · MORNING EDITION");
-      expect(html).toContain("6h 19m UNATTENDED");
-      expect(html).toContain("COST: $0.00 (FREE TIER)");
-      expect(html).toContain("SONARQUBE QUALITY GATE: PASSED");
-      expect(html).toContain("git merge --no-ff vigil/2026-12-18");
-      expect(html).toContain("Coverage Gap Comparison Chart");
+      // Strict jargon-free front-page gate
+      assertNoJargonBeforeFinePrint(html);
+
+      // Newspaper chrome, stamps, charts, drawers & Fine Print engineering ledger
+      expect(html).toContain("The Vigil Morning Edition");
+      expect(html).toContain("Friday, December 18, 2026 · Edition No. 1 · Printed at 06:32 UTC");
+      expect(html).toContain("Inside this edition:");
+      expect(html).toContain("READ FIRST, NEEDS A HUMAN");
+      expect(html).toContain("By the Night Desk");
+      expect(html).toContain("Merging adds the new tests to your project. None of your real code changes.");
+      expect(html).toContain("See the test the AI wrote");
+      expect(html).toContain("Corrections &amp; Open Questions");
+      expect(html).toContain("The Fine Print (for engineers)");
       expect(html).toContain("engraved-hatch");
-      expect(html).toContain("Module Fixes Chart");
-      expect(html).toContain("newspaper-cols");
-      expect(html).toContain("diff-drawer");
-      expect(html).toContain("id=\"shift-data\"");
-      expect(html).toContain("tick-kill");
-      expect(html).toContain("tick-crash");
-      expect(html).toContain("tick-equiv");
-      expect(html).toContain("tick-warn");
-      expect(html).toContain("2 completed items preserved (0 repeated / 0 duplicate tokens)");
-      expect(html).toContain("Property Fuzzing (1 Regression Tests Added)");
-      expect(html).toContain("Flagged for Human Review (Quarantined src/ Issues)");
-      expect(html).toContain("Diff guard violation: modified src/semver-range.ts");
-      expect(html).toContain("Vitest assertion failed on edge version");
-      expect(html).toContain("DIFF GUARD VIOLATIONS BLOCKED");
-      expect(html).toContain("CACHED / TRIMMED INPUT TOKENS");
-      expect(html).toContain("FUZZ CRASHES FOUND");
+      expect(html).toContain("git merge --no-ff vigil/2026-12-18");
+      expect(html).toContain("Power cut, picked up exactly where it left off:");
+      expect(html).toContain('id="shift-data"');
+      expect(html).toContain("SIGKILL");
+      expect(html).toContain("TIRION INVOCATIONS");
+      expect(html).toContain("429 BACKOFFS / FAILOVERS");
       expect(html).not.toContain(dir);
 
-      // XSS payloads must never appear unescaped in HTML or script JSON
+      // XSS safety
       expect(html).not.toContain("<script>alert(");
       expect(html).not.toContain("</script><script>");
       expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
 
-      // Markdown sections verified
-      expect(md).toContain("# Vigil Morning Report");
-      expect(md).toContain("## 2. Verified Test Additions");
-      expect(md).toContain("## 3. Overnight Incident & Crash Recovery Log");
-      expect(md).toContain("## 4. Skipped, Escalated & Flagged Source Issues");
-      expect(md).toContain("parseCronField");
+      // Plain-English Markdown report
+      expect(md).toContain("# The Vigil Morning Edition");
+      expect(md).toContain("## What Should I Do This Morning?");
+      expect(md).toContain("## What Was Fixed");
+      expect(md).toContain("## Corrections & Open Questions");
+      expect(md).toContain("The Fine Print (for engineers)");
     } finally {
       store.close();
     }
   });
 
-  it("handles zero-crash minimal runs, duration formatting, and optional webhooks", async () => {
-    expect(formatDurationLabel(45_000)).toBe("45s");
-    expect(formatDurationLabel(125_000)).toBe("2m 5s");
-    expect(formatDurationLabel(7_500_000)).toBe("2h 5m");
-
+  it("renders ALL CLEAR, READ FIRST, and DO NOT MERGE YET stamps accurately without leaking jargon", () => {
     const dir = createTempDir();
     const stateDir = path.join(dir, ".vigil");
     const runsDir = path.join(dir, "runs");
     const store = new VigilStateStore(path.join(stateDir, "vigil.sqlite"));
 
     try {
+      // 1. ALL CLEAR, SAFE TO MERGE (mergeReady=true and 0 suspected bugs)
       store.createRun({
-        runId: "run-empty",
+        runId: "run-clear",
         targetRepo: dir,
         baseBranch: "main",
-        shiftBranch: "vigil/run-empty",
+        shiftBranch: "vigil/run-clear",
         configJson: "{}",
       });
-      const res = writeMorningReports({
-        store,
-        runId: "run-empty",
-        runsDir,
-        sonarQualityGate: "FAILED",
+      store.finalizeSonarGate("run-clear", {
+        qualityGateStatus: "OK",
+        mergeReady: true,
       });
-      const html = fs.readFileSync(res.htmlPath, "utf8");
-      expect(html).toContain("CLEAN UNATTENDED SHIFT");
-      expect(html).toContain("SONARQUBE QUALITY GATE: FAILED");
-      expect(html).toContain("0 SURVIVING MUTANTS RESOLVED");
+      const clearHtml = fs.readFileSync(
+        writeMorningReports({ store, runId: "run-clear", runsDir }).htmlPath,
+        "utf8",
+      );
+      expect(clearHtml).toContain("ALL CLEAR, SAFE TO MERGE");
+      assertNoJargonBeforeFinePrint(clearHtml);
+
+      // 2. READ FIRST, NEEDS A HUMAN (mergeReady=true and >=1 suspected bug)
+      store.createRun({
+        runId: "run-review",
+        targetRepo: dir,
+        baseBranch: "main",
+        shiftBranch: "vigil/run-review",
+        configJson: "{}",
+      });
+      store.seedWorkItems("run-review", [
+        {
+          itemId: "fuzz-2",
+          kind: "fuzz_crash",
+          filePath: "src/index.ts",
+          mutatorName: "parse",
+          startLine: 5,
+          endLine: 8,
+          originalCode: '""',
+          replacementCode: "Error",
+          priorityScore: 50,
+        },
+      ]);
+      store.updateWorkItem("run-review", "fuzz-2", {
+        status: "bug_suspected",
+        escalationReason: "Fuzz input crashes Tirion/Omega boundary",
+      });
+      store.finalizeSonarGate("run-review", {
+        qualityGateStatus: "OK",
+        mergeReady: true,
+      });
+      const reviewHtml = fs.readFileSync(
+        writeMorningReports({ store, runId: "run-review", runsDir }).htmlPath,
+        "utf8",
+      );
+      expect(reviewHtml).toContain("READ FIRST, NEEDS A HUMAN");
+      assertNoJargonBeforeFinePrint(reviewHtml);
+
+      // 3. DO NOT MERGE YET (mergeReady=false or SonarQube FAILED)
+      store.createRun({
+        runId: "run-blocked",
+        targetRepo: dir,
+        baseBranch: "main",
+        shiftBranch: "vigil/run-blocked",
+        configJson: "{}",
+      });
+      store.finalizeSonarGate("run-blocked", {
+        qualityGateStatus: "ERROR",
+        failingConditions: [{ metricKey: "new_coverage", status: "ERROR", actualValue: "50" }],
+        mergeReady: false,
+      });
+      const blockedHtml = fs.readFileSync(
+        writeMorningReports({ store, runId: "run-blocked", runsDir }).htmlPath,
+        "utf8",
+      );
+      expect(blockedHtml).toContain("DO NOT MERGE YET");
+      assertNoJargonBeforeFinePrint(blockedHtml);
     } finally {
       store.close();
     }
+  });
+
+  it("handles duration formatting and optional Discord/Slack webhooks cleanly", async () => {
+    expect(formatDurationLabel(45_000)).toBe("45s");
+    expect(formatDurationLabel(125_000)).toBe("2m 5s");
+    expect(formatDurationLabel(7_500_000)).toBe("2h 5m");
 
     const skipped = await sendMorningDigestWebhooks(
       {

@@ -1,195 +1,161 @@
 import { summarizeFailureReason } from "./edition/escape.js";
+import {
+  describeMutatorPlainly,
+  firstPlainSentence,
+  formatDateline,
+  resolveMorningDecision,
+  toPlainEnglish,
+} from "./edition/plain-language.js";
 import type { MorningReportData } from "./generator.js";
 
-function formatSignedDelta(delta: number): string {
-  const sign = delta >= 0 ? "+" : "";
-  return `${sign}${delta.toFixed(1)}%`;
-}
+function renderFixedMarkdown(data: MorningReportData): string[] {
+  const allFixed = [...data.killedMutants, ...data.fuzzFixes];
+  if (allFixed.length === 0) {
+    return ["## What Was Fixed (0)", "", "No new test files were added during this run."];
+  }
 
-function renderFixesSection(data: MorningReportData): string[] {
-  const lines: string[] = ["## 2. Verified Test Additions"];
-
-  if (data.killedMutants.length === 0) {
-    lines.push("", "### Mutation Analysis", "No surviving mutants were killed during this run.");
-  } else {
-    lines.push(
-      "",
-      `### Mutation Analysis (${data.killedMutants.length} Killed)`,
-      "",
-      "| Item | File:Line | What Was Caught | Sonar Priority | Gate Status | Commit |",
-      "| --- | --- | --- | --- | --- | --- |",
+  const lines: string[] = [`## What Was Fixed (${allFixed.length})`, ""];
+  for (const item of allFixed) {
+    const title = firstPlainSentence(
+      item.triageRationale,
+      describeMutatorPlainly(item.mutatorName, item.kind),
     );
-    for (const m of data.killedMutants) {
-      const summary = m.triageRationale
-        ? summarizeFailureReason(m.triageRationale)
-        : `${m.mutatorName}: \`${m.originalCode}\` -> \`${m.replacementCode}\``;
-      const priority = m.prioritizedBySonar
-        ? `Yes (H:${m.sonarHotspotCount} I:${m.sonarIssueCount})`
-        : "Standard";
-      const gateStatus = data.itemSonarStatuses.get(m.itemId) ?? "pending_gate";
+    lines.push(`- **${title}** (\`${toPlainEnglish(item.filePath)}:${item.startLine}\`)`);
+  }
+
+  for (const item of allFixed) {
+    if (item.testDiffSnippet) {
       lines.push(
-        `| \`${m.itemId}\` | \`${m.filePath}:${m.startLine}\` | ${summary} | ${priority} | \`${gateStatus}\` | \`${m.finalCommitSha?.slice(0, 7) ?? "-"}\` |`,
+        "",
+        `<details><summary>See the test the AI wrote (${toPlainEnglish(item.filePath)}:${item.startLine})</summary>`,
+        "",
+        "```diff",
+        item.testDiffSnippet,
+        "```",
+        "",
+        "</details>",
       );
     }
-    for (const m of data.killedMutants) {
-      if (m.testDiffSnippet) {
-        lines.push("", `<details><summary>${m.itemId} diff (${m.finalCommitSha?.slice(0, 7) ?? "commit"})</summary>`, "", "```diff", m.testDiffSnippet, "```", "", "</details>");
-      }
-    }
-  }
-
-  if (data.fuzzEnabled) {
-    lines.push("", "### Property Fuzzing");
-    if (data.fuzzFixes.length === 0) {
-      lines.push("No unhandled `fast-check` crash regressions were added.");
-    } else {
-      lines.push("", "| Crash ID | File:Line | Exported Fn | Shrunk Input | Commit |", "| --- | --- | --- | --- | --- |");
-      for (const f of data.fuzzFixes) {
-        lines.push(
-          `| \`${f.itemId}\` | \`${f.filePath}:${f.startLine}\` | \`${f.mutatorName}\` | \`${f.originalCode}\` | \`${f.finalCommitSha?.slice(0, 7) ?? "-"}\` |`,
-        );
-      }
-    }
-  }
-
-  return lines;
-}
-
-function renderIncidentsSection(data: MorningReportData): string[] {
-  const lines: string[] = ["", "## 3. Overnight Incident & Crash Recovery Log"];
-  if (data.crashEvents.length === 0) {
-    lines.push("", "0 unexpected crashes — pull-the-plug recovery verified separately in automated `SIGKILL` tests.");
-    return lines;
-  }
-
-  lines.push("", "| Detected At | Interrupted Item | Stage | Worktree Pruned | Completed Before Crash | Recovery Duration |", "| --- | --- | --- | --- | --- | --- |");
-  for (const crash of data.crashEvents) {
-    lines.push(
-      `| ${crash.detectedAt} | \`${crash.interruptedItemId ?? "none"}\` | \`${crash.interruptedStage ?? "-"}\` | \`${crash.orphanedWorktreeCleaned ?? "none"}\` | ${crash.completedBeforeCrash} (0 repeated) | ${crash.recoveryDurationMs}ms |`,
-    );
   }
   return lines;
 }
 
-function renderHonestySection(data: MorningReportData): string[] {
-  const lines: string[] = ["", "## 4. Skipped, Escalated & Flagged Source Issues"];
+function renderCorrectionsMarkdown(data: MorningReportData): string[] {
+  const lines: string[] = ["", "## Corrections & Open Questions"];
 
-  lines.push("", "### Flagged for Human Review (Quarantined `src/` Issues)");
-  if (data.bugSuspectedItems.length === 0) {
-    lines.push("None.");
-  } else {
+  if (data.bugSuspectedItems.length > 0) {
+    lines.push("", `### Possible Real Bugs in Your Code (${data.bugSuspectedItems.length})`);
     for (const item of data.bugSuspectedItems) {
-      lines.push(`- **${item.itemId}** (\`${item.filePath}:${item.startLine}\`): ${item.escalationReason ?? item.triageRationale ?? "Suspected bug in src/"}`);
+      const reason = toPlainEnglish(
+        item.escalationReason ??
+          item.triageRationale ??
+          describeMutatorPlainly(item.mutatorName, item.kind),
+      );
+      lines.push(`- ${reason} (\`${toPlainEnglish(item.filePath)}:${item.startLine}\`)`);
     }
   }
 
-  lines.push("", `### Escalated After 2 Attempts (${data.escalatedItems.length})`);
-  if (data.escalatedItems.length === 0) {
-    lines.push("None.");
-  } else {
+  if (data.escalatedItems.length > 0) {
+    lines.push("", `### Stumped: Tried Twice, Gave Up (${data.escalatedItems.length})`);
     for (const entry of data.escalatedItems) {
-      const reasons = entry.attempts
-        .map((a) => `Attempt ${a.attemptNumber}: ${summarizeFailureReason(a.failureReason ?? "failed")}`)
-        .join(" | ");
+      const latest = entry.attempts.at(-1)?.failureReason ?? entry.item.escalationReason ?? "failed";
       lines.push(
-        `- **${entry.item.itemId}** (\`${entry.item.filePath}:${entry.item.startLine}\`, \`${entry.item.mutatorName}\`): ${reasons || summarizeFailureReason(entry.item.escalationReason ?? "Max attempts reached")}`,
+        `- ${toPlainEnglish(summarizeFailureReason(latest))} (\`${toPlainEnglish(entry.item.filePath)}:${entry.item.startLine}\`)`,
       );
     }
   }
 
-  lines.push("", `### Skipped as Equivalent (${data.equivalentItems.length})`);
-  for (const item of data.equivalentItems) {
-    lines.push(`- \`${item.itemId}\` (\`${item.filePath}:${item.startLine}\`): ${item.triageRationale ?? "Equivalent mutation"}`);
-  }
-
-  lines.push(
-    "",
-    "### Rate-Limit & Failover Log",
-    `- \`429\` Backoffs: ${data.rateLimits.rateLimitBackoffs} | Provider Failovers: ${data.rateLimits.providerFailovers}`,
-  );
-  if (data.providerExhaustions.length > 0) {
-    for (const p of data.providerExhaustions) {
+  if (data.equivalentItems.length > 0) {
+    lines.push("", `### Harmless Changes Skipped (${data.equivalentItems.length})`);
+    for (const item of data.equivalentItems.slice(0, 8)) {
       lines.push(
-        `- Provider \`${p.id}\` (\`${p.model}\`): ${p.exhausted ? `EXHAUSTED at ${p.exhaustedAt ?? "unknown"} (${p.exhaustionReason ?? "quota"})` : "healthy"}`,
+        `- ${toPlainEnglish(item.triageRationale ?? "Harmless change, nothing to test.")} (\`${toPlainEnglish(item.filePath)}:${item.startLine}\`)`,
       );
     }
   }
+
+  if (data.crashEvents.length > 0) {
+    lines.push(
+      "",
+      `### Power Cut Recovery (${data.crashEvents.length})`,
+      `- Picked up exactly where we left off (${data.crashEvents.reduce((s, c) => s + c.completedBeforeCrash, 0)} completed items preserved).`,
+    );
+  }
+
+  if (
+    data.bugSuspectedItems.length === 0 &&
+    data.escalatedItems.length === 0 &&
+    data.equivalentItems.length === 0 &&
+    data.crashEvents.length === 0
+  ) {
+    lines.push("", "Zero open issues or interruptions reported.");
+  }
+
   return lines;
 }
 
-function renderSonarMarkdownLines(data: MorningReportData): string[] {
-  const lines: string[] = [];
+function renderFinePrintMarkdown(data: MorningReportData): string[] {
   const gate = data.sonarGateDetail;
+  const lines: string[] = [
+    "",
+    "<details><summary>The Fine Print (for engineers)</summary>",
+    "",
+    `- **Run ID:** \`${data.run.runId}\` (${data.run.status}) | **Branch:** \`${data.run.shiftBranch}\``,
+    `- **Duration:** ${data.durationLabel} | **Cost:** ${data.costLabel}`,
+    `- **Stryker Mutation Score:** ${data.baselineScore.toFixed(1)}% -> ${data.finalScore.toFixed(1)}% (${data.run.totalMutants} mutants scanned, ${data.summary.killedMutants} killed)`,
+    `- **fast-check Fuzzing:** ${data.fuzzEnabled ? `${data.run.fuzzCrashesFound} crashes found, ${data.summary.coveredFuzzCrashes} covered` : "OFF"}`,
+    `- **Tirion & Omega:** ${data.summary.tirionInvocations} Tirion sessions | Tokens in=${data.summary.tokensIn}, out=${data.summary.tokensOut}, trimmed=${data.summary.tokensTrimmed} | Diff Guard blocked=${data.summary.diffGuardViolations}`,
+    `- **SonarQube Inspection:** status=\`${gate.status}\` | mergeReady=\`${String(gate.mergeReady ?? false)}\` | analysis=\`${gate.analysisId ?? "n/a"}\` | ceTask=\`${gate.ceTaskId ?? "n/a"}\` | commit=\`${gate.commitSha?.slice(0, 7) ?? "n/a"}\``,
+    `- **Rate Limits:** \`429\` Backoffs=${data.rateLimits.rateLimitBackoffs} | Failovers=${data.rateLimits.providerFailovers}`,
+  ];
+
   if (gate.dashboardUrl) {
-    lines.push(`- **SonarQube Dashboard:** ${gate.dashboardUrl}`);
-  }
-  if (gate.analysisId || gate.commitSha || gate.checkedAt) {
-    lines.push(
-      `- **Gate Analysis:** status=\`${gate.status}\` | mergeReady=\`${String(gate.mergeReady ?? false)}\` | analysis=\`${gate.analysisId ?? "n/a"}\` | commit=\`${gate.commitSha?.slice(0, 7) ?? "n/a"}\` | checked=\`${gate.checkedAt ?? "n/a"}\``,
-    );
+    lines.push(`- **SonarQube URL:** ${gate.dashboardUrl}`);
   }
   if (gate.failingConditions.length > 0) {
     lines.push(
-      `- **Failing Conditions:** ${gate.failingConditions.map((c) => `${c.metricKey}=${c.actualValue ?? "?"} (threshold ${c.errorThreshold ?? "?"})`).join(", ")}`,
+      `- **Failing Conditions:** ${gate.failingConditions.map((c) => `${c.metricKey}=${c.actualValue ?? "?"}`).join(", ")}`,
     );
   }
-  if (data.sonarTriageFiles.length > 0) {
-    lines.push("", "### SonarQube-Driven Triage Priority", "");
-    for (const f of data.sonarTriageFiles) {
+  if (data.crashEvents.length > 0) {
+    for (const c of data.crashEvents) {
       lines.push(
-        `- \`${f.filePath}\`: ${f.hotspotCount} hotspot(s), ${f.issueCount} issue(s) -> ${f.killedItems}/${f.totalItems} prioritized killed`,
+        `- **SIGKILL Recovery:** item=\`${c.interruptedItemId ?? "none"}\` stage=\`${c.interruptedStage ?? "-"}\` worktree=\`${c.orphanedWorktreeCleaned ?? "none"}\` (${c.completedBeforeCrash} preserved, ${c.recoveryDurationMs}ms)`,
       );
     }
   }
+  lines.push("", "</details>");
   return lines;
 }
 
 /**
- * Renders the terminal- and PR-friendly Markdown companion report (`runs/morning-report.md`).
+ * Renders the concise plain-English Markdown companion report (`runs/morning-report.md`).
  */
 export function renderMarkdownReport(data: MorningReportData): string {
-  const covLine =
-    data.baselineLineCoverage !== null && data.finalLineCoverage !== null
-      ? `${data.baselineLineCoverage.toFixed(1)}% -> ${data.finalLineCoverage.toFixed(1)}% (${formatSignedDelta(data.finalLineCoverage - data.baselineLineCoverage)})`
-      : "N/A";
+  const decision = resolveMorningDecision(data);
+  const dateline = formatDateline(data.publishedAtIso, data.publishedLabel, 1);
+  const beforeCatch = Math.round(data.baselineScore);
+  const afterCatch = Math.round(data.finalScore);
 
-  const headerLines = [
-    "# Vigil Morning Report",
+  return [
+    "# The Vigil Morning Edition",
     "",
-    `**${data.headline}**`,
+    `_${dateline}_`,
+    "",
+    `## **${data.headline}**`,
     "",
     data.executiveDeck,
     "",
-    "## 1. Shift Overview",
+    "## What Should I Do This Morning?",
     "",
-    `- **Run ID:** \`${data.run.runId}\` (${data.run.status})`,
-    `- **Duration:** ${data.durationLabel} | **Cost:** ${data.costLabel}`,
-    `- **SonarQube Quality Gate:** ${data.sonarQualityGate}`,
-    ...renderSonarMarkdownLines(data),
-    `- **Mutation Score:** ${data.baselineScore.toFixed(1)}% -> ${data.finalScore.toFixed(1)}% (${formatSignedDelta(data.scoreDelta)})`,
-    `- **Line Coverage:** ${covLine}`,
-    `- **Merge Command:** \`${data.mergeCommand}\``,
+    `**${decision.stamp}** — ${decision.reason}`,
     "",
-  ];
-
-  const telemetryLines = [
+    `- **Bug-catch rate:** ${beforeCatch} -> ${afterCatch} of every 100 planted bugs caught`,
+    `- **Merge command:** \`${data.mergeCommand}\``,
+    "- Merging adds the new tests to your project. None of your real code changes.",
     "",
-    "## 5. Run Telemetry",
-    "",
-    `- Mutants Scanned: ${data.run.totalMutants}`,
-    `- Fuzz Crashes Found: ${data.run.fuzzCrashesFound}`,
-    `- Tirion Invocations: ${data.summary.tirionInvocations}`,
-    `- Cached / Trimmed Input Tokens: ${data.summary.tokensTrimmed}`,
-    `- Diff Guard Violations Blocked: ${data.summary.diffGuardViolations}`,
-    `- Total Runtime: ${data.durationLabel}`,
-    "",
-  ];
-
-  return [
-    ...headerLines,
-    ...renderFixesSection(data),
-    ...renderIncidentsSection(data),
-    ...renderHonestySection(data),
-    ...telemetryLines,
+    ...renderFixedMarkdown(data),
+    ...renderCorrectionsMarkdown(data),
+    ...renderFinePrintMarkdown(data),
   ].join("\n");
 }

@@ -131,9 +131,9 @@ export function formatDurationLabel(ms: number): string {
 }
 
 function formatClockTime(date: Date): string {
-  const hh = String(date.getHours()).padStart(2, "0");
-  const mm = String(date.getMinutes()).padStart(2, "0");
-  return `${hh}:${mm}`;
+  const hh = String(date.getUTCHours()).padStart(2, "0");
+  const mm = String(date.getUTCMinutes()).padStart(2, "0");
+  return `${hh}:${mm} UTC`;
 }
 
 function parseJsonlLine(line: string): ShiftLogEntry | undefined {
@@ -289,38 +289,101 @@ function buildExecutiveDeck(params: {
   readonly baselineScore: number;
   readonly finalScore: number;
   readonly rateBackoffs: number;
+  readonly crashCount: number;
+  readonly gateStatus: QualityGateBadgeStatus;
 }): string {
   const totalFixed = params.summary.killedMutants + params.summary.coveredFuzzCrashes;
   const repoName = path.basename(params.run.targetRepo);
-  const parts = [
-    `Over a ${params.durationLabel} unattended shift on ${repoName}, Vigil instrumented ${params.run.totalMutants} logic faults and ${params.run.fuzzCrashesFound} edge-case input crashes.`,
-    totalFixed > 0
-      ? `The agents authored and proved ${totalFixed} new unit tests (lifting mutation score from ${params.baselineScore.toFixed(1)}% to ${params.finalScore.toFixed(1)}%), quarantined ${params.summary.bugSuspected} suspected source bugs for review, and handled ${params.rateBackoffs} API rate-limit pauses without touching main.`
-      : `Vigil filtered ${params.summary.equivalent} equivalent mutations, quarantined ${params.summary.bugSuspected} suspected source bugs for human review, and preserved clean branch state without modifying production code.`,
-  ];
+  const beforeCatch = Math.round(params.baselineScore);
+  const afterCatch = Math.round(params.finalScore);
+  const parts: string[] = [];
+
+  if (totalFixed > 0) {
+    parts.push(
+      `Over ${params.durationLabel} on ${repoName}, your tests went from catching ${beforeCatch} of every 100 planted bugs to ${afterCatch} (${totalFixed} weak spots closed).`,
+    );
+  } else {
+    parts.push(
+      `Over ${params.durationLabel} on ${repoName}, the night desk checked ${params.run.totalMutants} planted bugs and ${params.run.fuzzCrashesFound} strange inputs without touching your real app code.`,
+    );
+  }
+
+  const caveats: string[] = [];
+  if (params.summary.bugSuspected > 0) {
+    caveats.push(`${params.summary.bugSuspected} possible real bugs need a human look`);
+  }
+  if (params.summary.escalated > 0) {
+    caveats.push(`${params.summary.escalated} problems stumped the AI writer`);
+  }
+  if (params.crashCount > 0) {
+    caveats.push(`recovered cleanly from ${params.crashCount} power cut${params.crashCount === 1 ? "" : "s"}`);
+  }
+  if (params.run.status === "STOPPED_QUOTA_EXHAUSTED") {
+    caveats.push("daily AI limit ran out early, so the night stopped cleanly");
+  } else if (params.rateBackoffs > 0) {
+    caveats.push(`the AI service asked us to slow down ${params.rateBackoffs} time${params.rateBackoffs === 1 ? "" : "s"}`);
+  }
+
+  if (caveats.length > 0) {
+    parts.push(`Notes for your morning review: ${caveats.join("; ")}.`);
+  }
+  if (params.gateStatus === "FAILED") {
+    parts.push("Next step: check SonarQube's final inspection list below before merging.");
+  } else if (params.summary.bugSuspected > 0) {
+    parts.push("Next step: inspect the flagged bugs below, then merge the safe test branch.");
+  } else if (params.gateStatus === "PASSED") {
+    parts.push("Next step: copy the merge command below when you are ready to add the new tests.");
+  } else {
+    parts.push("Next step: run SonarQube's final inspection on the branch before merging.");
+  }
+
   return parts.join(" ");
 }
 
-function formatModuleBannerName(filePath: string): string {
-  const base = path.basename(filePath, path.extname(filePath));
-  return base.replaceAll(/[-_]+/g, " ").toUpperCase();
-}
+function buildHeadline(params: {
+  readonly run: ShiftRunRecord;
+  readonly summary: RunSummary;
+  readonly crashCount: number;
+  readonly gateStatus: QualityGateBadgeStatus;
+  readonly mergeReady: boolean | null;
+  readonly rateBackoffs: number;
+}): string {
+  const totalFixed = params.summary.killedMutants + params.summary.coveredFuzzCrashes;
+  const gateBlocked = params.mergeReady === false || params.gateStatus === "FAILED";
 
-function buildHeadline(
-  summary: RunSummary,
-  scoreDelta: number,
-  topModule: { readonly filePath: string; readonly count: number } | undefined,
-): string {
-  const totalFixed = summary.killedMutants + summary.coveredFuzzCrashes;
-  if (totalFixed === 0) {
-    return "OVERNIGHT SHIFT COMPLETE; 0 SURVIVING MUTANTS RESOLVED";
+  if (gateBlocked) {
+    return totalFixed > 0
+      ? `${totalFixed} tests passed locally, but SonarQube held the merge.`
+      : "SonarQube's final inspection held this branch. Read why below.";
   }
-  const deltaText = scoreDelta > 0 ? `+${scoreDelta.toFixed(1)}%` : `${scoreDelta.toFixed(1)}%`;
-  if (topModule) {
-    const moduleLabel = formatModuleBannerName(topModule.filePath);
-    return `${totalFixed} TEST GAPS RESOLVED OVERNIGHT; ${moduleLabel} HARDENED (${deltaText} SCORE)`;
+  if (params.crashCount > 0) {
+    return totalFixed > 0
+      ? `Picked up after a power cut. ${totalFixed} gaps covered.`
+      : `Recovered from ${params.crashCount} power cut without repeating finished work.`;
   }
-  return `${totalFixed} SURVIVING ITEMS RESOLVED OVERNIGHT (${deltaText} MUTATION SCORE)`;
+  if (params.run.status === "STOPPED_QUOTA_EXHAUSTED") {
+    return totalFixed > 0
+      ? `${totalFixed} weak spots covered before daily AI limit ran out.`
+      : "Daily AI limit ran out early. Ready to continue later.";
+  }
+  if (
+    totalFixed === 0 &&
+    params.summary.bugSuspected === 0 &&
+    params.summary.escalated === 0
+  ) {
+    return "Your tests held strong all night; 0 gaps found.";
+  }
+  if (params.summary.bugSuspected > 0) {
+    return totalFixed > 0
+      ? `${totalFixed} weak spots covered; ${params.summary.bugSuspected} possible bugs need eyes.`
+      : `${params.summary.bugSuspected} strange inputs crashed your code. Check them first.`;
+  }
+  if (params.summary.escalated > 0 || params.rateBackoffs > 0) {
+    return totalFixed > 0
+      ? `${totalFixed} weak spots covered; ${params.summary.escalated} problems stumped the AI.`
+      : `${params.summary.escalated} problems stumped the AI. Waiting for a human.`;
+  }
+  return `Your tests were checked all night. ${totalFixed} gaps covered.`;
 }
 
 function computeScores(run: ShiftRunRecord, summary: RunSummary): {
@@ -442,7 +505,6 @@ export function compileMorningReportData(options: CompileReportOptions): Morning
 
   const scores = computeScores(run, summary);
   const moduleBreakdown = computeModuleBreakdown([...killedMutants, ...fuzzFixes]);
-  const topModule = moduleBreakdown[0];
   const startMs = Date.parse(run.startedAt);
   const endMs = run.finishedAt ? Date.parse(run.finishedAt) : now.getTime();
   const durationMs = Number.isFinite(startMs) && Number.isFinite(endMs) ? Math.max(0, endMs - startMs) : 0;
@@ -469,7 +531,14 @@ export function compileMorningReportData(options: CompileReportOptions): Morning
     sonarTriageFiles: buildSonarTriageBreakdown(items),
     itemSonarStatuses: buildItemSonarStatusMap(attempts),
     providerExhaustions: parseJsonArray<ProviderExhaustionView>(run.providerExhaustionJson),
-    headline: buildHeadline(summary, scores.scoreDelta, topModule),
+    headline: buildHeadline({
+      run,
+      summary,
+      crashCount: crashEvents.length,
+      gateStatus: resolvedBadge,
+      mergeReady: sonarGateDetail.mergeReady,
+      rateBackoffs: rateLimits.rateLimitBackoffs,
+    }),
     executiveDeck: buildExecutiveDeck({
       run,
       summary,
@@ -477,6 +546,8 @@ export function compileMorningReportData(options: CompileReportOptions): Morning
       baselineScore: scores.baselineScore,
       finalScore: scores.finalScore,
       rateBackoffs: rateLimits.rateLimitBackoffs,
+      crashCount: crashEvents.length,
+      gateStatus: resolvedBadge,
     }),
     moduleBreakdown,
     publishedAtIso: now.toISOString(),

@@ -1,18 +1,23 @@
 import type { ShiftLogEntry } from "../../logging/logger.js";
 import type { MorningReportData } from "../generator.js";
-import { escapeHtml, escapeJsonForScript } from "./escape.js";
+import { escapeHtml } from "./escape.js";
+import { toFrontDomId } from "./plain-language.js";
 
-function classifyTick(eventName: string): { readonly cssClass: string; readonly label: string } {
-  if (eventName === "crash_recovered") {
-    return { cssClass: "tick-crash", label: "SIGKILL recovery" };
+function classifyTick(entry: ShiftLogEntry): { readonly cssClass: string; readonly label: string } {
+  if (entry.event === "crash_recovered") {
+    return { cssClass: "tick-power", label: "Power cut, picked up where left off" };
   }
-  if (eventName === "mutant_killed" || eventName === "item_verified" || eventName === "fuzz_covered") {
-    return { cssClass: "tick-kill", label: "Verified addition" };
+  if (
+    entry.event === "mutant_killed" ||
+    entry.event === "item_verified" ||
+    entry.event === "fuzz_covered"
+  ) {
+    return { cssClass: "tick-fix", label: "Weak spot caught" };
   }
-  if (eventName === "triage_equivalent") {
-    return { cssClass: "tick-equiv", label: "Equivalent skipped" };
+  if (entry.event === "triage_equivalent") {
+    return { cssClass: "tick-skip", label: "Harmless change skipped" };
   }
-  return { cssClass: "tick-warn", label: "Retry / rate limit" };
+  return { cssClass: "tick-pause", label: "Slowdown pause or retry" };
 }
 
 function isTimelineInteresting(entry: ShiftLogEntry): boolean {
@@ -44,39 +49,49 @@ function targetDomId(entry: ShiftLogEntry): string {
     return "section-incidents";
   }
   if (entry.itemId) {
-    return `item-${entry.itemId}`;
+    return toFrontDomId(entry.itemId);
   }
   return "section-escalations";
 }
 
+function formatTimeOnly(tsIso: string): string {
+  const d = new Date(tsIso);
+  if (Number.isNaN(d.getTime())) {
+    return tsIso;
+  }
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${hh}:${mm} UTC`;
+}
+
 /**
- * Renders the monochrome horizontal overnight timeline scrubber and embedded JSONL data island.
+ * Renders the plain-English overnight activity bar (clickable marks jump to items below).
  */
 export function renderTimeline(data: MorningReportData): string {
   const startMs = Date.parse(data.run.startedAt);
-  const endMs = data.run.finishedAt ? Date.parse(data.run.finishedAt) : Date.parse(data.publishedAtIso);
+  const endMs = data.run.finishedAt
+    ? Date.parse(data.run.finishedAt)
+    : Date.parse(data.publishedAtIso);
   const spanMs = Math.max(1, endMs - startMs);
 
   const ticks = data.timelineEvents.filter(isTimelineInteresting).map((entry) => {
-    const kind = classifyTick(entry.event);
+    const kind = classifyTick(entry);
     const pct = computePositionPct(entry.ts, startMs, spanMs);
     const target = targetDomId(entry);
-    const title = `${entry.ts} | ${entry.event} | ${entry.message}`;
-    return `<button type="button" class="tick ${kind.cssClass}" style="left:${pct}%" data-target="${escapeHtml(target)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(kind.label)}"></button>`;
+    const clock = formatTimeOnly(entry.ts);
+    const title = `${clock} · ${kind.label}`;
+    return `<button type="button" class="tick ${kind.cssClass}" style="left:${pct}%" data-target="${escapeHtml(target)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"></button>`;
   });
 
-  const payload = escapeJsonForScript(data.timelineEvents);
-
   return `
-<section id="section-timeline">
-  <div class="sec-kicker">Section I · Overnight Chronicle</div>
-  <h2>Overnight Timeline Scrubber</h2>
-  <div class="timeline-bar" role="region" aria-label="Overnight Timeline">${ticks.join("")}</div>
+<section id="section-timeline" class="section-block">
+  <p class="sec-kicker">Night Chronicle</p>
+  <h2 class="section-heading">Hour-by-Hour Night Log</h2>
+  <div class="timeline-bar" role="region" aria-label="Overnight activity bar">${ticks.join("")}</div>
   <div class="timeline-legend">
-    <span>Start: ${escapeHtml(data.run.startedAt)}</span>
-    <span>Key: Solid Bar = Verified Fix · Hollow = Equivalent · Striped = Retry/429 · Heavy = SIGKILL Recovery (click to jump)</span>
-    <span>End: ${escapeHtml(data.run.finishedAt ?? data.publishedAtIso)}</span>
+    <span>Started: ${escapeHtml(formatTimeOnly(data.run.startedAt))}</span>
+    <span>Solid = Caught gap · Dotted = Harmless change · Striped = Slowdown pause · Red = Power-cut pickup</span>
+    <span>Ended: ${escapeHtml(formatTimeOnly(data.run.finishedAt ?? data.publishedAtIso))}</span>
   </div>
-  <script id="shift-data" type="application/json">${payload}</script>
 </section>`;
 }

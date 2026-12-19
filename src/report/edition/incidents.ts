@@ -1,57 +1,36 @@
-import type { CrashEventRecord } from "../../state/store.js";
 import type { MorningReportData } from "../generator.js";
-import { escapeHtml } from "./escape.js";
-
-function renderCrashRow(crash: CrashEventRecord): string {
-  return `<tr id="crash-${crash.id}">
-    <td><code>${escapeHtml(crash.detectedAt)}</code></td>
-    <td><code>${escapeHtml(crash.interruptedItemId ?? "none")}</code></td>
-    <td><code>${escapeHtml(crash.interruptedStage ?? "-")}</code></td>
-    <td><code>${escapeHtml(crash.orphanedWorktreeCleaned ?? "none")}</code></td>
-    <td><code>${crash.recoveryDurationMs}ms</code></td>
-    <td><strong>${crash.completedBeforeCrash} completed items preserved (0 repeated / 0 duplicate tokens)</strong></td>
-  </tr>`;
-}
 
 /**
- * Renders the Overnight Incident & Recovery Log section detailing any SIGKILL recoveries.
+ * Renders the plain-English power-cut & reliability note above "The Fine Print".
+ * Technical SIGKILL/worktree tables live inside The Fine Print section.
  */
 export function renderIncidents(data: MorningReportData): string {
   if (data.crashEvents.length === 0) {
     return `
-<section id="section-incidents">
-  <div class="sec-kicker">Section II · Reliability &amp; Recovery</div>
-  <h2>Overnight Incident &amp; Recovery Log</h2>
-  <div class="callout">
-    <strong>CLEAN UNATTENDED SHIFT:</strong> 0 unexpected crashes — pull-the-plug recovery verified separately in automated <code>SIGKILL</code> tests. All completed items preserved in SQLite WAL state.
+<section id="section-incidents" class="section-block">
+  <p class="sec-kicker">Power &amp; Continuity</p>
+  <h2 class="section-heading">Smooth Sailing All Night</h2>
+  <div class="sidebar-box">
+    <p style="margin:0;">Zero unexpected stops happened during the shift. Every new test was saved safely step by step without touching your main branch.</p>
   </div>
 </section>`;
   }
 
-  const rows = data.crashEvents.map(renderCrashRow).join("");
+  const totalPreserved = data.crashEvents.reduce((sum, c) => sum + c.completedBeforeCrash, 0);
+  const rows = data.crashEvents
+    .map(
+      (c, idx) =>
+        `<li>Interruption #${idx + 1}: power cut — picked up cleanly in ${c.recoveryDurationMs}ms; preserved ${c.completedBeforeCrash} completed check(s) with 0 lost or repeated work.</li>`,
+    )
+    .join("");
 
   return `
-<section id="section-incidents">
-  <div class="sec-kicker">Section II · Reliability &amp; Recovery</div>
-  <h2>Overnight Incident &amp; Recovery Log</h2>
-  <div class="callout callout-alert">
-    <strong>CRASH RECOVERY EXECUTED:</strong> ${data.crashEvents.length} hard interruption(s) recovered automatically.
-    <strong>0 completed items preserved (0 repeated / 0 duplicate tokens)</strong>
-  </div>
-  <div class="table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Detected At</th>
-        <th>Interrupted Item</th>
-        <th>Stage</th>
-        <th>Worktree Pruned</th>
-        <th>Recovery</th>
-        <th>Preservation Proof</th>
-      </tr>
-    </thead>
-    <tbody>${rows}</tbody>
-  </table>
+<section id="section-incidents" class="section-block">
+  <p class="sec-kicker">Power &amp; Continuity</p>
+  <h2 class="section-heading">Power Cut Recovery Report</h2>
+  <div class="alert-callout">
+    <strong>Power cut, picked up exactly where it left off:</strong> Recovered from ${data.crashEvents.length} unexpected stop(s), keeping ${totalPreserved} completed check(s) intact with 0 repeated work.
+    <ul style="margin:6px 0 0;padding-left:18px;">${rows}</ul>
   </div>
 </section>`;
 }
