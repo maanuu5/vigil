@@ -33,6 +33,9 @@ describe("semver-range", () => {
     expect(satisfiesRange("1.0.0", ">1.0.0")).toBe(false);
     // Comparator > with version greater than target (m-111 mutation survival)
     expect(satisfiesRange("2.0.0", ">1.0.0")).toBe(true);
+    // Exact version matching with '=' prefix or no prefix (m-112 mutation survival)
+    expect(satisfiesRange("1.2.3", "=1.2.3")).toBe(true);
+    expect(satisfiesRange("1.2.4", "=1.2.3")).toBe(false);
   });
 
   it("selects highest matching version", () => {
