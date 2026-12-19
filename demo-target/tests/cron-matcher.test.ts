@@ -35,6 +35,11 @@ describe("cron-matcher", () => {
     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
   });
 
+  it("classifies cron density correctly for 24 hits per day", () => {
+    // 24 hits per day (e.g., '0 * * * *' -> 1 min per hour * 24 hours = 24 hits/day)
+    expect(describeCronDensity("0 * * * *")).toBe("hourly");
+  });
+
   it("throws RangeError for invalid start date in nextCronMatch", () => {
     expect(() => nextCronMatch("* * * * *", new Date(NaN))).toThrow(RangeError);
   });
