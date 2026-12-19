@@ -403,6 +403,9 @@ export async function executeCli(
   const cwd = deps.cwd ?? process.cwd();
   const stdout = deps.stdout ?? ((line: string) => process.stdout.write(`${line}\n`));
   const stderr = deps.stderr ?? ((line: string) => process.stderr.write(`${line}\n`));
+  if (!deps.env) {
+    loadDotEnvIfPresent(cwd, process.env);
+  }
   const env: Record<string, string | undefined> = deps.env
     ? { ...deps.env }
     : { ...process.env };
