@@ -94,4 +94,13 @@ describe("pricing-engine", () => {
     expect(() => roundHalfUp(-Infinity)).toThrow(RangeError);
     expect(() => roundHalfUp(NaN)).toThrow(RangeError);
   });
+
+  it("does not add bulk bonus when tier is standard even with totalUnits >= 10", () => {
+    // TIER_DISCOUNT_BPS["standard"] is 0 (or standard tier base bps)
+    // If tier is standard and totalUnits >= 10, bulkBonusBps should be 0.
+    // Standard discount for 10000 cents with tier "standard" and totalUnits 10.
+    // Base bps for standard is 0, so effectiveBps should be 0.
+    // If mutant `tier !== "standard"` becomes `true`, bulkBonusBps would be 250, resulting in 250 bps discount (250 cents).
+    expect(calculateTierDiscount(10000, "standard", 10)).toBe(0);
+  });
 });
