@@ -115,4 +115,15 @@ describe("pricing-engine", () => {
     expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 0 }, 1000)).toBe(0);
     expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: -10 }, 1000)).toBe(0);
   });
+
+  it("returns 0 for negative coupon values (mutation check)", () => {
+    // With original code, (eligibleSubtotalCents <= 0 || coupon.value <= 0) returns 0.
+    // If mutation (coupon.value <= 0) becomes false:
+    // With eligibleSubtotalCents = 1000, and coupon.value = -5, it proceeds to calculation.
+    // rawDiscount for kind="fixed" is Math.trunc(-5) = -5.
+    // Function returns -5.
+    // We expect 0 (original behavior).
+    expect(evaluateCouponDiscount({ code: "C", kind: "fixed", value: -5 }, 1000)).toBe(0);
+    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: -5 }, 1000)).toBe(0);
+  });
 });
