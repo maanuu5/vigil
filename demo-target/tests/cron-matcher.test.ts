@@ -64,4 +64,12 @@ describe("cron-matcher", () => {
     expect(() => parseCronExpression("1 2 3 4")).toThrow("Expected 5 cron fields, got 4");
     expect(() => parseCronExpression("1 2 3 4 5 6")).toThrow("Expected 5 cron fields, got 6");
   });
+
+  it("handles cron expressions with step values for single segment", () => {
+    const schedule = parseCronExpression("*/20 * * * *");
+    expect([...schedule.minutes]).toEqual([0, 20, 40]);
+
+    const schedule2 = parseCronExpression("5/20 * * * *");
+    expect([...schedule2.minutes]).toEqual([5, 25, 45]);
+  });
 });
