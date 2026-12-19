@@ -3,7 +3,7 @@
 import { execFile, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import { runShiftLoop, type ShiftWorkflowDeps } from "./agents/workflow.js";
 import { buildProviderPool, selectProvidersForRole } from "./config/providers.js";
@@ -452,7 +452,12 @@ function isDirectCliExecution(): boolean {
   if (!entry) {
     return false;
   }
-  return pathToFileURL(path.resolve(entry)).href === import.meta.url;
+  const resolvedEntry = fs.existsSync(entry) ? fs.realpathSync(entry) : path.resolve(entry);
+  const currentFile = fileURLToPath(import.meta.url);
+  if (process.platform === "win32") {
+    return resolvedEntry.toLowerCase() === currentFile.toLowerCase();
+  }
+  return resolvedEntry === currentFile;
 }
 
 if (isDirectCliExecution()) {
