@@ -68,4 +68,9 @@ describe("cron-matcher", () => {
     expect(() => nextCronMatch("* * * * *", null as any, 10)).toThrow();
     expect(() => nextCronMatch("* * * * *", new Date(NaN), 10)).toThrow("Invalid start date");
   });
+
+  it("handles 'value/step' syntax correctly", () => {
+    const schedule = parseCronExpression("5/20 * * * *");
+    expect([...schedule.minutes]).toEqual([5, 25, 45]);
+  });
 });
