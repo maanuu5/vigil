@@ -31,6 +31,8 @@ describe("semver-range", () => {
     expect(satisfiesRange("1.0.0", ">=2.0.0")).toBe(false);
     // Comparator > with version equal to target (m-109 mutation survival)
     expect(satisfiesRange("1.0.0", ">1.0.0")).toBe(false);
+    // Comparator > with version greater than target (m-111 mutation survival)
+    expect(satisfiesRange("2.0.0", ">1.0.0")).toBe(true);
   });
 
   it("selects highest matching version", () => {
