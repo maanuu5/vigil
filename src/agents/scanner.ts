@@ -3,6 +3,7 @@ import type { VigilConfig } from "../config/schema.js";
 import type { FileHotspotMetrics, SonarQubeClient } from "../integrations/sonarqube.js";
 import type { NightShiftLogger } from "../logging/logger.js";
 import type { VigilStateStore, WorkItemSeed } from "../state/store.js";
+import { collectFastCheckCrashes } from "../workspace/fuzzer.js";
 import {
   defaultStrykerRunner,
   filterSurvivingMutants,
@@ -188,8 +189,10 @@ export async function runScanner(
   );
 
   let fuzzCrashes: FuzzCrashSeed[] = [];
-  if (config.fuzz && deps.collectFuzzCrashes) {
-    fuzzCrashes = await deps.collectFuzzCrashes(config.targetRepo);
+  if (config.fuzz) {
+    const collect =
+      deps.collectFuzzCrashes ?? ((repoPath: string) => collectFastCheckCrashes(repoPath));
+    fuzzCrashes = await collect(config.targetRepo);
   }
   const fuzzSeeds = fuzzCrashes.map((c) =>
     fuzzCrashToSeed(config.targetRepo, c, hotspotReport.files),
