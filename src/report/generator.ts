@@ -343,6 +343,16 @@ function computeScores(run: ShiftRunRecord, summary: RunSummary): {
   };
 }
 
+function isDistinctProviderSwitch(message: string): boolean {
+  const arrowIdx = message.indexOf(" -> ");
+  if (arrowIdx < 0) {
+    return true;
+  }
+  const before = message.slice(0, arrowIdx).trim().split(/\s+/).pop() ?? "";
+  const after = message.slice(arrowIdx + 4).trim().split(/[\s(]/)[0] ?? "";
+  return before !== after;
+}
+
 function summarizeRateLimits(events: readonly ShiftLogEntry[]): RateLimitSummary {
   const rateEvents: ShiftLogEntry[] = [];
   let rateLimitBackoffs = 0;
@@ -361,7 +371,7 @@ function summarizeRateLimits(events: readonly ShiftLogEntry[]): RateLimitSummary
       providerFailovers += 1;
     } else if (entry.event === "rate_limit_failover") {
       rateLimitBackoffs += 1;
-      if (!entry.message.includes("google -> google")) {
+      if (isDistinctProviderSwitch(entry.message)) {
         providerFailovers += 1;
       }
     }

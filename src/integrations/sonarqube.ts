@@ -133,7 +133,7 @@ export function normalizeSonarPath(rawPath: string, targetSubdir?: string): stri
     clean = clean.slice(1);
   }
   if (targetSubdir) {
-    const cleanSubdir = targetSubdir.replaceAll("\\", "/").replace(/\/+$/, "");
+    const cleanSubdir = stripTrailingSlashes(targetSubdir.replaceAll("\\", "/"));
     if (cleanSubdir.length > 0 && clean.startsWith(`${cleanSubdir}/`)) {
       clean = clean.slice(cleanSubdir.length + 1);
     }
