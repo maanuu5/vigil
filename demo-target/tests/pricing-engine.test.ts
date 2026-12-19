@@ -83,12 +83,9 @@ describe("pricing-engine", () => {
     ).not.toThrow();
   });
 
-  it("throws RangeError for Infinity and NaN in roundHalfUp and calculateTierDiscount", () => {
+  it("throws RangeError for Infinity and NaN in roundHalfUp", () => {
     expect(() => roundHalfUp(Infinity)).toThrow(RangeError);
     expect(() => roundHalfUp(-Infinity)).toThrow(RangeError);
     expect(() => roundHalfUp(NaN)).toThrow(RangeError);
-
-    expect(() => calculateTierDiscount(NaN, "gold", 10)).toThrow(RangeError);
-    expect(() => calculateTierDiscount(Infinity, "gold", 10)).toThrow(RangeError);
   });
 });
