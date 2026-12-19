@@ -36,4 +36,11 @@ describe("semver-range", () => {
     expect(satisfiesRange("1.2.3", "*")).toBe(true);
     expect(satisfiesRange("0.0.0", "*")).toBe(true);
   });
+
+  it("fails for version strictly less than base of caret range", () => {
+    // This test should fail if the mutant is applied
+    expect(satisfiesRange("1.2.2", "^1.2.3")).toBe(false);
+    expect(satisfiesRange("1.2.3", "^1.2.3")).toBe(true);
+    expect(satisfiesRange("1.3.0", "^1.2.3")).toBe(true);
+  });
 });
