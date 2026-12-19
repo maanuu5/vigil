@@ -56,6 +56,12 @@ describe("semver-range", () => {
     expect(satisfiesRange("1.2.2", "<=1.2.3")).toBe(true);
   });
 
+  it("matches > operator", () => {
+    expect(satisfiesRange("1.2.4", ">1.2.3")).toBe(true);
+    expect(satisfiesRange("1.2.3", ">1.2.3")).toBe(false);
+    expect(satisfiesRange("1.2.2", ">1.2.3")).toBe(false);
+  });
+
 
 
 
