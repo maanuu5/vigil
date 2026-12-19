@@ -31,6 +31,8 @@ describe("cron-matcher", () => {
   it("rejects invalid cron fields and classifies density", () => {
     expect(() => parseCronExpression("invalid")).toThrow();
     expect(() => parseCronExpression("99 * * * *")).toThrow();
+    expect(() => parseCronExpression("NaN * * * *")).toThrow();
+    expect(() => parseCronExpression("*/NaN * * * *")).toThrow();
     expect(describeCronDensity("* * * * *")).toBe("frequent");
     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
   });
