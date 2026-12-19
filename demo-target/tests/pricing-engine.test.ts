@@ -105,9 +105,13 @@ describe("pricing-engine", () => {
     expect(calculateTierDiscount(10000, "silver", 12)).toBe(750);
   });
 
-  it("returns 0 for non-positive values in evaluateCouponDiscount (mutation target)", () => {
+  it("returns 0 when eligibleSubtotalCents is 0 or negative", () => {
+    // This targets the mutation: eligibleSubtotalCents <= 0 -> false
     expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 10 }, 0)).toBe(0);
-    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 10 }, -100)).toBe(0);
+    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 10 }, -1)).toBe(0);
+  });
+
+  it("returns 0 for non-positive coupon values", () => {
     expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 0 }, 1000)).toBe(0);
     expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: -10 }, 1000)).toBe(0);
   });
