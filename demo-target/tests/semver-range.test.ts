@@ -26,4 +26,9 @@ describe("semver-range", () => {
     expect(maxSatisfying(["1.0.0", "1.4.0", "2.1.0"], "^1.0.0")).toBe("1.4.0");
     expect(maxSatisfying(["2.0.0"], "^1.0.0")).toBeNull();
   });
+
+  it("calculates upper caret bound for major 0 versions", () => {
+    expect(satisfiesRange("0.1.5", "^0.1.0")).toBe(true);
+    expect(satisfiesRange("0.2.0", "^0.1.0")).toBe(false);
+  });
 });
