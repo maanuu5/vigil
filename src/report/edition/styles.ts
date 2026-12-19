@@ -22,8 +22,9 @@ export const BROADSHEET_CSS = `
   --warn-ink: #7a4100;
   --warn-bg: #f3ead7;
   --code-bg: #dfdad0;
-  --serif-display: "Old English Text MT", Didot, "Bodoni 72", "Playfair Display", Georgia, "Times New Roman", serif;
-  --serif-body: Georgia, "Palatino Linotype", "Book Antiqua", "Times New Roman", serif;
+  --font-nameplate: "Old English Text MT", "UnifrakturMaguntia", Didot, "Bodoni 72", Georgia, serif;
+  --font-heading: Georgia, "Times New Roman", serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
@@ -60,7 +61,7 @@ body {
   padding: 20px 14px 40px;
   color: var(--ink);
   background-color: var(--outer-bg);
-  font-family: var(--serif-body);
+  font-family: var(--font-body);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
@@ -189,7 +190,7 @@ summary:focus-visible {
 }
 
 .split-the {
-  font-family: var(--serif-display);
+  font-family: var(--font-heading);
   font-style: italic;
   font-weight: 700;
   font-size: clamp(1.3rem, 2.2vw, 1.9rem);
@@ -201,11 +202,11 @@ summary:focus-visible {
 
 .masthead-title {
   margin: 2px 0 4px;
-  font-family: var(--serif-display);
+  font-family: var(--font-nameplate);
   font-weight: 700;
-  font-size: clamp(2.4rem, 5.4vw, 4.7rem);
-  line-height: 1.02;
-  letter-spacing: -0.015em;
+  font-size: clamp(2.5rem, 5.6vw, 4.8rem);
+  line-height: 1.04;
+  letter-spacing: 0.01em;
   text-align: center;
   color: var(--ink);
 }
@@ -269,7 +270,7 @@ summary:focus-visible {
   border: 1.5px solid var(--rule);
   background: var(--paper-card);
   color: var(--ink);
-  font-family: var(--serif-body);
+  font-family: var(--font-body);
   font-size: 0.8rem;
   font-weight: 700;
   font-variant-caps: all-small-caps;
@@ -421,10 +422,10 @@ html[data-theme="dark"] .impact-kicker {
 
 .impact-headline {
   margin: 0;
-  font-family: var(--serif-display);
+  font-family: var(--font-heading);
   font-weight: 700;
-  font-size: clamp(1.65rem, 3.2vw, 2.75rem);
-  line-height: 1.12;
+  font-size: clamp(1.5rem, 2.8vw, 2.35rem);
+  line-height: 1.18;
   letter-spacing: -0.01em;
 }
 
@@ -475,17 +476,16 @@ html[data-theme="dark"] .impact-kicker {
 
 .lead-deck {
   margin: 0 0 14px;
-  font-size: 1.04rem;
-  line-height: 1.65;
-  text-align: justify;
-  hyphens: auto;
+  font-size: 1rem;
+  line-height: 1.68;
+  text-align: left;
 }
 
 .dropcap-block {
   float: left;
   background: var(--charcoal);
   color: var(--paper);
-  font-family: var(--serif-display);
+  font-family: var(--font-heading);
   font-weight: 700;
   font-size: 2.35rem;
   line-height: 0.92;
@@ -510,7 +510,7 @@ html[data-theme="dark"] .dropcap-block {
 }
 
 .pull-stat {
-  font-family: var(--serif-display);
+  font-family: var(--font-heading);
   font-weight: 700;
   font-size: 2rem;
   line-height: 1;
@@ -612,10 +612,10 @@ svg.engraving {
 .section-heading,
 .section-header h2 {
   margin: 0 0 12px;
-  font-family: var(--serif-display);
+  font-family: var(--font-heading);
   font-weight: 700;
-  font-size: clamp(1.35rem, 2.3vw, 1.85rem);
-  line-height: 1.15;
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+  line-height: 1.2;
 }
 
 .timeline-bar {
@@ -713,10 +713,10 @@ svg.engraving {
 .story-title,
 .story-card h3 {
   margin: 0;
-  font-family: var(--serif-display);
+  font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 1.05rem;
-  line-height: 1.32;
+  font-size: 1.06rem;
+  line-height: 1.35;
 }
 
 .story-body {
@@ -796,7 +796,7 @@ svg.engraving {
 .alert-callout h3 {
   margin: 0 0 8px;
   color: var(--accent);
-  font-family: var(--serif-display);
+  font-family: var(--font-heading);
   font-size: 1.15rem;
 }
 
@@ -841,9 +841,8 @@ svg.engraving {
 }
 
 .the-end-label {
-  font-family: var(--serif-display);
-  font-style: italic;
-  font-size: 1.25rem;
+  font-family: var(--font-nameplate);
+  font-size: 1.45rem;
   font-weight: 700;
   white-space: nowrap;
   color: var(--ink);
@@ -860,7 +859,7 @@ details#fine-print {
 
 details#fine-print > summary {
   cursor: pointer;
-  font-family: var(--serif-display);
+  font-family: var(--font-heading);
   font-weight: 700;
   font-size: 1.05rem;
 }
