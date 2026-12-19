@@ -38,4 +38,8 @@ describe("cron-matcher", () => {
   it("rejects invalid tokens in cron fields", () => {
     expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid cron token: abc");
   });
+
+  it("rejects invalid step syntax", () => {
+    expect(() => parseCronExpression("1/2/3 * * * *")).toThrow("Invalid cron step syntax: 1/2/3");
+  });
 });
