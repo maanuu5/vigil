@@ -69,6 +69,11 @@ describe("semver-range", () => {
     expect(satisfiesRange("1.2.2", ">1.2.3")).toBe(false);
   });
 
+  it("ignores empty branches in range string", () => {
+    expect(satisfiesRange("1.0.0", "1.0.0 || || 1.0.0")).toBe(true);
+    expect(satisfiesRange("1.1.0", "1.0.0 || || 1.0.0")).toBe(false);
+  });
+
 
 
 
