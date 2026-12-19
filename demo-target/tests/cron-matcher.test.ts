@@ -36,4 +36,12 @@ describe("cron-matcher", () => {
     expect(describeCronDensity("* * * * *")).toBe("frequent");
     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
   });
+
+  it("handles invalid schedule or date inputs gracefully in matchesCron", () => {
+    const schedule = parseCronExpression("* * * * *");
+    // Shrunk fuzz input [false, null] or non-standard / invalid date or schedule structure
+    expect(() => matchesCron(schedule, new Date(NaN))).not.toThrow();
+    expect(matchesCron(schedule, new Date(NaN))).toBe(false);
+    expect(() => matchesCron({} as any, new Date())).toThrow();
+  });
 });
