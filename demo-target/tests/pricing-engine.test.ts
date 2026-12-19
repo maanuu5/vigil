@@ -78,6 +78,14 @@ describe("pricing-engine", () => {
     ).toBe(0);
   });
 
+  it("returns 0 for zero or negative eligibleSubtotalCents or coupon value", () => {
+    const coupon = { code: "TEST", kind: "percent" as const, value: 10 };
+    expect(evaluateCouponDiscount(coupon, 0)).toBe(0);
+    expect(evaluateCouponDiscount(coupon, -100)).toBe(0);
+    expect(evaluateCouponDiscount({ code: "TEST", kind: "fixed" as const, value: 0 }, 5000)).toBe(0);
+    expect(evaluateCouponDiscount({ code: "TEST", kind: "fixed" as const, value: -50 }, 5000)).toBe(0);
+  });
+
   it("handles edge cases and NaN values gracefully in computeTaxCents", () => {
     expect(() =>
       computeTaxCents(
