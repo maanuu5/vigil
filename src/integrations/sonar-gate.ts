@@ -119,11 +119,19 @@ export const defaultCoverageGenerator: CoverageGenerator = async (worktreePath) 
  * Runs `@sonar/scan` (or system `sonar-scanner`) inside the checked-out shift worktree with SONAR_TOKEN passed via env.
  */
 export const defaultSonarScannerExecutor: SonarScannerExecutor = async (params) => {
+  const lcovPath = path.join(params.worktreePath, "coverage", "lcov.info");
+  const hasLcov = fs.existsSync(lcovPath);
   const args = [
     `-Dsonar.projectKey=${params.projectKey}`,
     ...(params.sonarOrg ? [`-Dsonar.organization=${params.sonarOrg}`] : []),
     "-Dsonar.working.directory=.scannerwork",
     ...(params.commitSha ? [`-Dsonar.scm.revision=${params.commitSha}`] : []),
+    ...(hasLcov
+      ? [
+          "-Dsonar.javascript.lcov.reportPaths=coverage/lcov.info",
+          "-Dsonar.typescript.lcov.reportPaths=coverage/lcov.info",
+        ]
+      : []),
   ];
 
   const env = {

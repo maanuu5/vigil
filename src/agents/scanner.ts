@@ -1,6 +1,10 @@
 import path from "node:path";
 import type { VigilConfig } from "../config/schema.js";
 import {
+  defaultCoverageGenerator,
+  type CoverageGenerator,
+} from "../integrations/sonar-gate.js";
+import {
   normalizeSonarPath,
   type FileHotspotMetrics,
   type SonarHotspotReport,
@@ -36,6 +40,7 @@ export interface ScannerDependencies {
   readonly sonarClient: SonarQubeClient;
   readonly strykerRunner?: StrykerCommandRunner;
   readonly collectFuzzCrashes?: FuzzCrashCollector;
+  readonly collectBaselineCoverage?: CoverageGenerator;
 }
 
 export interface ScanResult {
@@ -262,6 +267,9 @@ export async function runScanner(
     });
   }
 
+  const baselineCoverageFn = deps.collectBaselineCoverage ?? defaultCoverageGenerator;
+  const baselineLineCoverage = await baselineCoverageFn(config.targetRepo);
+
   const baseline = await runBaseline(config.targetRepo, strykerRunner, true);
   const surviving = filterSurvivingMutants(baseline);
   const mutantSeeds = surviving.map((m, idx) =>
@@ -284,6 +292,7 @@ export async function runScanner(
 
   deps.store.updateRunMetrics(runId, {
     baselineScore: baseline.mutationScore,
+    ...(baselineLineCoverage !== null ? { baselineLineCoverage } : {}),
     baselineKilled: baseline.killed + baseline.timeout,
     baselineSurvived: baseline.survived + baseline.noCoverage,
     totalMutants: baseline.totalMutants,
