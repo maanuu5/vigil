@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateOrderTotal,
   calculateTierDiscount,
+  computeTaxCents,
   evaluateCouponDiscount,
   roundHalfUp,
 } from "../src/pricing-engine.js";
@@ -69,5 +70,16 @@ describe("pricing-engine", () => {
         3000,
       ),
     ).toBe(0);
+  });
+
+  it("handles edge cases and NaN values gracefully in computeTaxCents", () => {
+    expect(() =>
+      computeTaxCents(
+        [{ sku: "ITEM-1", category: "physical", unitPriceCents: NaN, quantity: 0 }],
+        NaN,
+        0,
+        NaN,
+      ),
+    ).not.toThrow();
   });
 });
