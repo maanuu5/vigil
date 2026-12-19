@@ -46,5 +46,7 @@ describe("semver-range", () => {
   it("selects highest matching version", () => {
     expect(maxSatisfying(["1.0.0", "1.4.0", "2.1.0"], "^1.0.0")).toBe("1.4.0");
     expect(maxSatisfying(["2.0.0"], "^1.0.0")).toBeNull();
+    // Range resolution with versions in random order (m-117 mutation survival)
+    expect(maxSatisfying(["1.1.0", "1.3.0", "1.2.0"], "^1.0.0")).toBe("1.3.0");
   });
 });
