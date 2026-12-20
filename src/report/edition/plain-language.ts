@@ -75,7 +75,8 @@ export function toPlainEnglish(text: string): string {
     )
     .replaceAll(/strykerjs|stryker/gi, "the bug-planter")
     .replaceAll(/fuzzing|fuzzed|fuzzes|fuzz/gi, "stress-test")
-    .replaceAll(/\s*\u2014\s*/g, ", ");
+    .replaceAll(" \u2014 ", ", ")
+    .replaceAll("\u2014", ", ");
 }
 
 /**
