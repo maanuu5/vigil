@@ -122,10 +122,11 @@ describe("semver-range", () => {
     expect(compareSemver(v1, v2)).toBe(0);
   });
 
-  it("compares identical string identifiers returning 0", () => {
-    const v1 = parseSemver("1.0.0-alpha");
-    const v2 = parseSemver("1.0.0-alpha");
-    expect(compareSemver(v1, v2)).toBe(0);
+  it("compares numeric identifiers with compareSemver for 1 vs 2", () => {
+    const v1 = parseSemver("1.0.0-1");
+    const v2 = parseSemver("1.0.0-2");
+    expect(compareSemver(v1, v2)).toBe(-1);
+    expect(compareSemver(v2, v1)).toBe(1);
   });
 
   it("calls compareIdentifiers with alpha and beta directly or via parseSemver/compareSemver", () => {
