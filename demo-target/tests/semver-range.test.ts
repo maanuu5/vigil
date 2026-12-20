@@ -33,4 +33,8 @@ describe("semver-range", () => {
     expect(compareSemver(a, b)).toBe(-1);
     expect(compareSemver(b, a)).toBe(1);
   });
+
+  it("fails for caret range mismatch", () => {
+    expect(satisfiesRange("1.1.0", "^1.2.3")).toBe(false);
+  });
 });
