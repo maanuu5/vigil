@@ -3,9 +3,11 @@ import type { EscalatedItemDetail, MorningReportData } from "../generator.js";
 import { escapeHtml, escapeJsonForScript, summarizeFailureReason } from "./escape.js";
 import { describeMutatorPlainly, toFrontDomId, toPlainEnglish } from "./plain-language.js";
 
+const VISIBLE_STUMPED_LIMIT = 4;
+
 function renderBugCards(items: readonly WorkItemRecord[]): string {
   if (items.length === 0) {
-    return `<div class="sidebar-box"><strong>Possible real bugs in your code:</strong> None spotted.</div>`;
+    return `<div class="sidebar-box"><strong>Possible real bugs in your code:</strong> None spotted overnight.</div>`;
   }
   const cards = items
     .map((item) => {
@@ -16,7 +18,7 @@ function renderBugCards(items: readonly WorkItemRecord[]): string {
       );
       return `
       <div class="brief-item" id="${escapeHtml(toFrontDomId(item.itemId))}">
-        <span class="story-card-kicker" style="color:var(--accent);">Needs a human · Possible real bug</span>
+        <span class="story-card-kicker" style="color:var(--accent);">Needs a human &middot; Possible real bug</span>
         <p style="margin:6px 0 4px;">${escapeHtml(reason)}</p>
         <p class="file-sub">${escapeHtml(toPlainEnglish(item.filePath))}:${item.startLine}</p>
       </div>`;
@@ -30,41 +32,58 @@ function renderBugCards(items: readonly WorkItemRecord[]): string {
   <div class="brief-grid">${cards}</div>`;
 }
 
-function renderStumpedCards(items: readonly EscalatedItemDetail[]): string {
-  if (items.length === 0) {
-    return `<h3 style="margin:16px 0 6px;">Stumped: Tried Twice, Gave Up (0)</h3><p style="margin:0;">Every item attempted was either fixed or safely classified.</p>`;
-  }
-  const cards = items
-    .map((entry) => {
-      const latestReason = entry.attempts.at(-1)?.failureReason ?? entry.item.escalationReason ?? "Did not pass verification after two tries.";
-      const plainSummary = toPlainEnglish(summarizeFailureReason(latestReason));
-      const fullTrace = entry.attempts
-        .map((a) => `Try #${a.attemptNumber}: ${toPlainEnglish(summarizeFailureReason(a.failureReason ?? "failed"))}`)
-        .join("\n");
-      return `
+function renderSingleStumpedCard(entry: EscalatedItemDetail): string {
+  const latestReason =
+    entry.attempts.at(-1)?.failureReason ??
+    entry.item.escalationReason ??
+    "Did not pass verification after two tries.";
+  const plainSummary = toPlainEnglish(summarizeFailureReason(latestReason));
+  const fullTrace = entry.attempts
+    .map(
+      (a) =>
+        `Try #${a.attemptNumber}: ${toPlainEnglish(summarizeFailureReason(a.failureReason ?? "failed"))}`,
+    )
+    .join("\n");
+  return `
       <div class="brief-item" id="${escapeHtml(toFrontDomId(entry.item.itemId))}">
         <span class="story-card-kicker">Stumped: tried twice, gave up</span>
         <p style="margin:6px 0 4px;">${escapeHtml(plainSummary)}</p>
         <p class="file-sub" style="margin-bottom:8px;">${escapeHtml(toPlainEnglish(entry.item.filePath))}:${entry.item.startLine}</p>
         <details class="diff-drawer"><summary>See what stopped both tries</summary><pre><code>${escapeHtml(fullTrace)}</code></pre></details>
       </div>`;
-    })
-    .join("");
-  return `<h3 style="margin:18px 0 6px;">Stumped: Tried Twice, Gave Up (${items.length})</h3><div class="brief-grid">${cards}</div>`;
+}
+
+function renderStumpedCards(items: readonly EscalatedItemDetail[]): string {
+  if (items.length === 0) {
+    return `<h3 class="sub-heading-serif" style="margin:12px 0 4px;">Stumped: Tried Twice, Gave Up (0)</h3><p class="lead-copy">Every attempted check was resolved cleanly.</p>`;
+  }
+  const visible = items.slice(0, VISIBLE_STUMPED_LIMIT).map(renderSingleStumpedCard).join("");
+  const extra = items.slice(VISIBLE_STUMPED_LIMIT);
+  const extraDrawer =
+    extra.length > 0
+      ? `<details class="archive-drawer"><summary>Show ${extra.length} more stumped problem${extra.length === 1 ? "" : "s"}</summary><div class="brief-grid" style="margin-top:10px;">${extra.map(renderSingleStumpedCard).join("")}</div></details>`
+      : "";
+
+  return `<h3 class="sub-heading-serif" style="margin:14px 0 6px;">Stumped: Tried Twice, Gave Up (${items.length})</h3>
+  <div class="brief-grid">${visible}</div>
+  ${extraDrawer}`;
 }
 
 function renderHarmlessBlock(items: readonly WorkItemRecord[]): string {
   if (items.length === 0) {
-    return `<h3 style="margin:16px 0 6px;">Harmless Changes Skipped (0)</h3><p style="margin:0;">No harmless no-op changes needed skipping.</p>`;
+    return `<div class="sidebar-box"><strong>Harmless Changes Skipped (0):</strong> None needed skipping.</div>`;
   }
   const list = items
-    .slice(0, 8)
+    .slice(0, 4)
     .map((item) => {
       const note = toPlainEnglish(item.triageRationale ?? "Harmless change, nothing to test.");
       return `<li>${escapeHtml(note)} <span class="file-sub">(${escapeHtml(toPlainEnglish(item.filePath))}:${item.startLine})</span></li>`;
     })
     .join("");
-  return `<h3 style="margin:18px 0 6px;">Harmless Changes Skipped (${items.length})</h3><p style="margin:0 0 6px;font-size:0.9rem;color:var(--muted);">Harmless change, nothing to test — these edits do not alter how your program behaves.</p><ul style="margin:0;padding-left:18px;">${list}</ul>`;
+  return `<div class="sidebar-box"><strong>Harmless Changes Skipped (${items.length}):</strong>
+    <p class="lead-copy" style="margin:4px 0;">These edits do not alter how your program behaves, so nothing needed testing.</p>
+    <ul class="plain-list">${list}</ul>
+  </div>`;
 }
 
 function renderSlowdownNote(data: MorningReportData): string {
@@ -75,7 +94,7 @@ function renderSlowdownNote(data: MorningReportData): string {
     data.run.status === "STOPPED_QUOTA_EXHAUSTED"
       ? `The AI service hit its daily limit after ${data.rateLimits.rateLimitBackoffs} slowdown pause(s), so the night desk wrapped up cleanly early.`
       : `The AI service asked us to slow down ${data.rateLimits.rateLimitBackoffs} time(s); work resumed automatically after short pauses.`;
-  return `<div class="sidebar-box" style="margin-top:16px;"><strong>AI Service Pacing:</strong> ${escapeHtml(msg)}</div>`;
+  return `<div class="sidebar-box"><strong>AI Service Pacing:</strong> ${escapeHtml(msg)}</div>`;
 }
 
 function renderFinePrint(data: MorningReportData): string {
@@ -84,7 +103,7 @@ function renderFinePrint(data: MorningReportData): string {
     { label: "RUN ID", val: data.run.runId },
     { label: "SHIFT BRANCH", val: data.run.shiftBranch },
     { label: "RUN STATUS", val: data.run.status },
-    { label: "MUTANTS SCANNED", val: String(data.run.totalMutants) },
+    { label: "CHECKS SCANNED", val: String(data.run.totalMutants) },
     { label: "FUZZ CRASHES FOUND", val: data.fuzzEnabled ? String(data.run.fuzzCrashesFound) : "OFF" },
     { label: "TIRION INVOCATIONS", val: String(data.summary.tirionInvocations) },
     { label: "TOKENS IN / OUT", val: `${data.summary.tokensIn} / ${data.summary.tokensOut}` },
@@ -107,7 +126,7 @@ function renderFinePrint(data: MorningReportData): string {
 
   const sonarGateInfo = `<p style="font-size:0.86rem;">
     <strong>SonarQube &amp; Stryker Telemetry:</strong>
-    Baseline Mutation Score <code>${data.baselineScore.toFixed(1)}%</code> -> Final <code>${data.finalScore.toFixed(1)}%</code> |
+    Baseline Bug-Catch Score <code>${data.baselineScore.toFixed(1)}%</code> -> Final <code>${data.finalScore.toFixed(1)}%</code> |
     Gate Status: <code>${escapeHtml(data.sonarGateDetail.status)}</code> |
     Merge Ready: <code>${String(data.sonarGateDetail.mergeReady ?? false)}</code> |
     Analysis ID: <code>${escapeHtml(data.sonarGateDetail.analysisId ?? "n/a")}</code> |
@@ -117,26 +136,25 @@ function renderFinePrint(data: MorningReportData): string {
 
   const crashTable =
     data.crashEvents.length > 0
-      ? `<p style="font-size:0.86rem;"><strong>SIGKILL Crash Recovery Log (${data.crashEvents.length}):</strong></p><div class="table-wrap"><table>
-          <thead><tr><th>Detected</th><th>Item</th><th>Stage</th><th>Orphaned Worktree</th><th>Recovery ms</th><th>Preserved (0 repeated)</th></tr></thead>
-          <tbody>${data.crashEvents
-            .map(
-              (c) =>
-                `<tr><td><code>${escapeHtml(c.detectedAt)}</code></td><td><code>${escapeHtml(c.interruptedItemId ?? "none")}</code></td><td><code>${escapeHtml(c.interruptedStage ?? "-")}</code></td><td><code>${escapeHtml(c.orphanedWorktreeCleaned ?? "none")}</code></td><td>${c.recoveryDurationMs}ms</td><td>${c.completedBeforeCrash}</td></tr>`,
-            )
-            .join("")}</tbody>
-        </table></div>`
+      ? `<p style="font-size:0.86rem;margin-bottom:4px;"><strong>SIGKILL Crash Recovery Log:</strong></p><div class="table-wrap"><table><thead><tr><th>Detected At</th><th>Interrupted Item</th><th>Stage</th><th>Orphaned Worktree</th><th>Preserved Items</th><th>Recovery Time</th></tr></thead><tbody>${data.crashEvents
+          .map(
+            (c) =>
+              `<tr><td>${escapeHtml(c.detectedAt)}</td><td><code>${escapeHtml(c.interruptedItemId ?? "-")}</code></td><td>${escapeHtml(c.interruptedStage ?? "-")}</td><td><code>${escapeHtml(c.orphanedWorktreeCleaned ?? "-")}</code></td><td>${c.completedBeforeCrash}</td><td>${c.recoveryDurationMs}ms</td></tr>`,
+          )
+          .join("")}</tbody></table></div>`
       : `<p style="font-size:0.86rem;"><strong>SIGKILL Crash Recovery Log:</strong> 0 runtime SIGKILL events (verified via automated SIGKILL integration tests).</p>`;
 
   const commitsList = [...data.killedMutants, ...data.fuzzFixes]
     .map((item) => {
-      const st = data.itemSonarStatuses.get(item.itemId) ?? "pending_gate";
-      return `<li><code>${escapeHtml(item.itemId)}</code> [<code>${escapeHtml(item.kind)}</code> · <code>${escapeHtml(item.mutatorName)}</code>] at <code>${escapeHtml(item.filePath)}:${item.startLine}</code> — commit <code>${escapeHtml(item.finalCommitSha ?? "none")}</code> (sonar: <code>${escapeHtml(st)}</code>)</li>`;
+      const kindTag = item.kind === "fuzz_crash" ? "property_check" : "test_gap";
+      const sha = item.finalCommitSha ? item.finalCommitSha.slice(0, 7) : "none";
+      const sonar = data.itemSonarStatuses.get(item.itemId) ?? "pending_gate";
+      return `<li><code>${escapeHtml(item.itemId)}</code> [<code>${escapeHtml(kindTag)}</code> &middot; <code>${escapeHtml(item.mutatorName)}</code>] at <code>${escapeHtml(item.filePath)}:${item.startLine}</code> &mdash; commit <code>${escapeHtml(sha)}</code> (sonar: <code>${escapeHtml(sonar)}</code>)</li>`;
     })
     .join("");
 
   const rateLog = data.rateLimits.events
-    .slice(-10)
+    .slice(0, 12)
     .map(
       (e) =>
         `<li><code>${escapeHtml(e.ts)}</code> [<code>${escapeHtml(e.event)}</code>]: ${escapeHtml(summarizeFailureReason(e.message))}</li>`,
@@ -156,27 +174,52 @@ function renderFinePrint(data: MorningReportData): string {
 </details>`;
 }
 
-/**
- * Renders Corrections & Open Questions in plain English followed by the collapsible
- * engineering appendix ("The Fine Print (for engineers)").
- */
-export function renderEscalations(data: MorningReportData): string {
+/** Renders the plain-English Corrections & Open Questions body for News2 center column. */
+export function renderEscalationsFront(data: MorningReportData): string {
   return `
 <section id="section-escalations" class="section-block">
-  <div class="corrections-box">
-    <p class="sec-kicker">Corrections &amp; Open Questions</p>
-    <h2 class="section-heading">What Needs a Human Look</h2>
-    ${renderBugCards(data.bugSuspectedItems)}
-    ${renderStumpedCards(data.escalatedItems)}
-    ${renderHarmlessBlock(data.equivalentItems)}
-    ${renderSlowdownNote(data)}
-  </div>
-</section>
-<div class="notice-strip">Night Shift Verification Complete &middot; Main Branch Remained Untouched &middot; Open Fine Print Below For Engineering Records</div>
+  <p class="sec-kicker">Corrections &amp; Open Questions</p>
+  <h2 class="section-heading">What Needs a Human Look</h2>
+  ${renderBugCards(data.bugSuspectedItems)}
+  ${renderStumpedCards(data.escalatedItems)}
+  ${renderHarmlessBlock(data.equivalentItems)}
+  ${renderSlowdownNote(data)}
+</section>`;
+}
+
+/** Renders TheEnd double-rule, Slider marquee, Footer, and Fine Print engineering appendix. */
+export function renderClosingAppendix(data: MorningReportData): string {
+  const fixedTotal = data.killedMutants.length + data.fuzzFixes.length;
+  return `
 <div class="the-end" aria-hidden="true">
   <div class="double-rule-line"><span class="rule-heavy"></span><span class="rule-thin"></span></div>
   <span class="the-end-label">The End</span>
   <div class="double-rule-line"><span class="rule-heavy"></span><span class="rule-thin"></span></div>
 </div>
+
+<div class="marquee-container" aria-label="Night Desk Bulletin">
+  <div class="marquee-track">Night Desk Complete &middot; ${fixedTotal} Weak Spots Sealed While You Slept &middot; Main Code Untouched &middot; Review Morning Stamp Before Merging</div>
+</div>
+
+<footer class="crimes-footer">
+  <span>Vigil Morning Edition &copy;</span>
+  <div class="crimes-footer-links">
+    <a href="#front-page">Front Page</a>
+    <span>&bull;</span>
+    <a href="#section-timeline">Timeline</a>
+    <span>&bull;</span>
+    <a href="#section-fixes">New Tests</a>
+    <span>&bull;</span>
+    <a href="#fine-print">Fine Print</a>
+  </div>
+</footer>
+
 ${renderFinePrint(data)}`;
+}
+
+/**
+ * Renders Corrections & Open Questions followed by closing newspaper elements and The Fine Print.
+ */
+export function renderEscalations(data: MorningReportData): string {
+  return `${renderEscalationsFront(data)}${renderClosingAppendix(data)}`;
 }

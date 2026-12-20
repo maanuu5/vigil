@@ -1,9 +1,9 @@
 import type { MorningReportData } from "../generator.js";
 import { escapeHtml } from "./escape.js";
-import { renderEscalations } from "./escalations.js";
+import { renderClosingAppendix, renderEscalationsFront } from "./escalations.js";
 import { renderFixes } from "./fixes.js";
 import { renderIncidents } from "./incidents.js";
-import { renderMasthead } from "./masthead.js";
+import { renderMasthead, renderPriorityLeftColumn } from "./masthead.js";
 import { BROADSHEET_CSS } from "./styles.js";
 import { renderTimeline } from "./timeline.js";
 
@@ -47,6 +47,10 @@ const CLIENT_INTERACTIVITY_JS = `
       if (!targetId) return;
       var el = document.getElementById(targetId);
       if (!el) return;
+      var closedArchive = el.closest("details");
+      if (closedArchive && !closedArchive.open) {
+        closedArchive.open = true;
+      }
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       el.classList.add("highlight-target");
       setTimeout(function() { el.classList.remove("highlight-target"); }, 2200);
@@ -64,24 +68,28 @@ export function renderBroadsheetHtml(data: MorningReportData): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>The Vigil Morning Edition · ${escapeHtml(data.run.runId)}</title>
+  <title>The Vigil Morning Edition &middot; ${escapeHtml(data.run.runId)}</title>
   <style>${BROADSHEET_CSS}</style>
 </head>
 <body>
   <a class="skip-link" href="#front-page">Skip to Front Page</a>
   <main class="sheet">
     ${renderMasthead(data)}
-    ${renderTimeline(data)}
+    <section class="news2-layout" aria-label="Inspection, Questions, and Overnight Log">
+      ${renderPriorityLeftColumn(data)}
+      <div class="news2-main">
+        <div class="news2-center">${renderEscalationsFront(data)}</div>
+        <aside class="news2-right-box" aria-label="Overnight Timeline and Continuity">
+          ${renderTimeline(data)}
+          ${renderIncidents(data)}
+        </aside>
+      </div>
+    </section>
+    <hr class="section-rule" />
     ${renderFixes(data)}
-    ${renderIncidents(data)}
-    ${renderEscalations(data)}
-    <footer class="broadsheet-footer">
-      <span>&copy; Vigil Night Desk &middot; All tests reviewed in isolated branches</span>
-      <span>Self-contained broadsheet &middot; Offline safe</span>
-    </footer>
+    ${renderClosingAppendix(data)}
   </main>
   <script>${CLIENT_INTERACTIVITY_JS}</script>
 </body>
-</html>
-`;
+</html>`;
 }

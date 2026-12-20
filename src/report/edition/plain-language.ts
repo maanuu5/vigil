@@ -62,6 +62,10 @@ export function toPlainEnglish(text: string): string {
     .replaceAll(/mutants?/gi, (match) =>
       match.endsWith("s") || match.endsWith("S") ? "planted bugs" : "planted bug",
     )
+    .replaceAll(/mutations?/gi, (match) =>
+      match.endsWith("s") || match.endsWith("S") ? "planted bugs" : "planted bug",
+    )
+    .replaceAll(/\bmutated\b/gi, "changed")
     .replaceAll(/tirion/gi, "the AI writer")
     .replaceAll(/omega/gi, "the night manager")
     .replaceAll(/sigkill/gi, "power cut")

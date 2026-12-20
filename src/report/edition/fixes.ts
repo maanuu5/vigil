@@ -8,12 +8,14 @@ import {
   toPlainEnglish,
 } from "./plain-language.js";
 
+const FRONT_HIGHLIGHTS_LIMIT = 6;
+
 function plainGateLabel(status: AttemptSonarStatus): string {
   if (status === "passed") {
-    return "Passed SonarQube inspection";
+    return "Passed final inspection";
   }
   if (status === "gate_failed" || status === "gate_error") {
-    return "Held by SonarQube inspection";
+    return "Held by final inspection";
   }
   if (status === "pending_gate") {
     return "Waiting for final inspection";
@@ -60,14 +62,15 @@ function renderStoryCard(
     <span class="story-card-kicker">${escapeHtml(kicker)}</span>
     <h3 class="story-title">${escapeHtml(title)}</h3>
     <p class="story-body">${escapeHtml(bodyText)}</p>
-    <p class="file-sub">${escapeHtml(toPlainEnglish(item.filePath))}:${item.startLine} · ${escapeHtml(plainGateLabel(gateStatus))}</p>
+    <p class="file-sub">${escapeHtml(toPlainEnglish(item.filePath))}:${item.startLine} &middot; ${escapeHtml(plainGateLabel(gateStatus))}</p>
     <div class="card-actions">${copyBtn}</div>
     ${renderDiffDrawer(item)}
   </article>`;
 }
 
 /**
- * Renders the multi-column broadsheet stories of newly added tests in plain English.
+ * Renders the multi-column broadsheet stories of newly added tests in plain English,
+ * showing top highlights upfront and folding long archives calmly so the page stays breathable.
  */
 export function renderFixes(data: MorningReportData): string {
   const allFixed = [...data.killedMutants, ...data.fuzzFixes];
@@ -80,10 +83,24 @@ export function renderFixes(data: MorningReportData): string {
 </section>`;
   }
 
+  const featured = allFixed.slice(0, FRONT_HIGHLIGHTS_LIMIT);
+  const archived = allFixed.slice(FRONT_HIGHLIGHTS_LIMIT);
+  const featuredHtml = featured
+    .map((item) => renderStoryCard(item, data.itemSonarStatuses))
+    .join("");
+  const archiveHtml =
+    archived.length > 0
+      ? `<details class="archive-drawer" id="more-fixes">
+  <summary>Open full archive &mdash; ${archived.length} more new test${archived.length === 1 ? "" : "s"} added overnight</summary>
+  <div class="stories-grid">${archived.map((item) => renderStoryCard(item, data.itemSonarStatuses)).join("")}</div>
+</details>`
+      : "";
+
   return `
 <section id="section-fixes" class="section-block">
   <p class="sec-kicker">Night's Work</p>
   <h2 class="section-heading">What the Night Desk Fixed (${allFixed.length})</h2>
-  <div class="stories-grid">${allFixed.map((item) => renderStoryCard(item, data.itemSonarStatuses)).join("")}</div>
+  <div class="stories-grid">${featuredHtml}</div>
+  ${archiveHtml}
 </section>`;
 }

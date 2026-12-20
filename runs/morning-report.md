@@ -1,6 +1,6 @@
 # The Vigil Morning Edition
 
-_Saturday, December 19, 2026 · Edition No. 1 · Printed at 18:50 UTC_
+_Sunday, December 20, 2026 · Edition No. 1 · Printed at 06:24 UTC_
 
 ## **33 weak spots covered before daily AI limit ran out.**
 
@@ -16,33 +16,33 @@ Over 1h 31m on demo-target, your tests went from catching 52 of every 100 plante
 
 ## What Was Fixed (33)
 
-- **The conditional expression checking whether a text unit strictly consists of digits was mutated to false, meaning non-numeric s...** (`src/cron-matcher.ts:32`)
+- **The conditional expression checking whether a text unit strictly consists of digits was changed to false, meaning non-numeric s...** (`src/cron-matcher.ts:32`)
 - **The planted bug replaces the check 'slashParts.length > 2' with 'false', allowing cron expressions with multiple slashes (e.g.,...** (`src/cron-matcher.ts:91`)
-- **The mutation replaces the check for wildcard semver comparisons (trimmed === '*') with a hardcoded false, meaning wildcard matc...** (`src/semver-range.ts:89`)
-- **The mutation replaces the complex prerelease condition check inside caret range matching with a static false.** (`src/semver-range.ts:96`)
+- **The planted bug replaces the check for wildcard semver comparisons (trimmed === '*') with a hardcoded false, meaning wildcard m...** (`src/semver-range.ts:89`)
+- **The planted bug replaces the complex prerelease condition check inside caret range matching with a static false.** (`src/semver-range.ts:96`)
 - **The conditional check comparing version against base semver was replaced with true, making the lower bound check redundant.** (`src/semver-range.ts:99`)
 - **The conditional check compareSemver(version, base) >= 0 was replaced with true, meaning the lower bound constraint for the tild...** (`src/semver-range.ts:105`)
-- **The conditional expression `cmp >= 0` for the '>=' operator was mutated to `true`, meaning that the function will return true r...** (`src/semver-range.ts:113`)
-- **The mutation replaces the conditional check `op === '<='` with `true`, making it execute the `<=` comparison branch uncondition...** (`src/semver-range.ts:114`)
-- **The conditional expression checking 'op === ">"' was mutated to 'false', meaning strict greater-than semver range checks are cu...** (`src/semver-range.ts:115`)
+- **The conditional expression `cmp >= 0` for the '>=' operator was changed to `true`, meaning that the function will return true r...** (`src/semver-range.ts:113`)
+- **The planted bug replaces the conditional check `op === '<='` with `true`, making it execute the `<=` comparison branch uncondit...** (`src/semver-range.ts:114`)
+- **The conditional expression checking 'op === ">"' was changed to 'false', meaning strict greater-than semver range checks are cu...** (`src/semver-range.ts:115`)
 - **The planted bug replaces the condition 'op === "<"' with 'true', meaning that once the loop reaches the '<' operator check, it ...** (`src/semver-range.ts:116`)
-- **The conditional expression for the '<' operator was mutated to always evaluate to true, meaning any version check with '<' will...** (`src/semver-range.ts:116`)
-- **The mutation replaces the filter condition checking if a split branch length is greater than 0 with 'true', allowing empty bran...** (`src/semver-range.ts:130`)
-- **The conditional expression checking whether bestParsed is null or if the current version is greater than bestParsed was mutated...** (`src/semver-range.ts:154`)
+- **The conditional expression for the '<' operator was changed to always evaluate to true, meaning any version check with '<' will...** (`src/semver-range.ts:116`)
+- **The planted bug replaces the filter condition checking if a split branch length is greater than 0 with 'true', allowing empty b...** (`src/semver-range.ts:130`)
+- **The conditional expression checking whether bestParsed is null or if the current version is greater than bestParsed was changed...** (`src/semver-range.ts:154`)
 - **The planted bug replaces the check step <= 0 with false, meaning zero or negative cron steps (e.g., */0 or */-1) would not thro...** (`src/cron-matcher.ts:98`)
 - **The planted bug replaces the check 'parts.length !== 5' with 'false', effectively disabling the cron expression length validation.** (`src/cron-matcher.ts:115`)
 - **The planted bug replaces the check validating whether the start date is finite with 'false', effectively disabling the validati...** (`src/cron-matcher.ts:149`)
-- **The mutation replaces the condition 'dailyHits >= 24' with a hardcoded 'false', which causes cron expressions that fall into th...** (`src/cron-matcher.ts:170`)
+- **The planted bug replaces the condition 'dailyHits >= 24' with a hardcoded 'false', which causes cron expressions that fall into...** (`src/cron-matcher.ts:170`)
 - **The planted bug replaces the condition checking if all days of the month and week are selected with false, meaning cron express...** (`src/cron-matcher.ts:173`)
 - **The planted bug replaces the finite number check (!Number.isFinite(value)) with false, effectively removing the input validatio...** (`src/pricing-engine.ts:47`)
 - **The conditional expression guarding against non-positive subtotal or unit counts was replaced with false, meaning zero or negat...** (`src/pricing-engine.ts:58`)
-- **The conditional expression checking subtotalCents <= 0 was mutated to false, allowing zero or negative subtotals to pass throug...** (`src/pricing-engine.ts:58`)
-- **The mutation replaces the boundary check totalUnits <= 0 with false, meaning zero or negative unit counts fail to short-circuit...** (`src/pricing-engine.ts:58`)
-- **The conditional expression checking tier !== 'standard' was mutated to always be true, meaning bulk bonuses would be incorrectl...** (`src/pricing-engine.ts:62`)
+- **The conditional expression checking subtotalCents <= 0 was changed to false, allowing zero or negative subtotals to pass throug...** (`src/pricing-engine.ts:58`)
+- **The planted bug replaces the boundary check totalUnits <= 0 with false, meaning zero or negative unit counts fail to short-circ...** (`src/pricing-engine.ts:58`)
+- **The conditional expression checking tier !== 'standard' was changed to always be true, meaning bulk bonuses would be incorrectl...** (`src/pricing-engine.ts:62`)
 - **The guard clause preventing discount evaluation for non-positive eligible subtotals or coupon values was replaced with false, m...** (`src/pricing-engine.ts:71`)
 - **The planted bug replaces the condition 'coupon.value <= 0' with 'false', effectively bypassing the validation that ensures coup...** (`src/pricing-engine.ts:71`)
-- **The mutation disables the enforcement of the 'maxDiscountCents' cap on coupon discounts.** (`src/pricing-engine.ts:85`)
-- **The mutation replaces the loop condition with 'false', which prevents any values from being added to the cron field's allowed s...** (`src/cron-matcher.ts:61`)
+- **The planted bug disables the enforcement of the 'maxDiscountCents' cap on coupon discounts.** (`src/pricing-engine.ts:85`)
+- **The planted bug replaces the loop condition with 'false', which prevents any values from being added to the cron field's allowe...** (`src/cron-matcher.ts:61`)
 - **The property-based stress-test test crashed due to unhandled NaN or invalid numeric combinations passed into computeTaxCents, i...** (`src/pricing-engine.ts:155`)
 - **The property-based stress-test test discovered that input strings like 'NaN' cause unexpected runtime behavior or fail validati...** (`src/cron-matcher.ts:111`)
 - **The property stress-test crash indicates an unhandled runtime exception or unexpected boolean return when malformed or edge-cas...** (`src/cron-matcher.ts:128`)
@@ -805,14 +805,14 @@ index f01e3fe..bb03b53 100644
 - planted bug still Survived after new test (`src/pricing-engine.ts:76`)
 
 ### Harmless Changes Skipped (1)
-- The mutation replaces an explicit 'undefined' check with 'true'. In JavaScript, the expression 'rawDiscount > coupon.maxDiscountCents' evaluates to 'false' if 'coupon.maxDiscountCents' is 'undefined'. Consequently, both the original code (which short-circuits) and the mutated code (where the comparison yields false) result in the same behavior: the discount cap is not applied when the cap is undefined. When the cap is defined, the logic is identical. (`src/pricing-engine.ts:85`)
+- The planted bug replaces an explicit 'undefined' check with 'true'. In JavaScript, the expression 'rawDiscount > coupon.maxDiscountCents' evaluates to 'false' if 'coupon.maxDiscountCents' is 'undefined'. Consequently, both the original code (which short-circuits) and the changed code (where the comparison yields false) result in the same behavior: the discount cap is not applied when the cap is undefined. When the cap is defined, the logic is identical. (`src/pricing-engine.ts:85`)
 
 <details><summary>The Fine Print (for engineers)</summary>
 
 - **Run ID:** `vigil-2026-12-19T17-17-50` (STOPPED_QUOTA_EXHAUSTED) | **Branch:** `vigil/vigil-2026-12-19T17-17-50`
 - **Duration:** 1h 31m | **Cost:** $0.00 (FREE TIER)
-- **Stryker Mutation Score:** 52.2% -> 54.9% (1000 mutants scanned, 27 killed)
-- **fast-check Fuzzing:** 12 crashes found, 6 covered
+- **Bug-Catch Score:** 52.2% -> 54.9% (1000 planted bugs scanned, 27 caught)
+- **Property Stress Tests:** 12 strange inputs found, 6 covered
 - **Tirion & Omega:** 73 Tirion sessions | Tokens in=4973764, out=50759, trimmed=3232663 | Diff Guard blocked=0
 - **SonarQube Inspection:** status=`OK` | mergeReady=`true` | analysis=`d0a57a77-e7d1-4b4b-8825-484de69069c5` | ceTask=`AaKPpFb2mAPKbdyxqybP` | commit=`6f72300`
 - **Rate Limits:** `429` Backoffs=2 | Failovers=2

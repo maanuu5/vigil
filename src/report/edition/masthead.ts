@@ -1,6 +1,11 @@
 import type { MorningReportData } from "../generator.js";
 import { escapeHtml } from "./escape.js";
 import {
+  renderInspectionIllustration,
+  renderNightWatchIllustration,
+  renderSafetyLockIllustration,
+} from "./illustrations.js";
+import {
   formatDateline,
   resolveMorningDecision,
   toPlainEnglish,
@@ -27,40 +32,52 @@ function formatPlainInspectionStatus(status: string): string {
 function formatShiftStopReason(data: MorningReportData): string {
   const raw = (data.run.stopReason ?? "COMPLETED").toUpperCase();
   if (raw === "STOPPED_QUOTA_EXHAUSTED") {
-    return "Stopped early after the AI service hit its daily limit";
+    return "Wrapped up cleanly after the AI service hit its daily limit";
   }
   if (raw === "STOPPED_NO_PENDING") {
-    return "Finished every queued test item before morning";
+    return "Finished every queued test check before morning";
   }
   if (raw === "STOPPED_BUDGET") {
-    return "Stopped on reaching the night time or cost limit";
+    return "Stopped cleanly on reaching the overnight time or budget cap";
   }
   return "Completed its scheduled overnight run";
+}
+
+function buildMiddleBannerText(data: MorningReportData): string {
+  const added = data.killedMutants.length + data.fuzzFixes.length;
+  const bugs = data.bugSuspectedItems.length;
+  if (bugs > 0) {
+    return `${added} WEAK SPOTS SEALED · ${bugs} REAL BUG${bugs === 1 ? "" : "S"} FLAGGED FOR REVIEW`;
+  }
+  if (data.sonarGateDetail.mergeReady === false) {
+    return `${added} NEW TESTS BUILT · FINAL INSPECTION NEEDS EYES`;
+  }
+  return `${added} WEAK SPOTS SEALED · MAIN CODE STAYED LOCKED`;
 }
 
 function renderCatchRateChart(data: MorningReportData): string {
   const before = toCaughtPerHundred(data.baselineScore);
   const after = toCaughtPerHundred(data.finalScore);
-  const beforeW = Math.round((before / 100) * 188);
-  const afterW = Math.round((after / 100) * 188);
+  const beforeW = Math.round((before / 100) * 168);
+  const afterW = Math.round((after / 100) * 168);
 
   return `<div class="chart-box">
-  <p class="chart-title">Bug-catch rate out of 100 planted bugs</p>
-  <svg class="engraving" viewBox="0 0 340 72" role="img" aria-label="Before ${before} of 100, after ${after} of 100">
+  <p class="chart-title">Bug-catch rate out of 100</p>
+  <svg class="engraving" viewBox="0 0 320 70" role="img" aria-label="Before ${before} of 100, after ${after} of 100">
     <defs>
       <pattern id="engraved-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="1.5" />
       </pattern>
     </defs>
-    <text x="2" y="21" font-size="11" font-family="Georgia, serif" fill="currentColor">Last night</text>
-    <rect x="114" y="9" width="188" height="17" fill="none" stroke="currentColor" stroke-width="1.2" />
-    <rect x="114" y="9" width="${beforeW}" height="17" fill="none" stroke="currentColor" stroke-width="2" />
-    <text x="308" y="22" font-size="11" font-weight="700" font-family="Georgia, serif" fill="currentColor">${before}</text>
+    <text x="2" y="21" font-size="11" font-family="Arial, sans-serif" fill="currentColor">Last night</text>
+    <rect x="108" y="9" width="168" height="16" fill="none" stroke="currentColor" stroke-width="1.2" />
+    <rect x="108" y="9" width="${beforeW}" height="16" fill="none" stroke="currentColor" stroke-width="2" />
+    <text x="284" y="21" font-size="11" font-weight="700" font-family="Arial, sans-serif" fill="currentColor">${before}</text>
 
-    <text x="2" y="51" font-size="11" font-family="Georgia, serif" fill="currentColor">This morning</text>
-    <rect x="114" y="39" width="188" height="17" fill="none" stroke="currentColor" stroke-width="1.2" />
-    <rect x="114" y="39" width="${afterW}" height="17" fill="url(#engraved-hatch)" stroke="currentColor" stroke-width="1.4" />
-    <text x="308" y="52" font-size="11" font-weight="700" font-family="Georgia, serif" fill="currentColor">${after}</text>
+    <text x="2" y="50" font-size="11" font-family="Arial, sans-serif" fill="currentColor">This morning</text>
+    <rect x="108" y="38" width="168" height="16" fill="none" stroke="currentColor" stroke-width="1.2" />
+    <rect x="108" y="38" width="${afterW}" height="16" fill="url(#engraved-hatch)" stroke="currentColor" stroke-width="1.4" />
+    <text x="284" y="50" font-size="11" font-weight="700" font-family="Arial, sans-serif" fill="currentColor">${after}</text>
   </svg>
 </div>`;
 }
@@ -85,32 +102,12 @@ function renderDecisionBox(data: MorningReportData): string {
 </section>`;
 }
 
-function renderLeadColumn(data: MorningReportData): string {
+function renderNews1Hero(data: MorningReportData): string {
+  const headline = escapeHtml(toPlainEnglish(data.headline));
   const deck = escapeHtml(toPlainEnglish(data.executiveDeck));
   const firstChar = deck.slice(0, 1) || "Y";
   const restDeck = deck.slice(1);
-  const totalAdded = data.killedMutants.length + data.fuzzFixes.length;
-  const caughtBefore = toCaughtPerHundred(data.baselineScore);
-  const caughtAfter = toCaughtPerHundred(data.finalScore);
-  const gain = caughtAfter - caughtBefore;
-  const pullText =
-    gain > 0
-      ? `weak spots closed, raising bug-catch rate from ${caughtBefore} to ${caughtAfter} per 100.`
-      : `new tests added overnight while your real source code remained untouched.`;
 
-  return `<article class="front-col">
-  <p class="section-kicker">Lead Story · Overnight Test Report</p>
-  <p class="byline">By the Night Desk · ${escapeHtml(data.durationLabel)} on duty</p>
-  <p class="lead-deck"><span class="dropcap-block" aria-hidden="true">${firstChar}</span>${restDeck}</p>
-  <div class="pull-quote">
-    <span class="pull-stat">${totalAdded}</span>
-    <span class="pull-text">${escapeHtml(pullText)}</span>
-  </div>
-  ${renderCatchRateChart(data)}
-</article>`;
-}
-
-function renderScorecardColumn(data: MorningReportData): string {
   const totalCaught = data.killedMutants.length + data.fuzzFixes.length;
   const caughtBefore = toCaughtPerHundred(data.baselineScore);
   const caughtAfter = toCaughtPerHundred(data.finalScore);
@@ -119,85 +116,108 @@ function renderScorecardColumn(data: MorningReportData): string {
     data.run.baselineSurvived - data.killedMutants.length - data.equivalentItems.length,
   );
   const inspectionText = formatPlainInspectionStatus(data.sonarGateDetail.status);
-  const rawDashboardUrl = data.sonarGateDetail.dashboardUrl;
-  const safeDashboardLink =
-    rawDashboardUrl && /^https?:\/\//i.test(rawDashboardUrl)
-      ? ` &middot; <a href="${escapeHtml(rawDashboardUrl)}" target="_blank" rel="noopener noreferrer">View dashboard</a>`
+  const slowdowns = data.rateLimits.rateLimitBackoffs + data.rateLimits.providerFailovers;
+  const stopLine = formatShiftStopReason(data);
+  const paceLine =
+    slowdowns > 0
+      ? `The AI service asked us to slow down ${slowdowns} time${slowdowns === 1 ? "" : "s"} and waited cleanly before continuing.`
+      : `The AI writer kept an uninterrupted pace across the whole shift.`;
+
+  return `<section id="front-page" class="news1-split" aria-label="Front Page Lead Story">
+  <article class="news1-left">
+    <h2 class="hero-headline">${headline}</h2>
+    <p class="byline-strip">By the Night Desk &middot; ${escapeHtml(data.durationLabel)} on duty</p>
+    <div class="news1-three-cols">
+      <div class="news1-subcol">
+        <p class="lead-copy"><span class="high" aria-hidden="true">${firstChar}</span>${restDeck}</p>
+        <p class="lead-copy">Every test written overnight runs in isolation on its own branch, leaving your main codebase completely safe.</p>
+      </div>
+      <div class="news1-subcol">
+        ${renderSafetyLockIllustration()}
+        <p class="lead-copy">Our safety lock verified every edit before keeping it: only test files were allowed to change.</p>
+      </div>
+      <div class="news1-subcol">
+        <h3 class="sub-heading-serif">Morning Tally</h3>
+        <div class="score-row"><span>Weak spots sealed</span><strong>${totalCaught}</strong></div>
+        <div class="score-row"><span>Catch rate</span><strong>${caughtBefore} &rarr; ${caughtAfter}%</strong></div>
+        <div class="score-row"><span>Possible real bugs</span><strong>${data.bugSuspectedItems.length}</strong></div>
+        <div class="score-row"><span>Stumped items</span><strong>${data.escalatedItems.length}</strong></div>
+        <div class="score-row"><span>Harmless skipped</span><strong>${data.equivalentItems.length}</strong></div>
+        <div class="score-row"><span>Open gaps left</span><strong>${remainingGaps}</strong></div>
+        <div class="score-row"><span>Final inspection</span><strong>${escapeHtml(inspectionText)}</strong></div>
+      </div>
+    </div>
+  </article>
+
+  <div class="news1-right">
+    ${renderNightWatchIllustration(totalCaught, caughtBefore, caughtAfter)}
+    <div class="news1-right-cols">
+      <div class="news1-subcol">
+        <h3 class="sub-heading-serif">How Your Catch Rate Changed</h3>
+        <p class="lead-copy">Before bed, your existing tests caught ${caughtBefore} of every 100 planted bugs. After ${totalCaught} new overnight checks, they now catch ${caughtAfter} of every 100.</p>
+        ${renderCatchRateChart(data)}
+      </div>
+      <div class="news1-subcol">
+        <h3 class="sub-heading-serif">Shift Pace &amp; Continuity</h3>
+        <p class="lead-copy">${escapeHtml(stopLine)}.</p>
+        <p class="lead-copy">${escapeHtml(paceLine)}</p>
+      </div>
+    </div>
+  </div>
+</section>`;
+}
+
+/** Renders the left 20% priority-files & inspection column for the News2 band. */
+export function renderPriorityLeftColumn(data: MorningReportData): string {
+  const passed =
+    data.sonarGateDetail.status.toUpperCase() === "OK" ||
+    data.sonarGateDetail.status.toUpperCase() === "PASSED";
+  const rawUrl = data.sonarGateDetail.dashboardUrl;
+  const dashboardLink =
+    rawUrl && /^https?:\/\//i.test(rawUrl)
+      ? `<p class="lead-copy"><a href="${escapeHtml(rawUrl)}" target="_blank" rel="noopener noreferrer">Open SonarQube Cloud inspection dashboard &rarr;</a></p>`
       : "";
 
-  return `<div class="front-col">
-  <p class="section-kicker">Night Scorecard</p>
-  <p class="byline">Exact morning tallies</p>
-  <div class="score-row"><span>Weak spots covered</span><strong>${totalCaught} caught</strong></div>
-  <div class="score-row"><span>Bug-catch rate</span><strong>${caughtBefore} &rarr; ${caughtAfter} per 100</strong></div>
-  <div class="score-row"><span>Possible real bugs flagged</span><strong>${data.bugSuspectedItems.length}</strong></div>
-  <div class="score-row"><span>Stumped problems</span><strong>${data.escalatedItems.length}</strong></div>
-  <div class="score-row"><span>Harmless changes skipped</span><strong>${data.equivalentItems.length}</strong></div>
-  <div class="score-row"><span>Remaining unguarded spots</span><strong>${remainingGaps}</strong></div>
-  <div class="score-row"><span>SonarQube's final inspection</span><strong>${escapeHtml(inspectionText)}${safeDashboardLink}</strong></div>
-  <div class="score-row"><span>Safety lock status</span><strong>Active (tests only)</strong></div>
-</div>`;
-}
+  const fileList =
+    data.sonarTriageFiles.length > 0
+      ? `<ul class="plain-list">${data.sonarTriageFiles
+          .slice(0, 6)
+          .map(
+            (f) =>
+              `<li><strong>${escapeHtml(f.filePath)}</strong> (${f.killedItems}/${f.totalItems} covered)</li>`,
+          )
+          .join("")}</ul>`
+      : `<p class="lead-copy">Target files were ordered automatically by uncovered risk.</p>`;
 
-function renderRiskyFilesList(data: MorningReportData): string {
-  if (data.sonarTriageFiles.length === 0) {
-    return `<p>Files were worked in priority order of uncovered risk.</p>`;
-  }
-
-  const items = data.sonarTriageFiles
-    .slice(0, 5)
-    .map(
-      (f) =>
-        `<li><strong>${escapeHtml(f.filePath)}</strong> &mdash; ${f.killedItems} of ${f.totalItems} spots covered</li>`
-    )
-    .join("");
-
-  return `<ul class="plain-list">${items}</ul>`;
-}
-
-function renderSidebarColumn(data: MorningReportData): string {
-  const stopLine = formatShiftStopReason(data);
-  const slowdowns = data.rateLimits.rateLimitBackoffs + data.rateLimits.providerFailovers;
-  const slowdownLine =
-    slowdowns > 0
-      ? `The AI service asked us to slow down ${slowdowns} time${slowdowns === 1 ? "" : "s"} and we waited safely.`
-      : `The AI writer kept a steady pace with zero slowdowns.`;
-
-  const powerLine =
-    data.crashEvents.length > 0
-      ? `There ${data.crashEvents.length === 1 ? "was 1 power cut" : `were ${data.crashEvents.length} power cuts`}; we picked up without losing finished work.`
-      : `Zero unexpected power cuts occurred during the shift.`;
-
-  return `<aside class="front-col sidebar-column" aria-label="Safety and Priorities">
-  <div class="sidebar-box">
-    <h2 class="sidebar-title">Shift Conduct &amp; Pace</h2>
-    <ul class="plain-list">
-      <li>${escapeHtml(stopLine)}.</li>
-      <li>${escapeHtml(slowdownLine)}</li>
-      <li>${escapeHtml(powerLine)}</li>
-      <li>Safety lock: the AI may only touch test files.</li>
-    </ul>
-  </div>
-  <div class="sidebar-box">
-    <h2 class="sidebar-title">Priority Files Checked</h2>
-    ${renderRiskyFilesList(data)}
-  </div>
+  return `<aside class="news2-left" aria-label="Priority files and inspection">
+  ${renderInspectionIllustration(passed)}
+  <h3 class="sub-heading-serif">Files Checked First</h3>
+  <p class="lead-copy">Risky files flagged by static analysis were worked ahead of safer modules:</p>
+  ${fileList}
+  ${dashboardLink}
 </aside>`;
 }
 
-/** Renders the broadsheet masthead, action desk, inverse impact banner, and 3-column lead story. */
+/** Renders Top, Head masthead, Morning Decision box, News1 hero split, and MiddleHead banner. */
 export function renderMasthead(data: MorningReportData): string {
   const dateline = formatDateline(data.publishedAtIso, data.publishedLabel);
-  const headline = escapeHtml(toPlainEnglish(data.headline));
+  const middleText = escapeHtml(buildMiddleBannerText(data));
+  const repoName = data.run.targetRepo.split(/[\\/]/).at(-1) || "project";
 
   return `<header class="masthead" aria-label="The Vigil Morning Edition">
   <div class="masthead-top">
     <div class="masthead-top-left">
-      <span class="edition-tag">Night Shift Broadsheet</span>
-      <span>Main branch untouched &middot; Tests isolated</span>
+      <span class="top-primary">nightdesk@vigil.local &middot; Safety Lock Active</span>
+      <div class="top-links">
+        <span>Target: ${escapeHtml(repoName)}</span>
+        <span>&middot;</span>
+        <span>Main branch untouched</span>
+      </div>
+      <span>Isolated verification branch: ${escapeHtml(toPlainEnglish(data.run.shiftBranch))}</span>
     </div>
     <div class="masthead-top-right">
-      <span>${escapeHtml(dateline)}</span>
+      <span>Automated Night Desk</span>
+      <span class="top-primary">${escapeHtml(dateline)}</span>
       <div class="masthead-controls">
         <button type="button" class="btn" id="theme-toggle">Dark Mode</button>
       </div>
@@ -210,8 +230,10 @@ export function renderMasthead(data: MorningReportData): string {
     <div class="double-rule-line"><span class="rule-heavy"></span><span class="rule-thin"></span></div>
   </div>
 
-  <h1 class="masthead-title">Vigil Morning Edition</h1>
-  <p class="masthead-tagline">Tested while you slept &middot; Safety lock kept all production code untouched</p>
+  <div class="nameplate-wrap">
+    <h1 class="masthead-title">Vigil Morning Edition</h1>
+    <p class="masthead-tagline">Unfolding Overnight Test Findings &amp; Protecting Your Code While You Sleep</p>
+  </div>
 
   <div class="double-rule-close" aria-hidden="true">
     <span class="rule-thin"></span>
@@ -223,25 +245,20 @@ export function renderMasthead(data: MorningReportData): string {
     <div class="edition-index-links">
       <a href="#morning-decision">Morning Decision</a>
       <a href="#front-page">Front Page</a>
+      <a href="#section-escalations">Open Questions</a>
       <a href="#section-timeline">Overnight Timeline</a>
       <a href="#section-fixes">New Tests Added</a>
-      <a href="#section-incidents">Power &amp; Continuity</a>
-      <a href="#section-escalations">Open Questions</a>
       <a href="#fine-print">The Fine Print</a>
     </div>
   </nav>
 </header>
 
 ${renderDecisionBox(data)}
+${renderNews1Hero(data)}
 
-<div class="impact-banner" role="region" aria-label="Main headline">
-  <p class="impact-kicker">Night Desk Dispatch</p>
-  <h2 class="impact-headline">${headline}</h2>
+<hr class="section-rule" />
+<div class="middle-head" role="region" aria-label="Key morning banner">
+  <p class="middle-head-text">${middleText}</p>
 </div>
-
-<section id="front-page" class="front-grid" aria-label="Front Page Lead Story">
-  ${renderLeadColumn(data)}
-  ${renderScorecardColumn(data)}
-  ${renderSidebarColumn(data)}
-</section>`;
+<hr class="section-rule" />`;
 }
