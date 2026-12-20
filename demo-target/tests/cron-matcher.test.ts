@@ -38,4 +38,9 @@ describe("cron-matcher", () => {
   it("rejects invalid tokens in parseNumberStrict", () => {
     expect(() => parseCronExpression("foo * * * *")).toThrow("Invalid cron token: foo");
   });
+
+  it("rejects invalid cron step syntax", () => {
+    // This test should fail if the mutation is active
+    expect(() => parseCronExpression("5/1/2 * * * *")).toThrow("Invalid cron step syntax: 5/1/2");
+  });
 });
