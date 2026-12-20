@@ -44,7 +44,7 @@ function renderCorrectionsMarkdown(data: MorningReportData): string[] {
   const lines: string[] = ["", "## Corrections & Open Questions"];
 
   if (data.bugSuspectedItems.length > 0) {
-    lines.push("", `### Possible Real Bugs in Your Code (${data.bugSuspectedItems.length})`);
+    lines.push("", `### Possible Real Bugs (${data.bugSuspectedItems.length})`);
     for (const item of data.bugSuspectedItems) {
       const reason = toPlainEnglish(
         item.escalationReason ??
@@ -67,7 +67,7 @@ function renderCorrectionsMarkdown(data: MorningReportData): string[] {
 
   if (data.equivalentItems.length > 0) {
     lines.push("", `### Harmless Changes Skipped (${data.equivalentItems.length})`);
-    for (const item of data.equivalentItems.slice(0, 8)) {
+    for (const item of data.equivalentItems.slice(0, 6)) {
       lines.push(
         `- ${toPlainEnglish(item.triageRationale ?? "Harmless change, nothing to test.")} (\`${toPlainEnglish(item.filePath)}:${item.startLine}\`)`,
       );
@@ -78,7 +78,7 @@ function renderCorrectionsMarkdown(data: MorningReportData): string[] {
     lines.push(
       "",
       `### Power Cut Recovery (${data.crashEvents.length})`,
-      `- Picked up exactly where we left off (${data.crashEvents.reduce((s, c) => s + c.completedBeforeCrash, 0)} completed items preserved).`,
+      `- Picked up where we left off (${data.crashEvents.reduce((s, c) => s + c.completedBeforeCrash, 0)} completed checks preserved).`,
     );
   }
 
@@ -88,7 +88,7 @@ function renderCorrectionsMarkdown(data: MorningReportData): string[] {
     data.equivalentItems.length === 0 &&
     data.crashEvents.length === 0
   ) {
-    lines.push("", "Zero open issues or interruptions reported.");
+    lines.push("", "Zero open questions or interruptions.");
   }
 
   return lines;
@@ -102,8 +102,8 @@ function renderFinePrintMarkdown(data: MorningReportData): string[] {
     "",
     `- **Run ID:** \`${data.run.runId}\` (${data.run.status}) | **Branch:** \`${data.run.shiftBranch}\``,
     `- **Duration:** ${data.durationLabel} | **Cost:** ${data.costLabel}`,
-    `- **Bug-Catch Score:** ${data.baselineScore.toFixed(1)}% -> ${data.finalScore.toFixed(1)}% (${data.run.totalMutants} planted bugs scanned, ${data.summary.killedMutants} caught)`,
-    `- **Property Stress Tests:** ${data.fuzzEnabled ? `${data.run.fuzzCrashesFound} strange inputs found, ${data.summary.coveredFuzzCrashes} covered` : "OFF"}`,
+    `- **Stryker Mutation Score:** ${data.baselineScore.toFixed(1)}% -> ${data.finalScore.toFixed(1)}% (${data.run.totalMutants} mutants scanned, ${data.summary.killedMutants} killed)`,
+    `- **fast-check Fuzzing:** ${data.fuzzEnabled ? `${data.run.fuzzCrashesFound} crashes found, ${data.summary.coveredFuzzCrashes} covered` : "OFF"}`,
     `- **Tirion & Omega:** ${data.summary.tirionInvocations} Tirion sessions | Tokens in=${data.summary.tokensIn}, out=${data.summary.tokensOut}, trimmed=${data.summary.tokensTrimmed} | Diff Guard blocked=${data.summary.diffGuardViolations}`,
     `- **SonarQube Inspection:** status=\`${gate.status}\` | mergeReady=\`${String(gate.mergeReady ?? false)}\` | analysis=\`${gate.analysisId ?? "n/a"}\` | ceTask=\`${gate.ceTaskId ?? "n/a"}\` | commit=\`${gate.commitSha?.slice(0, 7) ?? "n/a"}\``,
     `- **Rate Limits:** \`429\` Backoffs=${data.rateLimits.rateLimitBackoffs} | Failovers=${data.rateLimits.providerFailovers}`,
@@ -129,22 +129,22 @@ function renderFinePrintMarkdown(data: MorningReportData): string[] {
 }
 
 /**
- * Renders the concise plain-English Markdown companion report (`runs/morning-report.md`).
+ * Renders the concise plain-English Markdown companion report matching the Morning Edition.
  */
 export function renderMarkdownReport(data: MorningReportData): string {
   const decision = resolveMorningDecision(data);
-  const dateline = formatDateline(data.publishedAtIso, data.publishedLabel, 1);
+  const dateline = formatDateline(data.publishedAtIso, data.publishedLabel);
   const beforeCatch = Math.round(data.baselineScore);
   const afterCatch = Math.round(data.finalScore);
 
-  return [
+  const lines: string[] = [
     "# The Vigil Morning Edition",
     "",
     `_${dateline}_`,
     "",
-    `## **${data.headline}**`,
+    `## **${toPlainEnglish(data.headline)}**`,
     "",
-    data.executiveDeck,
+    toPlainEnglish(data.executiveDeck),
     "",
     "## What Should I Do This Morning?",
     "",
@@ -157,5 +157,8 @@ export function renderMarkdownReport(data: MorningReportData): string {
     ...renderFixedMarkdown(data),
     ...renderCorrectionsMarkdown(data),
     ...renderFinePrintMarkdown(data),
-  ].join("\n");
+    "",
+  ];
+
+  return lines.join("\n");
 }

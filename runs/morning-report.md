@@ -1,6 +1,6 @@
 # The Vigil Morning Edition
 
-_Sunday, December 20, 2026 · Edition No. 1 · Printed at 06:38 UTC_
+_Sunday, December 20, 2026 · Edition No. 1 · Printed at 06:50 UTC_
 
 ## **33 weak spots covered before daily AI limit ran out.**
 
@@ -781,7 +781,7 @@ index f01e3fe..bb03b53 100644
 
 ## Corrections & Open Questions
 
-### Possible Real Bugs in Your Code (4)
+### Possible Real Bugs (4)
 - Triage flagged suspected production bug: The shrunk input '*/0' provides a step value of 0. The code parses step as an integer and checks step <= 0, throwing a RangeError. However, the expandRange loop with step = 0 runs a loop condition 'v <= end' where 'v += step' results in an infinite loop or failure to terminate because v never increments. The property-based test failed due to an infinite loop or assertion violation when encountering step zero. (`src/cron-matcher.ts:81`)
 - Triage flagged suspected production bug: The property-based test provided a null pricing context object (items: [], context: null), leading to a TypeError when the function attempts to access properties of context (e.g., context.taxRateBps). This indicates a missing defensive null check or contract validation on the context parameter in production logic. (`src/pricing-engine.ts:180`)
 - Triage flagged suspected production bug: The property stress-test test crashed because calculateTierDiscount attempts to index TIER_DISCOUNT_BPS using an invalid string input (empty string or arbitrary non-tier values), causing undefined lookups or NaN errors down the line. The function expects a validated CustomerTier type, but lacks runtime type guard validation for the tier parameter. (`src/pricing-engine.ts:53`)
@@ -811,8 +811,8 @@ index f01e3fe..bb03b53 100644
 
 - **Run ID:** `vigil-2026-12-19T17-17-50` (STOPPED_QUOTA_EXHAUSTED) | **Branch:** `vigil/vigil-2026-12-19T17-17-50`
 - **Duration:** 1h 31m | **Cost:** $0.00 (FREE TIER)
-- **Bug-Catch Score:** 52.2% -> 54.9% (1000 planted bugs scanned, 27 caught)
-- **Property Stress Tests:** 12 strange inputs found, 6 covered
+- **Stryker Mutation Score:** 52.2% -> 54.9% (1000 mutants scanned, 27 killed)
+- **fast-check Fuzzing:** 12 crashes found, 6 covered
 - **Tirion & Omega:** 73 Tirion sessions | Tokens in=4973764, out=50759, trimmed=3232663 | Diff Guard blocked=0
 - **SonarQube Inspection:** status=`OK` | mergeReady=`true` | analysis=`d0a57a77-e7d1-4b4b-8825-484de69069c5` | ceTask=`AaKPpFb2mAPKbdyxqybP` | commit=`6f72300`
 - **Rate Limits:** `429` Backoffs=2 | Failovers=2

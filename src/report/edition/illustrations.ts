@@ -1,103 +1,186 @@
+import type { MorningReportData } from "../generator.js";
+import { escapeHtml } from "./escape.js";
+
+function clampPct(value: number): number {
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+function renderCaption(caption: string): string {
+  return `<figcaption class="fig-caption"><span>${escapeHtml(caption)}</span><span class="fig-credit">Illustration: Night Desk</span></figcaption>`;
+}
+
 /**
- * Self-contained monochrome & spot-accent broadsheet editorial illustrations
- * rendered purely via inline SVG (zero external network or asset fetches).
+ * Lead wide figure (500px tall on desktop, preserveAspectRatio="xMidYMid slice"):
+ * before/after bug-catch rate engraved bar strip + halftone progress grid.
  */
+export function renderLeadWideIllustration(data: MorningReportData): string {
+  const before = clampPct(data.baselineScore);
+  const after = clampPct(data.finalScore);
+  const added = data.killedMutants.length + data.fuzzFixes.length;
+  const remaining = Math.max(
+    0,
+    data.run.baselineSurvived - data.killedMutants.length - data.equivalentItems.length,
+  );
+  const beforeW = Math.round((before / 100) * 460);
+  const afterW = Math.round((after / 100) * 460);
+  const stepSquares = Array.from({ length: 20 }, (_, i) => {
+    const x = 44 + i * 28;
+    const filled = (i + 1) * 5 <= after;
+    const wasFilled = (i + 1) * 5 <= before;
+    const fill = filled ? (wasFilled ? "currentColor" : "var(--accent)") : "none";
+    return `<rect x="${x}" y="352" width="18" height="28" fill="${fill}" stroke="currentColor" stroke-width="1.4" />`;
+  }).join("");
 
-/** Wide hero woodcut-style plate showing night-desk verification watch and printing press gears. */
-export function renderNightWatchIllustration(
-  caughtCount: number,
-  beforeRate: number,
-  afterRate: number,
-): string {
-  return `<figure class="editorial-figure editorial-hero-figure">
-  <svg viewBox="0 0 640 310" class="editorial-svg" role="img" aria-label="Illustrated night desk verifying tests while main branch sleeps">
+  return `<figure class="data-figure data-figure-lead">
+  <svg viewBox="0 0 640 500" preserveAspectRatio="xMidYMid slice" class="data-svg data-svg-lead" role="img" aria-label="Bug-catch rate increased from ${before}% to ${after}% across ${added} fixes">
     <defs>
-      <pattern id="halftone-dots" width="8" height="8" patternUnits="userSpaceOnUse">
-        <circle cx="2" cy="2" r="1.2" fill="currentColor" opacity="0.22" />
-        <circle cx="6" cy="6" r="1.2" fill="currentColor" opacity="0.16" />
+      <pattern id="engraved-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="1.6" />
       </pattern>
-      <pattern id="woodcut-lines" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)">
-        <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="1.1" opacity="0.2" />
+      <pattern id="halftone-grid" width="8" height="8" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.1" fill="currentColor" opacity="0.22" />
       </pattern>
     </defs>
-    <rect x="2" y="2" width="636" height="306" fill="url(#halftone-dots)" stroke="currentColor" stroke-width="2" />
-    <rect x="10" y="10" width="620" height="290" fill="none" stroke="currentColor" stroke-width="1" />
+    <rect x="0" y="0" width="640" height="500" fill="url(#halftone-grid)" />
+    <line x1="24" y1="56" x2="616" y2="56" stroke="currentColor" stroke-width="2" />
+    <text x="24" y="42" font-family="Times New Roman, serif" font-weight="700" font-size="22" fill="currentColor">NIGHT CATCH-RATE PLATE: BEFORE VS. MORNING</text>
 
-    <!-- Night sky & crescent moon -->
-    <rect x="22" y="22" width="596" height="170" fill="url(#woodcut-lines)" stroke="currentColor" stroke-width="1.2" />
-    <circle cx="105" cy="78" r="28" fill="var(--accent)" opacity="0.88" />
-    <circle cx="118" cy="70" r="24" fill="var(--paper)" />
-    <circle cx="210" cy="48" r="2.2" fill="currentColor" />
-    <circle cx="290" cy="62" r="1.8" fill="currentColor" />
-    <circle cx="515" cy="54" r="2.4" fill="currentColor" />
-    <circle cx="562" cy="84" r="1.7" fill="currentColor" />
+    <text x="24" y="106" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="14" fill="currentColor">LAST NIGHT BASELINE (${before} OF 100 CAUGHT)</text>
+    <rect x="24" y="120" width="460" height="44" fill="none" stroke="currentColor" stroke-width="2" />
+    <rect x="24" y="120" width="${beforeW}" height="44" fill="none" stroke="currentColor" stroke-width="3" />
+    <text x="498" y="150" font-family="Times New Roman, serif" font-weight="700" font-size="30" fill="currentColor">${before}%</text>
 
-    <!-- Printing press / desk silhouette -->
-    <rect x="46" y="192" width="548" height="16" fill="var(--charcoal)" />
-    <rect x="180" y="108" width="280" height="84" fill="var(--paper-card)" stroke="currentColor" stroke-width="2.2" />
-    <line x1="196" y1="128" x2="345" y2="128" stroke="currentColor" stroke-width="3" />
-    <line x1="196" y1="144" x2="320" y2="144" stroke="currentColor" stroke-width="1.6" />
-    <line x1="196" y1="158" x2="340" y2="158" stroke="currentColor" stroke-width="1.6" />
-    <line x1="196" y1="172" x2="295" y2="172" stroke="currentColor" stroke-width="1.6" />
+    <text x="24" y="214" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="14" fill="currentColor">THIS MORNING RESULT (${after} OF 100 CAUGHT)</text>
+    <rect x="24" y="228" width="460" height="44" fill="none" stroke="currentColor" stroke-width="2" />
+    <rect x="24" y="228" width="${afterW}" height="44" fill="url(#engraved-hatch)" stroke="currentColor" stroke-width="2.5" />
+    <text x="498" y="258" font-family="Times New Roman, serif" font-weight="700" font-size="30" fill="var(--accent)">${after}%</text>
 
-    <!-- Magnifying lens & stamp seal on sheet -->
-    <circle cx="404" cy="146" r="24" fill="var(--paper)" stroke="currentColor" stroke-width="2.8" />
-    <line x1="421" y1="163" x2="444" y2="184" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" />
-    <path d="M394 146 l7 7 l14 -15" fill="none" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+    <line x1="24" y1="306" x2="616" y2="306" stroke="currentColor" stroke-width="1" />
+    <text x="24" y="334" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="13" fill="currentColor">EVERY BLOCK = 5% BUGS CAUGHT (ORANGE = NEWLY COVERED OVERNIGHT)</text>
+    ${stepSquares}
 
-    <!-- Press roller gears -->
-    <circle cx="110" cy="148" r="32" fill="var(--paper)" stroke="currentColor" stroke-width="2.4" />
-    <circle cx="110" cy="148" r="12" fill="var(--charcoal)" />
-    <circle cx="528" cy="148" r="28" fill="var(--paper)" stroke="currentColor" stroke-width="2.4" />
-    <circle cx="528" cy="148" r="10" fill="var(--accent)" />
-
-    <!-- Bottom editorial caption strip inside plate -->
-    <rect x="22" y="218" width="596" height="68" fill="var(--paper-card)" stroke="currentColor" stroke-width="1.4" />
-    <text x="42" y="245" font-family="Georgia, serif" font-weight="700" font-size="14" fill="currentColor">NIGHT DESK DISPATCH PLATE NO. 1</text>
-    <text x="42" y="268" font-family="Arial, sans-serif" font-size="13" fill="currentColor">${caughtCount} weak spots sealed overnight · Bug-catch rate moved ${beforeRate}% → ${afterRate}% · Main branch untouched</text>
+    <line x1="24" y1="414" x2="616" y2="414" stroke="currentColor" stroke-width="1.5" />
+    <text x="24" y="446" font-family="Times New Roman, serif" font-weight="700" font-size="24" fill="currentColor">${added} CLOSED</text>
+    <text x="210" y="446" font-family="Times New Roman, serif" font-weight="700" font-size="24" fill="currentColor">${data.bugSuspectedItems.length} FLAGGED</text>
+    <text x="408" y="446" font-family="Times New Roman, serif" font-weight="700" font-size="24" fill="currentColor">${remaining} REMAINING</text>
   </svg>
-  <figcaption class="editorial-caption">Illustration: Isolated test bench verifying new checks while your main app stays locked.</figcaption>
+  ${renderCaption(`Measured overnight bug-catch progress (${before}% to ${after}%) across ${data.run.totalMutants} checked paths.`)}
 </figure>`;
 }
 
-/** Portrait woodcut-style Safety Lock plate matching News1 center column slot. */
-export function renderSafetyLockIllustration(): string {
-  return `<figure class="editorial-figure">
-  <svg viewBox="0 0 260 220" class="editorial-svg" role="img" aria-label="Safety lock illustration protecting production code">
-    <defs>
-      <pattern id="vault-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="1" opacity="0.22" />
-      </pattern>
-    </defs>
-    <rect x="2" y="2" width="256" height="216" fill="url(#vault-hatch)" stroke="currentColor" stroke-width="2" />
-    <rect x="18" y="18" width="224" height="184" fill="var(--paper-card)" stroke="currentColor" stroke-width="1.4" />
-    <path d="M98 92 V70 a32 32 0 0 1 64 0 V92" fill="none" stroke="currentColor" stroke-width="5" />
-    <rect x="82" y="90" width="96" height="72" rx="4" fill="var(--charcoal)" stroke="currentColor" stroke-width="2" />
-    <circle cx="130" cy="120" r="9" fill="var(--paper)" />
-    <rect x="126" y="124" width="8" height="18" fill="var(--paper)" />
-    <text x="130" y="186" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="12" fill="var(--accent)">TESTS ONLY · CODE LOCKED</text>
+/**
+ * Centered portrait figure (240x320) inside lead middle column: dot-matrix breakdown
+ * of overnight item outcomes drawn strictly in ink on paper.
+ */
+export function renderPortraitDotMatrix(data: MorningReportData): string {
+  const fixed = data.killedMutants.length + data.fuzzFixes.length;
+  const bugs = data.bugSuspectedItems.length;
+  const stumped = data.escalatedItems.length;
+  const skipped = data.equivalentItems.length;
+  const total = Math.max(1, fixed + bugs + stumped + skipped);
+
+  const cells = 24;
+  const fixedCells = Math.round((fixed / total) * cells);
+  const bugCells = Math.round((bugs / total) * cells);
+  const dots = Array.from({ length: cells }, (_, idx) => {
+    const col = idx % 4;
+    const row = Math.floor(idx / 4);
+    const x = 38 + col * 48;
+    const y = 62 + row * 34;
+    const isFixed = idx < fixedCells;
+    const isBug = idx >= fixedCells && idx < fixedCells + bugCells;
+    if (isFixed) {
+      return `<rect x="${x}" y="${y}" width="26" height="20" fill="currentColor" stroke="currentColor" stroke-width="1.5" />`;
+    }
+    if (isBug) {
+      return `<rect x="${x}" y="${y}" width="26" height="20" fill="var(--accent)" stroke="currentColor" stroke-width="1.5" />`;
+    }
+    return `<rect x="${x}" y="${y}" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1.5" />`;
+  }).join("");
+
+  return `<figure class="data-figure data-figure-portrait">
+  <svg viewBox="0 0 240 320" width="240" height="320" class="data-svg" role="img" aria-label="Proportion matrix of ${fixed} fixed, ${bugs} suspected bugs, ${stumped} stumped">
+    <text x="14" y="26" font-family="Times New Roman, serif" font-weight="700" font-size="14" fill="currentColor">NIGHT TALLY MATRIX</text>
+    <line x1="14" y1="36" x2="226" y2="36" stroke="currentColor" stroke-width="1.5" />
+    ${dots}
+    <line x1="14" y1="276" x2="226" y2="276" stroke="currentColor" stroke-width="1" />
+    <text x="14" y="294" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="currentColor">Solid=${fixed} Fixed | Accent=${bugs} Flagged</text>
+    <text x="14" y="310" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="currentColor">Open=${stumped} Stumped + ${skipped} Harmless</text>
   </svg>
-  <figcaption class="editorial-caption">Every overnight commit touches test files only; app code cannot change.</figcaption>
+  ${renderCaption("Proportional outcomes across all finished checks.")}
 </figure>`;
 }
 
-/** Inspection press plate for News2 left & right columns. */
-export function renderInspectionIllustration(passed: boolean): string {
-  const stampLabel = passed ? "INSPECTION PASSED" : "REVIEW REQUIRED";
-  const accentColor = passed ? "var(--ok-ink)" : "var(--accent)";
+/**
+ * Grayscale boxed sidebar figure (500x375): attention breakdown of flagged bugs & stumped items.
+ */
+export function renderSidebarGrayscaleChart(data: MorningReportData): string {
+  const bugs = data.bugSuspectedItems.length;
+  const stumped = data.escalatedItems.length;
+  const skipped = data.equivalentItems.length;
+  const peak = Math.max(1, bugs, stumped, skipped);
+  const wBugs = Math.round((bugs / peak) * 300);
+  const wStumped = Math.round((stumped / peak) * 300);
+  const wSkipped = Math.round((skipped / peak) * 300);
 
-  return `<figure class="editorial-figure">
-  <svg viewBox="0 0 320 175" class="editorial-svg" role="img" aria-label="Morning inspection stamp graphic">
-    <rect x="2" y="2" width="316" height="171" fill="var(--paper-alt)" stroke="currentColor" stroke-width="2" />
-    <line x1="20" y1="36" x2="210" y2="36" stroke="currentColor" stroke-width="2.5" />
-    <line x1="20" y1="54" x2="180" y2="54" stroke="currentColor" stroke-width="1.4" />
-    <line x1="20" y1="70" x2="205" y2="70" stroke="currentColor" stroke-width="1.4" />
-    <line x1="20" y1="86" x2="160" y2="86" stroke="currentColor" stroke-width="1.4" />
-    <g transform="translate(215 92) rotate(-10)">
-      <rect x="-78" y="-22" width="156" height="44" fill="var(--paper)" stroke="${accentColor}" stroke-width="3" />
-      <text x="0" y="5" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="12.5" fill="${accentColor}">${stampLabel}</text>
-    </g>
-    <text x="20" y="150" font-family="Arial, sans-serif" font-size="11.5" fill="currentColor">Verified against independent quality checks</text>
+  return `<figure class="data-figure data-figure-grayscale">
+  <svg viewBox="0 0 500 375" class="data-svg" role="img" aria-label="Attention items: ${bugs} suspected bugs, ${stumped} stumped, ${skipped} harmless">
+    <defs>
+      <pattern id="gray-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="1.8" />
+      </pattern>
+    </defs>
+    <text x="20" y="36" font-family="Times New Roman, serif" font-weight="700" font-size="20" fill="currentColor">ITEMS WAITING FOR A HUMAN</text>
+    <line x1="20" y1="48" x2="480" y2="48" stroke="currentColor" stroke-width="2" />
+
+    <text x="20" y="96" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="14" fill="currentColor">POSSIBLE REAL BUGS (${bugs})</text>
+    <rect x="20" y="108" width="300" height="36" fill="none" stroke="currentColor" stroke-width="1.5" />
+    <rect x="20" y="108" width="${wBugs}" height="36" fill="currentColor" />
+
+    <text x="20" y="186" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="14" fill="currentColor">STUMPED TWICE (${stumped})</text>
+    <rect x="20" y="198" width="300" height="36" fill="none" stroke="currentColor" stroke-width="1.5" />
+    <rect x="20" y="198" width="${wStumped}" height="36" fill="url(#gray-hatch)" stroke="currentColor" stroke-width="1.5" />
+
+    <text x="20" y="276" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="14" fill="currentColor">HARMLESS SKIPPED (${skipped})</text>
+    <rect x="20" y="288" width="300" height="36" fill="none" stroke="currentColor" stroke-width="1.5" />
+    <rect x="20" y="288" width="${wSkipped}" height="36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 4" />
   </svg>
+  ${renderCaption("Monochrome review load queued for your morning scan.")}
+</figure>`;
+}
+
+/**
+ * Story figure (500x275): bar strip or sparkline built strictly from each bottom story's metrics.
+ */
+export function renderStoryBarIllustration(params: {
+  readonly title: string;
+  readonly bars: readonly { readonly label: string; readonly value: number }[];
+  readonly caption: string;
+  readonly accentLast?: boolean;
+}): string {
+  const maxVal = Math.max(1, ...params.bars.map((b) => b.value));
+  const rowHeight = 46;
+  const rowsSvg = params.bars
+    .slice(0, 4)
+    .map((bar, idx) => {
+      const y = 66 + idx * rowHeight;
+      const width = Math.max(4, Math.round((bar.value / maxVal) * 260));
+      const useAccent = params.accentLast && idx === params.bars.length - 1;
+      const fill = useAccent ? "var(--accent)" : "currentColor";
+      return `
+      <text x="18" y="${y + 18}" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="13" fill="currentColor">${escapeHtml(bar.label)}</text>
+      <rect x="195" y="${y}" width="260" height="24" fill="none" stroke="currentColor" stroke-width="1.4" />
+      <rect x="195" y="${y}" width="${width}" height="24" fill="${fill}" />
+      <text x="466" y="${y + 18}" font-family="Times New Roman, serif" font-weight="700" font-size="16" fill="currentColor">${bar.value}</text>`;
+    })
+    .join("");
+
+  return `<figure class="data-figure data-figure-story">
+  <svg viewBox="0 0 500 275" class="data-svg" role="img" aria-label="${escapeHtml(params.title)}">
+    <text x="18" y="32" font-family="Times New Roman, serif" font-weight="700" font-size="18" fill="currentColor">${escapeHtml(params.title)}</text>
+    <line x1="18" y1="44" x2="482" y2="44" stroke="currentColor" stroke-width="1.5" />
+    ${rowsSvg}
+  </svg>
+  ${renderCaption(params.caption)}
 </figure>`;
 }

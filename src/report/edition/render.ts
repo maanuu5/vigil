@@ -1,23 +1,18 @@
 import type { MorningReportData } from "../generator.js";
 import { escapeHtml } from "./escape.js";
-import { renderClosingAppendix, renderEscalationsFront } from "./escalations.js";
+import {
+  renderBottomStoriesBand,
+  renderNeedsYourEyesSidebar,
+  renderStopPressAndFinale,
+} from "./escalations.js";
 import { renderFixes } from "./fixes.js";
-import { renderIncidents } from "./incidents.js";
-import { renderMasthead, renderPriorityLeftColumn } from "./masthead.js";
+import { renderMasthead } from "./masthead.js";
+import { toPlainEnglish } from "./plain-language.js";
 import { BROADSHEET_CSS } from "./styles.js";
 import { renderTimeline } from "./timeline.js";
 
 const CLIENT_INTERACTIVITY_JS = `
 (function() {
-  var root = document.documentElement;
-  var toggle = document.getElementById("theme-toggle");
-  if (toggle) {
-    toggle.addEventListener("click", function() {
-      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      toggle.textContent = next === "dark" ? "Newsprint Light" : "Dark Mode";
-    });
-  }
   document.querySelectorAll(".copy-btn").forEach(function(btn) {
     btn.addEventListener("click", function() {
       var text = btn.getAttribute("data-copy") || "";
@@ -47,10 +42,6 @@ const CLIENT_INTERACTIVITY_JS = `
       if (!targetId) return;
       var el = document.getElementById(targetId);
       if (!el) return;
-      var closedArchive = el.closest("details");
-      if (closedArchive && !closedArchive.open) {
-        closedArchive.open = true;
-      }
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       el.classList.add("highlight-target");
       setTimeout(function() { el.classList.remove("highlight-target"); }, 2200);
@@ -60,34 +51,42 @@ const CLIENT_INTERACTIVITY_JS = `
 `;
 
 /**
- * Assembles the self-contained single-file Vigil Morning Edition broadsheet HTML document.
+ * Assembles the self-contained single-file Vigil Morning Edition broadsheet HTML document
+ * inside a single <main class="sheet"> element with zero external URLs or files.
  */
 export function renderBroadsheetHtml(data: MorningReportData): string {
+  const railHtml = renderTimeline(data);
+  const middleLayout = railHtml
+    ? `<section class="middle-section" aria-label="Night Log, Fixes, and Open Questions">
+      ${railHtml}
+      <div class="middle-main">
+        ${renderFixes(data)}
+        ${renderNeedsYourEyesSidebar(data)}
+      </div>
+    </section>`
+    : `<section class="middle-section" style="grid-template-columns:minmax(0,1fr);" aria-label="Fixes and Open Questions">
+      <div class="middle-main">
+        ${renderFixes(data)}
+        ${renderNeedsYourEyesSidebar(data)}
+      </div>
+    </section>`;
+
   return `<!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>The Vigil Morning Edition &middot; ${escapeHtml(data.run.runId)}</title>
+  <title>The Vigil Morning Edition &middot; ${escapeHtml(toPlainEnglish(data.run.runId))}</title>
   <style>${BROADSHEET_CSS}</style>
 </head>
 <body>
-  <a class="skip-link" href="#front-page">Skip to Front Page</a>
+  <a class="skip-link" href="#front-page">Skip to Lead Story</a>
   <main class="sheet">
     ${renderMasthead(data)}
-    <section class="news2-layout" aria-label="Inspection, Questions, and Overnight Log">
-      ${renderPriorityLeftColumn(data)}
-      <div class="news2-main">
-        <div class="news2-center">${renderEscalationsFront(data)}</div>
-        <aside class="news2-right-box" aria-label="Overnight Timeline and Continuity">
-          ${renderTimeline(data)}
-          ${renderIncidents(data)}
-        </aside>
-      </div>
-    </section>
+    ${middleLayout}
     <hr class="section-rule" />
-    ${renderFixes(data)}
-    ${renderClosingAppendix(data)}
+    ${renderBottomStoriesBand(data)}
+    ${renderStopPressAndFinale(data)}
   </main>
   <script>${CLIENT_INTERACTIVITY_JS}</script>
 </body>

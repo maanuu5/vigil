@@ -1,16 +1,16 @@
 import type { ShiftLogEntry } from "../../logging/logger.js";
 import type { MorningReportData } from "../generator.js";
 import { escapeHtml } from "./escape.js";
-import { toFrontDomId } from "./plain-language.js";
+import { toFrontDomId, toPlainEnglish } from "./plain-language.js";
 
 function classifyTick(entry: ShiftLogEntry): { readonly cssClass: string; readonly label: string } {
   if (entry.event === "crash_recovered") {
-    return { cssClass: "tick-power", label: "Power cut, picked up where left off" };
+    return { cssClass: "tick-power", label: "Power cut, picked up where it left off" };
   }
   if (
     entry.event === "mutant_killed" ||
-    entry.event === "item_verified" ||
-    entry.event === "fuzz_covered"
+    entry.event === "fuzz_covered" ||
+    entry.event === "patch_verified"
   ) {
     return { cssClass: "tick-fix", label: "Weak spot caught" };
   }
@@ -25,73 +25,70 @@ function isTimelineInteresting(entry: ShiftLogEntry): boolean {
     entry.event === "crash_recovered" ||
     entry.event === "mutant_killed" ||
     entry.event === "fuzz_covered" ||
-    entry.event === "item_verified" ||
-    entry.event === "triage_equivalent" ||
-    entry.event === "verification_failed" ||
+    entry.event === "triage_bug_suspected" ||
     entry.event === "rate_limit_wait" ||
-    entry.event === "provider_failover" ||
     entry.event === "rate_limit_failover" ||
-    entry.event === "bug_suspected"
+    entry.event === "provider_failover" ||
+    entry.event === "sonar_gate_passed" ||
+    entry.event === "sonar_gate_failed"
   );
 }
 
-function computePositionPct(tsIso: string, startMs: number, spanMs: number): number {
-  const ts = Date.parse(tsIso);
-  if (!Number.isFinite(ts) || spanMs <= 0) {
+function formatClockTime(iso: string): string {
+  const tIdx = iso.indexOf("T");
+  if (tIdx >= 0 && iso.length >= tIdx + 6) {
+    return iso.slice(tIdx + 1, tIdx + 6);
+  }
+  return iso.slice(0, 16);
+}
+
+function computePositionPercent(ts: string, startMs: number, spanMs: number): number {
+  const tMs = Date.parse(ts);
+  if (Number.isNaN(tMs) || Number.isNaN(startMs) || spanMs <= 0) {
     return 50;
   }
-  const pct = ((ts - startMs) / spanMs) * 100;
-  return Math.max(2, Math.min(98, Math.round(pct * 10) / 10));
-}
-
-function targetDomId(entry: ShiftLogEntry): string {
-  if (entry.event === "crash_recovered") {
-    return "section-incidents";
-  }
-  if (entry.itemId) {
-    return toFrontDomId(entry.itemId);
-  }
-  return "section-escalations";
-}
-
-function formatTimeOnly(tsIso: string): string {
-  const d = new Date(tsIso);
-  if (Number.isNaN(d.getTime())) {
-    return tsIso;
-  }
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mm = String(d.getUTCMinutes()).padStart(2, "0");
-  return `${hh}:${mm} UTC`;
+  return Math.max(2, Math.min(98, Math.round(((tMs - startMs) / spanMs) * 100)));
 }
 
 /**
- * Renders the plain-English overnight activity bar (clickable marks jump to items below).
+ * Renders the narrow left Night Log timeline rail with short timestamped lines.
  */
 export function renderTimeline(data: MorningReportData): string {
   const startMs = Date.parse(data.run.startedAt);
-  const endMs = data.run.finishedAt
-    ? Date.parse(data.run.finishedAt)
-    : Date.parse(data.publishedAtIso);
-  const spanMs = Math.max(1, endMs - startMs);
+  const endMs = Date.parse(data.run.finishedAt ?? data.publishedAtIso);
+  const spanMs = Math.max(1000, endMs - startMs);
+  const interesting = data.timelineEvents.filter(isTimelineInteresting);
 
-  const ticks = data.timelineEvents.filter(isTimelineInteresting).map((entry) => {
-    const kind = classifyTick(entry);
-    const pct = computePositionPct(entry.ts, startMs, spanMs);
-    const target = targetDomId(entry);
-    const clock = formatTimeOnly(entry.ts);
-    const title = `${clock} · ${kind.label}`;
-    return `<button type="button" class="tick ${kind.cssClass}" style="left:${pct}%" data-target="${escapeHtml(target)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"></button>`;
-  });
+  if (interesting.length === 0) {
+    return "";
+  }
+
+  const ticks = interesting
+    .map((entry) => {
+      const kind = classifyTick(entry);
+      const pct = computePositionPercent(entry.ts, startMs, spanMs);
+      const target = entry.itemId ? toFrontDomId(entry.itemId) : "section-fixes";
+      const plainSummary = toPlainEnglish(entry.message);
+      return `<button type="button" class="tick ${kind.cssClass}" style="left:${pct}%" data-target="${escapeHtml(target)}" title="${escapeHtml(`${kind.label}: ${plainSummary}`)}" aria-label="${escapeHtml(`${kind.label}: ${plainSummary}`)}"></button>`;
+    })
+    .join("");
+
+  const listItems = interesting
+    .slice(0, 12)
+    .map((entry) => {
+      const hhmm = formatClockTime(entry.ts);
+      const kind = classifyTick(entry);
+      const msg = toPlainEnglish(entry.message);
+      const shortMsg = msg.length <= 72 ? msg : `${msg.slice(0, 69)}...`;
+      return `<li><strong>${escapeHtml(hhmm)}</strong> &middot; ${escapeHtml(kind.label)}<br /><span>${escapeHtml(shortMsg)}</span></li>`;
+    })
+    .join("");
 
   return `
-<section id="section-timeline" class="section-block">
-  <p class="sec-kicker">Night Chronicle</p>
-  <h2 class="section-heading">Hour-by-Hour Night Log</h2>
-  <div class="timeline-bar" role="region" aria-label="Overnight activity bar">${ticks.join("")}</div>
-  <div class="timeline-legend">
-    <span>Started: ${escapeHtml(formatTimeOnly(data.run.startedAt))}</span>
-    <span>Solid = Caught gap · Dotted = Harmless change · Striped = Slowdown pause · Red = Power-cut pickup</span>
-    <span>Ended: ${escapeHtml(formatTimeOnly(data.run.finishedAt ?? data.publishedAtIso))}</span>
-  </div>
-</section>`;
+<aside id="section-timeline" class="middle-rail" aria-label="Overnight Timeline">
+  <p class="kicker">Chronology</p>
+  <h2 class="rail-headline">Night Log</h2>
+  <div class="timeline-bar" role="region" aria-label="Overnight activity bar">${ticks}</div>
+  <ul class="timeline-list">${listItems}</ul>
+</aside>`;
 }
