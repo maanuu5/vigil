@@ -1,6 +1,8 @@
+import { PAPER_TEXTURE_CSS_URL } from "./paper-texture.js";
+
 /**
  * Self-contained broadsheet styles modeled directly on The Daily Crimes layout:
- * aged paper texture (#dcd6cb / #E9E4DB) framed in #18181b, double 5px+2px rules,
+ * exact texture.webp paper texture framed in #18181b, double 5px+2px rules,
  * burnt-orange #B93C12 accent, Old English nameplate/TheEnd, Times New Roman bold
  * headings + .high drop caps, condensed MiddleHead banner, and crisp legible
  * sans-serif normal body text. Zero external network or asset fetches.
@@ -103,11 +105,17 @@ body {
   margin: 0 auto;
   padding: 18px 26px 34px;
   background-color: var(--paper);
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.065'/%3E%3C/svg%3E");
+  background-image: url("${PAPER_TEXTURE_CSS_URL}");
+  background-repeat: repeat;
   color: var(--ink);
   min-height: 100vh;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="dark"] .sheet {
+  background-image:
+    linear-gradient(rgba(18, 17, 15, 0.88), rgba(18, 17, 15, 0.88)),
+    url("${PAPER_TEXTURE_CSS_URL}");
 }
 
 a {
