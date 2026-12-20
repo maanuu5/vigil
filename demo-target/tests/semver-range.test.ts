@@ -52,4 +52,8 @@ describe("semver-range", () => {
     expect(satisfiesRange("1.2.9", "~1.2.3")).toBe(true);
     expect(satisfiesRange("1.3.0", "~1.2.3")).toBe(false);
   });
+
+  it("ensures >=2.0.0 rejects 1.0.0", () => {
+    expect(satisfiesRange("1.0.0", ">=2.0.0")).toBe(false);
+  });
 });
