@@ -36,6 +36,11 @@ describe("cron-matcher", () => {
     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
   });
 
+  it("rejects value out of bounds for day-of-month", () => {
+    // Day-of-month has min 1. Expect RangeError for '0'
+    expect(() => parseCronExpression("0 0 0 * *")).toThrow(RangeError);
+  });
+
   it("classifies specific daily density", () => {
     // "0-22 * * * *" -> dailyHits = (23 minutes) * (24 hours) = 552.
     // Wait, my mental math was wrong.
