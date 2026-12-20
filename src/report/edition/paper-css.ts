@@ -1,8 +1,8 @@
 export const PAPER_CSS = `
 :root {
   --paper: #dad7cc;
-  --desk: #18181b;
-  --ink: #27272a;
+  --desk: #111113;
+  --ink: #141414;
 }
 
 body {

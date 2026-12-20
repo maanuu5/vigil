@@ -89,6 +89,7 @@ export function renderMasthead(data: MorningReportData): string {
   );
   const inspectionText = formatPlainInspectionStatus(data.sonarGateDetail.status);
   const safeRunLabel = escapeHtml(toPlainEnglish(data.run.runId));
+  const downloadName = escapeHtml(`${toPlainEnglish(data.run.runId)}-morning-edition.html`);
   const priorityList =
     data.sonarTriageFiles.length > 0
       ? data.sonarTriageFiles
@@ -106,6 +107,10 @@ export function renderMasthead(data: MorningReportData): string {
     <div class="info-right">
       <span class="info-date">${escapeHtml(dateline)}</span>
       <span>Cost: ${escapeHtml(toPlainEnglish(data.costLabel))}</span>
+      <div class="info-actions">
+        <button type="button" class="btn" id="download-btn" data-filename="${downloadName}">Download</button>
+        <button type="button" class="btn" id="print-btn">Print</button>
+      </div>
     </div>
   </div>
 

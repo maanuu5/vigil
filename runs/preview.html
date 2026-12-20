@@ -7,16 +7,17 @@
   <style>
 :root {
   --paper: #dad7cc;
-  --desk: #18181b;
-  --ink: #27272a;
-  --ink-strong: #1b1b1b;
-  --ink-soft: rgba(39, 39, 42, 0.25);
-  --rule-border: #3f3f46;
-  --paper-alt: rgba(255, 255, 255, 0.22);
-  --accent: #b93c12;
-  --banner-text: #f3efe6;
-  --dropcap-bg: #222222;
-  --dropcap-ink: #e9e4db;
+  --desk: #111113;
+  --ink: #141414;
+  --ink-strong: #090909;
+  --ink-soft: rgba(17, 17, 17, 0.28);
+  --rule-border: #1f1f1f;
+  --paper-alt: rgba(255, 255, 255, 0.36);
+  --accent: #a8320b;
+  --banner-text: #f5f2ea;
+  --dropcap-bg: #111111;
+  --dropcap-ink: #f2eee4;
+  --font-gothic: "UnifrakturMaguntia", "Cloister Black", "Old English Text MT", "Bodoni MT", Georgia, serif;
   --font-headline: Georgia, "Times New Roman", Times, serif;
   --font-body: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --font-ui-sans: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
@@ -160,6 +161,13 @@ svg {
   text-align: right;
 }
 
+.info-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
 .info-date {
   font-size: 15px;
   font-weight: 700;
@@ -214,11 +222,11 @@ svg {
 
 .nameplate-title {
   margin: 0;
-  font-family: var(--font-headline);
-  font-size: clamp(32px, 4.4vw, 56px);
+  font-family: var(--font-gothic);
+  font-size: clamp(36px, 4.9vw, 66px);
   line-height: 1.08;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-weight: 400;
+  letter-spacing: 0.025em;
   text-align: center;
   text-wrap: balance;
   color: var(--ink-strong);
@@ -762,6 +770,7 @@ th {
 
   .btn,
   .copy-btn,
+  .info-actions,
   .edition-index {
     display: none;
   }
@@ -770,8 +779,8 @@ th {
 
 :root {
   --paper: #dad7cc;
-  --desk: #18181b;
-  --ink: #27272a;
+  --desk: #111113;
+  --ink: #141414;
 }
 
 body {
@@ -797,8 +806,12 @@ body {
       <span>Safety lock kept all production code untouched</span>
     </div>
     <div class="info-right">
-      <span class="info-date">Sunday, December 20, 2026 · Edition No. 1 · Printed at 06:58 UTC</span>
+      <span class="info-date">Sunday, December 20, 2026 · Edition No. 1 · Printed at 07:04 UTC</span>
       <span>Cost: $0.00 (FREE TIER)</span>
+      <div class="info-actions">
+        <button type="button" class="btn" id="download-btn" data-filename="vigil-2026-12-19T05-18-41-morning-edition.html">Download</button>
+        <button type="button" class="btn" id="print-btn">Print</button>
+      </div>
     </div>
   </div>
 
@@ -1315,6 +1328,28 @@ index d76393e..b3de912 100644
   </main>
   <script>
 (function() {
+  var printBtn = document.getElementById("print-btn");
+  if (printBtn) {
+    printBtn.addEventListener("click", function() {
+      window.print();
+    });
+  }
+  var downloadBtn = document.getElementById("download-btn");
+  if (downloadBtn) {
+    downloadBtn.addEventListener("click", function() {
+      var filename = downloadBtn.getAttribute("data-filename") || "vigil-morning-edition.html";
+      var htmlDoc = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      var blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    });
+  }
   document.querySelectorAll(".copy-btn").forEach(function(btn) {
     btn.addEventListener("click", function() {
       var text = btn.getAttribute("data-copy") || "";

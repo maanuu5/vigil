@@ -12,6 +12,28 @@ import { BROADSHEET_CSS } from "./styles.js";
 
 const CLIENT_INTERACTIVITY_JS = `
 (function() {
+  var printBtn = document.getElementById("print-btn");
+  if (printBtn) {
+    printBtn.addEventListener("click", function() {
+      window.print();
+    });
+  }
+  var downloadBtn = document.getElementById("download-btn");
+  if (downloadBtn) {
+    downloadBtn.addEventListener("click", function() {
+      var filename = downloadBtn.getAttribute("data-filename") || "vigil-morning-edition.html";
+      var htmlDoc = "<!DOCTYPE html>\\n" + document.documentElement.outerHTML;
+      var blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    });
+  }
   document.querySelectorAll(".copy-btn").forEach(function(btn) {
     btn.addEventListener("click", function() {
       var text = btn.getAttribute("data-copy") || "";

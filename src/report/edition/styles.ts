@@ -7,16 +7,17 @@ import { PAPER_CSS } from "./paper-css.js";
 export const BROADSHEET_CSS = `
 :root {
   --paper: #dad7cc;
-  --desk: #18181b;
-  --ink: #27272a;
-  --ink-strong: #1b1b1b;
-  --ink-soft: rgba(39, 39, 42, 0.25);
-  --rule-border: #3f3f46;
-  --paper-alt: rgba(255, 255, 255, 0.22);
-  --accent: #b93c12;
-  --banner-text: #f3efe6;
-  --dropcap-bg: #222222;
-  --dropcap-ink: #e9e4db;
+  --desk: #111113;
+  --ink: #141414;
+  --ink-strong: #090909;
+  --ink-soft: rgba(17, 17, 17, 0.28);
+  --rule-border: #1f1f1f;
+  --paper-alt: rgba(255, 255, 255, 0.36);
+  --accent: #a8320b;
+  --banner-text: #f5f2ea;
+  --dropcap-bg: #111111;
+  --dropcap-ink: #f2eee4;
+  --font-gothic: "UnifrakturMaguntia", "Cloister Black", "Old English Text MT", "Bodoni MT", Georgia, serif;
   --font-headline: Georgia, "Times New Roman", Times, serif;
   --font-body: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --font-ui-sans: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
@@ -160,6 +161,13 @@ svg {
   text-align: right;
 }
 
+.info-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
 .info-date {
   font-size: 15px;
   font-weight: 700;
@@ -214,11 +222,11 @@ svg {
 
 .nameplate-title {
   margin: 0;
-  font-family: var(--font-headline);
-  font-size: clamp(32px, 4.4vw, 56px);
+  font-family: var(--font-gothic);
+  font-size: clamp(36px, 4.9vw, 66px);
   line-height: 1.08;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-weight: 400;
+  letter-spacing: 0.025em;
   text-align: center;
   text-wrap: balance;
   color: var(--ink-strong);
@@ -762,6 +770,7 @@ th {
 
   .btn,
   .copy-btn,
+  .info-actions,
   .edition-index {
     display: none;
   }
