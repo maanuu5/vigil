@@ -2802,3 +2802,477 @@ Command failed: C:\Program Files\nodejs\node.exe .\demo-target\.vigil\worktrees\
 ]
 17:20:58 [system]    stopping shift: Reached wall-clock cap (23400000ms)
 17:20:59 [report]    published Morning Edition (.\runs\morning-edition.html) and Markdown report (.\runs\morning-report.md)
+22:47:50 [system]    started shift vigil-2026-12-19T17-17-50 on demo-target (branch=vigil/vigil-2026-12-19T17-17-50)
+22:47:50 [scanner]   verifying baseline test suite in demo-target
+22:48:23 [scanner]   loaded SonarQube hotspot metrics for 5 files
+22:48:36 [triage]    SonarQube matched 5/5 target files for prioritization: src/cron-matcher.ts(hotspots=1, issues=0, +50pt), src/pricing-engine.ts(hotspots=1, issues=0, +50pt), src/rate-limiter.ts(hotspots=0, issues=0, +0pt), src/retry-policy.ts(hotspots=1, issues=0, +50pt), src/semver-range.ts(hotspots=1, issues=0, +50pt)
+22:48:36 [scanner]   baseline score=52.2% (478 surviving mutants, 12 fuzz crashes, 490 queued)
+22:48:36 [provider]  switched google -> google-2 (reason: 429 quota, backoff 0ms)
+22:48:38 [triage]    fuzz-1 -> suspected_bug (95%): The shrunk input '*/0' provides a step value of 0. The code parses step as an integer and checks step <= 0, throwing a RangeError. However, the expandRange loop with step = 0 runs a loop condition 'v <= end' where 'v += step' results in an infinite loop or failure to terminate because v never increments. The property-based test failed due to an infinite loop or assertion violation when encountering step zero.
+22:48:59 [triage]    fuzz-10 -> actionable (95%): The property fuzz crash shows that malformed cart item structures (such as null values inside the items array) can trigger runtime errors when the function attempts to read properties like item.category. A robust regression test is needed to ensure inputs are safely validated.
+22:48:59 [author]    spawning headless tirion in worktree for fuzz-10 (attempt 1)
+22:49:21 [author]    tirion failed in 21691ms (tokens=42911, trimmed=23119)
+22:49:23 [verifier]  fuzz-10 failed attempt #1 (Vitest suite failed: m+ Received:[39m 
+"TypeError: Cannot read properties of null (reading 'category')"
+
+[36m [2m❯[22m tests/pricing-engine.test.ts:[2m79:11[22m[39m
+    [90m 77| [39m    [34mexpect[39m(() [33m=>[39m
+    [90m 78| [39m      [34mcomputeShippingCents[39m([[35mnull[39m [35mas[39m any][33m,[39m [34m0[39m[33m,[39m [34m1000[39m[33m,[39m undefined)
+    [90m 79| [39m    )[33m.[39mnot[33m.[39m[34mtoThrow[39m()[33m;[39m
+    [90m   | [39m          [31m^[39m
+    [90m 80| [39m
+    [90m 81| [39m    [34mexpect[39m(
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m); queued for retry
+22:49:44 [triage]    fuzz-10 -> actionable (95%): The property fuzz crash indicates that computeShippingCents fails or throws an unhandled error when receiving malformed items containing null properties or NaN values in the items array. A specific regression unit test should be added to ensure graceful handling or correct type guards for malformed cart items.
+22:49:45 [author]    spawning headless tirion in worktree for fuzz-10 (attempt 2)
+22:50:00 [author]    tirion failed in 15604ms (tokens=73503, trimmed=48572)
+22:50:02 [verifier]  fuzz-10 escalated after 2 attempts: Vitest suite failed: [22m[39m
+    [90m 76| [39m    [34mexpect[39m(() [33m=>[39m
+    [90m 77| [39m      [34mcomputeShippingCents[39m([[35mnull[39m [35mas[39m any][33m,[39m [34m0[39m[33m,[39m [34m1000[39m[33m,[39m undefined)
+    [90m 78| [39m    )[33m.[39mnot[33m.[39m[34mtoThrow[39m()[33m;[39m
+    [90m   | [39m          [31m^[39m
+    [90m 79| [39m    [34mexpect[39m(
+    [90m 80| [39m      [34mcomputeShippingCents[39m([[35mnull[39m [35mas[39m any][33m,[39m [34m0[39m[33m,[39m [34m1000[39m[33m,[39m undefined)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+22:50:23 [triage]    fuzz-11 -> actionable (95%): The property-based fuzz test crashed due to unhandled NaN or invalid numeric combinations passed into computeTaxCents, indicating that input validation guards are missing for rawSubtotalCents, totalDiscountCents, or taxRateBps.
+22:50:23 [author]    spawning headless tirion in worktree for fuzz-11 (attempt 1)
+22:50:52 [author]    tirion completed in 29089ms (tokens=94587, trimmed=67562)
+22:50:57 [verifier]  fuzz-11 verified and merged to vigil/vigil-2026-12-19T17-17-50 (34b0ffc)
+22:51:19 [triage]    fuzz-12 -> suspected_bug (95%): The property-based test provided a null pricing context object (items: [], context: null), leading to a TypeError when the function attempts to access properties of context (e.g., context.taxRateBps). This indicates a missing defensive null check or contract validation on the context parameter in production logic.
+22:51:40 [triage]    fuzz-2 -> actionable (95%): The property-based fuzz test discovered that input strings like 'NaN' cause unexpected runtime behavior or fail validation contracts in parseCronExpression, indicating missing input validation bounds checking.
+22:51:40 [author]    spawning headless tirion in worktree for fuzz-2 (attempt 1)
+22:51:58 [author]    tirion failed in 17657ms (tokens=43592, trimmed=24022)
+22:52:02 [verifier]  fuzz-2 verified and merged to vigil/vigil-2026-12-19T17-17-50 (8a77010)
+22:52:23 [triage]    fuzz-3 -> actionable (95%): The property-based fuzz test crashed because matchesCron or its callers received unexpected types or invalid schedules/dates under property fuzzing, revealing missing input validation or robust type handling for non-standard inputs in matchesCron.
+22:52:24 [author]    spawning headless tirion in worktree for fuzz-3 (attempt 1)
+22:52:31 [author]    tirion failed in 7415ms (tokens=28414, trimmed=12214)
+22:52:32 [verifier]  fuzz-3 failed attempt #1 (Tirion produced no file changes (non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching PermissionRequest hook can answer the request)); queued for retry
+22:52:54 [triage]    fuzz-3 -> actionable (95%): The property fuzz crash indicates an unhandled runtime exception or unexpected boolean return when malformed or edge-case arguments are passed to matchesCron or its callers. Adding explicit type checking or input guards will prevent crashes on invalid schedule objects.
+22:52:54 [author]    spawning headless tirion in worktree for fuzz-3 (attempt 2)
+22:53:14 [author]    tirion failed in 19760ms (tokens=75087, trimmed=49968)
+22:53:18 [verifier]  fuzz-3 verified and merged to vigil/vigil-2026-12-19T17-17-50 (5fe7e80)
+22:53:39 [triage]    fuzz-4 -> actionable (95%): The fuzz crash reveals that passing invalid inputs like null or empty strings into the cron matcher functions causes unexpected type failures instead of graceful validation or handling. A robust regression test should ensure invalid expressions or date parameters are properly caught or typed.
+22:53:39 [author]    spawning headless tirion in worktree for fuzz-4 (attempt 1)
+22:53:56 [author]    tirion failed in 17191ms (tokens=44620, trimmed=24426)
+22:53:58 [verifier]  fuzz-4 failed attempt #1 (Vitest suite failed: ssions, null parameters, or invalid da…
+    [90m 49| [39m    [34mexpect[39m(() [33m=>[39m [34mnextCronMatch[39m([32m""[39m[33m,[39m [35mnew[39m [33mDate[39m()[33m,[39m [34m10[39m))[33m.[39mnot[33m.[39m[34mtoThrow[39m()[33m;[39m
+    [90m   | [39m                                                        [31m^[39m
+    [90m 50| [39m    [34mexpect[39m([34mnextCronMatch[39m([32m""[39m[33m,[39m [35mnew[39m [33mDate[39m()[33m,[39m [34m10[39m))[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m 51| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m); queued for retry
+22:54:19 [triage]    fuzz-4 -> actionable (95%): The property fuzz crash indicates that providing malformed arguments like empty strings or null values to `nextCronMatch` causes unexpected behavior or unhandled exceptions in the schedule parsing or validation pipeline. Adding input validation and a regression test ensures the function gracefully handles invalid arguments.
+22:54:20 [author]    spawning headless tirion in worktree for fuzz-4 (attempt 2)
+22:54:36 [author]    tirion failed in 16453ms (tokens=74758, trimmed=50380)
+22:54:39 [verifier]  fuzz-4 verified and merged to vigil/vigil-2026-12-19T17-17-50 (91978f7)
+22:55:01 [triage]    fuzz-5 -> actionable (95%): Passing an empty string to describeCronDensity causes parseCronExpression to fail or return an invalid schedule object, resulting in unexpected behavior when accessing size properties. Input validation should be added to handle malformed expressions gracefully, and a regression test must be added to verify proper error handling or fallback for invalid cron strings.
+22:55:01 [author]    spawning headless tirion in worktree for fuzz-5 (attempt 1)
+22:55:16 [author]    tirion failed in 14546ms (tokens=57689, trimmed=34585)
+22:55:19 [verifier]  fuzz-5 verified and merged to vigil/vigil-2026-12-19T17-17-50 (4cdf905)
+22:55:41 [triage]    fuzz-6 -> actionable (95%): The property-based fuzz test successfully uncovered a case where Infinity slips past validation if not properly guarded at the caller site or if property generators produce non-finite floats, though roundHalfUp throws a RangeError. A regression test should explicitly verify handling of non-finite inputs across pricing functions.
+22:55:41 [author]    spawning headless tirion in worktree for fuzz-6 (attempt 1)
+22:55:54 [author]    tirion failed in 13081ms (tokens=45816, trimmed=25276)
+22:55:57 [verifier]  fuzz-6 verified and merged to vigil/vigil-2026-12-19T17-17-50 (e1bb3df)
+22:56:19 [triage]    fuzz-7 -> actionable (95%): The property fuzz test crashed because calculateTierDiscount receives invalid inputs (like an empty string or invalid tier) from the fuzzer that bypass TypeScript typing at runtime, causing unexpected behavior or undefined lookups in TIER_DISCOUNT_BPS. A regression test should be added to validate input boundaries and guard against invalid tiers.
+22:56:19 [author]    spawning headless tirion in worktree for fuzz-7 (attempt 1)
+22:56:37 [author]    tirion failed in 18512ms (tokens=63169, trimmed=38678)
+22:56:39 [verifier]  fuzz-7 failed attempt #1 (Vitest suite failed: g"
+
+[36m [2m❯[22m tests/pricing-engine.test.ts:[2m96:66[22m[39m
+    [90m 94| [39m
+    [90m 95| [39m  it("handles invalid or empty tier strings and extreme subtotal/total…
+    [90m 96| [39m    expect(() => calculateTierDiscount(1000, "" as any, 10)).not.toThr…
+    [90m   | [39m                                                                 [31m^[39m
+    [90m 97| [39m    expect(() => calculateTierDiscount(1000, "invalid" as any, 10)).no…
+    [90m 98| [39m    expect(() => calculateTierDiscount(5e-324, "" as any, "__NaN__" as…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m); queued for retry
+22:57:01 [triage]    fuzz-7 -> suspected_bug (95%): The property fuzz test crashed because calculateTierDiscount attempts to index TIER_DISCOUNT_BPS using an invalid string input (empty string or arbitrary non-tier values), causing undefined lookups or NaN errors down the line. The function expects a validated CustomerTier type, but lacks runtime type guard validation for the tier parameter.
+22:57:22 [triage]    fuzz-8 -> actionable (95%): The property fuzz test crashed because evaluateCouponDiscount received unexpected or improperly sanitized input values like non-finite numbers or edge-case string-coerced coupons, which indicates that input validation or boundary guards are missing in the coupon evaluation logic. A targeted test checking edge cases like NaN, Infinity, and extreme values for coupon value and subtotal will ensure contracts hold.
+22:57:23 [author]    spawning headless tirion in worktree for fuzz-8 (attempt 1)
+22:57:32 [author]    tirion failed in 9384ms (tokens=30054, trimmed=12492)
+22:57:34 [verifier]  fuzz-8 failed attempt #1 (Vitest suite failed: pected [Function] to not throw an error but 'ReferenceError: __Infinity__ is not d…' was thrown[39m
+
+[32m- Expected:[39m 
+undefined
+
+[31m+ Received:[39m 
+"ReferenceError: __Infinity__ is not defined"
+
+[36m [2m❯[22m tests/pricing-engine.test.ts:[2m101:11[22m[39m
+    [90m 99| [39m        [34m1000[39m[33m,[39m
+    [90m100| [39m      )
+    [90m101| [39m    )[33m.[39mnot[33m.[39m[34mtoThrow[39m()[33m;[39m
+    [90m   | [39m          [31m^[39m
+    [90m102| [39m
+    [90m103| [39m    [34mexpect[39m(() [33m=>[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m); queued for retry
+22:57:55 [triage]    fuzz-8 -> actionable (95%): The property fuzz input provides invalid or extreme numeric representations (like Infinity strings parsed as numbers or unexpected types) that cause the function to violate numeric safety invariants. A targeted regression test should be added to ensure evaluateCouponDiscount handles boundary values, NaN, and Infinity correctly without throwing unexpected errors.
+22:57:56 [author]    spawning headless tirion in worktree for fuzz-8 (attempt 2)
+22:58:20 [author]    tirion failed in 24383ms (tokens=63844, trimmed=40724)
+22:58:22 [verifier]  fuzz-8 escalated after 2 attempts: Vitest suite failed: cted [Function] to not throw an error but 'RangeError: Expected finite number fo…' was thrown[39m
+
+[32m- Expected:[39m 
+undefined
+
+[31m+ Received:[39m 
+"RangeError: Expected finite number for rounding"
+
+[36m [2m❯[22m tests/pricing-engine.test.ts:[2m92:11[22m[39m
+    [90m 90| [39m        [33mNaN[39m[33m,[39m
+    [90m 91| [39m      )
+    [90m 92| [39m    )[33m.[39mnot[33m.[39m[34mtoThrow[39m()[33m;[39m
+    [90m   | [39m          [31m^[39m
+    [90m 93| [39m
+    [90m 94| [39m    [34mexpect[39m(() [33m=>[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+22:58:43 [triage]    fuzz-9 -> suspected_bug (95%): The property fuzz crash indicates that invalid input representations like `__Infinity__` or malformed coupon objects containing `null` slip through due to weak input validation in resolveCoupons, causing downstream failures in arithmetic operations or property checks.
+22:59:05 [triage]    m-1 -> actionable (95%): The mutant replaces the number validation check (!/^\d+$/.test(token)) with 'false', effectively bypassing strict digit checks. This allows non-numeric strings to be parsed as integers or NaN, but no test currently passes non-numeric tokens into parseNumberStrict to catch the missing validation.
+22:59:05 [author]    spawning headless tirion in worktree for m-1 (attempt 1)
+22:59:15 [author]    tirion failed in 9744ms (tokens=28201, trimmed=12216)
+22:59:15 [verifier]  m-1 failed attempt #1 (Tirion produced no file changes (non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching PermissionRequest hook can answer the request)); queued for retry
+22:59:36 [triage]    m-1 -> actionable (100%): The conditional expression checking whether a token strictly consists of digits was mutated to false, meaning non-numeric strings are accepted as valid numbers. This breaks the strict validation contract for cron tokens and allows invalid strings to be parsed.
+22:59:36 [author]    spawning headless tirion in worktree for m-1 (attempt 2)
+22:59:49 [author]    tirion failed in 13305ms (tokens=43208, trimmed=23597)
+22:59:59 [verifier]  m-1 verified and merged to vigil/vigil-2026-12-19T17-17-50 (882a523)
+23:00:21 [triage]    m-10 -> actionable (95%): The mutant replaces the check 'slashParts.length > 2' with 'false', disabling the validation that prevents malformed cron step syntax containing multiple slashes (e.g., '1/2/3'). This can be caught by adding a unit test that verifies cron strings with multiple slashes throw an error.
+23:00:21 [author]    spawning headless tirion in worktree for m-10 (attempt 1)
+23:00:28 [author]    tirion failed in 7003ms (tokens=27097, trimmed=10176)
+23:00:28 [verifier]  m-10 failed attempt #1 (Tirion produced no file changes (non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching PermissionRequest hook can answer the request)); queued for retry
+23:00:49 [triage]    m-10 -> actionable (95%): The mutant replaces the check 'slashParts.length > 2' with 'false', allowing cron expressions with multiple slashes (e.g., '1/2/3') to bypass validation and not throw an error.
+23:00:50 [author]    spawning headless tirion in worktree for m-10 (attempt 2)
+23:01:01 [author]    tirion failed in 11275ms (tokens=57178, trimmed=35924)
+23:01:11 [verifier]  m-10 verified and merged to vigil/vigil-2026-12-19T17-17-50 (a823dd0)
+23:01:32 [triage]    m-100 -> actionable (95%): The conditional check evaluating whether one version has a prerelease and the other does not was replaced with 'true', bypassing the branch where prerelease presence determines version ordering. This means versions with and without prerelease tags are no longer correctly ordered relative to each other according to semantic versioning rules.
+23:01:32 [author]    spawning headless tirion in worktree for m-100 (attempt 1)
+23:01:43 [author]    tirion failed in 10298ms (tokens=40386, trimmed=22002)
+23:01:50 [verifier]  m-100 failed attempt #1 (Mutant still Survived after new test); queued for retry
+23:02:12 [triage]    m-100 -> actionable (95%): The conditional check evaluating whether one version has a prerelease and the other does not was replaced with 'true', bypassing the branch where prerelease presence determines version ordering. This mutant survives because there are no unit tests comparing version objects where one has a prerelease and the other does not at the same patch level.
+23:02:12 [author]    spawning headless tirion in worktree for m-100 (attempt 2)
+23:02:26 [author]    tirion failed in 13854ms (tokens=54731, trimmed=32543)
+23:02:34 [verifier]  m-100 escalated after 2 attempts: Mutant still Survived after new test
+23:02:55 [triage]    m-101 -> actionable (95%): The conditional expression base.major > 0 was mutated to true, causing upperCaretBound to always increment the major version regardless of whether major is 0. Existing tests do not cover caret ranges where major is 0 (e.g., ^0.2.3), which should bump the minor version instead of the major version.
+23:02:56 [author]    spawning headless tirion in worktree for m-101 (attempt 1)
+23:03:08 [author]    tirion failed in 12420ms (tokens=40265, trimmed=21778)
+23:03:10 [verifier]  m-101 failed attempt #1 (Vitest suite failed: 9m  [34mit[39m([32m"handles upperCaretBound with major version 0"[39m[33m,[39m () [33m=>[39m {
+    [90m 31| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"0.3.0"[39m[33m,[39m [32m"^0.2.3"[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   | [39m                                              [31m^[39m
+    [90m 32| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"0.4.0"[39m[33m,[39m [32m"^0.2.3"[39m))[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m 33| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m); queued for retry
+23:03:31 [triage]    m-101 -> actionable (95%): The conditional expression base.major > 0 in upperCaretBound was mutated to true. This means the caret bound calculation assumes major > 0 even when major is 0, which incorrectly increments major instead of checking minor or patch bounds.
+23:03:31 [author]    spawning headless tirion in worktree for m-101 (attempt 2)
+23:03:41 [author]    tirion failed in 10056ms (tokens=41005, trimmed=20347)
+23:03:43 [verifier]  m-101 escalated after 2 attempts: Vitest suite failed: 9m  [34mit[39m([32m"handles upperCaretBound with major version 0"[39m[33m,[39m () [33m=>[39m {
+    [90m 31| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"0.3.0"[39m[33m,[39m [32m"^0.2.3"[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   | [39m                                              [31m^[39m
+    [90m 32| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"0.4.0"[39m[33m,[39m [32m"^0.2.3"[39m))[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m 33| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+23:04:05 [triage]    m-102 -> actionable (100%): The mutation replaces the conditional check for wildcard or empty comparators with false, meaning wildcard ranges like '*' or empty strings will fail to match versions instead of matching everything. This is a behavioral change that can be easily caught by adding a test case verifying wildcard range matching.
+23:04:05 [author]    spawning headless tirion in worktree for m-102 (attempt 1)
+23:04:19 [author]    tirion failed in 13147ms (tokens=56051, trimmed=34567)
+23:04:20 [verifier]  m-102 failed attempt #1 (Vitest suite failed: [34msatisfiesRange[39m([32m"0.0.0"[39m[33m,[39m [32m"*"[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m 33| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"1.2.3"[39m[33m,[39m [32m""[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   | [39m                                        [31m^[39m
+    [90m 34| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"0.0.0"[39m[33m,[39m [32m""[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m 35| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m); queued for retry
+23:04:41 [triage]    m-102 -> actionable (100%): The conditional expression checking for wildcard comparators ('*' or '') was mutated to always evaluate to false, causing empty or wildcard version range comparators to fail matching versions. A test case passing an empty string or '*' to matchesSingleComparator will kill this mutant.
+23:04:41 [author]    spawning headless tirion in worktree for m-102 (attempt 2)
+23:04:57 [author]    tirion failed in 15219ms (tokens=41624, trimmed=22378)
+23:04:58 [verifier]  m-102 escalated after 2 attempts: Vitest suite failed: [34msatisfiesRange[39m([32m"0.0.0"[39m[33m,[39m [32m"*"[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m 25| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"1.2.3"[39m[33m,[39m [32m""[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   | [39m                                        [31m^[39m
+    [90m 26| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"0.0.0"[39m[33m,[39m [32m""[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m 27| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+23:05:19 [triage]    m-103 -> actionable (95%): The mutation replaces the check for wildcard semver comparisons (trimmed === '*') with a hardcoded false, meaning wildcard matching is broken but currently not covered by any test case checking single comparator matching with '*' or empty strings.
+23:05:20 [author]    spawning headless tirion in worktree for m-103 (attempt 1)
+23:05:34 [author]    tirion failed in 14138ms (tokens=56529, trimmed=35580)
+23:05:44 [verifier]  m-103 verified and merged to vigil/vigil-2026-12-19T17-17-50 (ffff1d7)
+23:06:06 [triage]    m-104 -> actionable (95%): The mutation replaces the conditional check `trimmed === ""` with a constant `false`, altering how empty or whitespace-only comparators are handled. Existing test suites do not pass empty string comparators to matchesSingleComparator, leaving this branch uncovered.
+23:06:06 [author]    spawning headless tirion in worktree for m-104 (attempt 1)
+23:06:39 [author]    tirion completed in 33392ms (tokens=120395, trimmed=83314)
+23:06:41 [verifier]  m-104 failed attempt #1 (Vitest suite failed: 4msatisfiesRange[39m([32m"1.2.3"[39m[33m,[39m [32m"*"[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m 24| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"1.2.3"[39m[33m,[39m [32m""[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   | [39m                                        [31m^[39m
+    [90m 25| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"1.2.3"[39m[33m,[39m [32m"   "[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m 26| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m); queued for retry
+23:07:02 [triage]    m-104 -> actionable (95%): The mutation replaces the check `trimmed === ""` with `false`, meaning empty string comparators no longer automatically match any version. A test case passing an empty string or whitespace-only string as a comparator will catch this.
+23:07:03 [author]    spawning headless tirion in worktree for m-104 (attempt 2)
+23:07:18 [author]    tirion failed in 15053ms (tokens=56728, trimmed=34579)
+23:07:19 [verifier]  m-104 escalated after 2 attempts: Vitest suite failed: 39m
+    [90m 22| [39m    expect(satisfiesRange("1.5.0", ">=1.0.0 <2.0.0 || >=3.0.0")).toBe(…
+    [90m 23| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"1.2.3"[39m[33m,[39m [32m"*"[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m 24| [39m    [34mexpect[39m([34msatisfiesRange[39m([32m"1.2.3"[39m[33m,[39m [32m"   "[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   | [39m                                           [31m^[39m
+    [90m 25| [39m  })[33m;[39m
+    [90m 26| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+23:07:40 [triage]    m-105 -> actionable (95%): The mutant replaces the prerelease check condition with false, meaning the special exclusion logic for prerelease versions under caret ranges is disabled. Existing tests do not cover comparing a prerelease version that matches the base version major/minor/patch, allowing the mutant to survive.
+23:07:41 [author]    spawning headless tirion in worktree for m-105 (attempt 1)
+23:07:47 [author]    tirion failed in 6839ms (tokens=26753, trimmed=11024)
+23:07:48 [verifier]  m-105 failed attempt #1 (Tirion produced no file changes (non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching PermissionRequest hook can answer the request)); queued for retry
+23:08:09 [triage]    m-105 -> actionable (95%): The mutation replaces the complex prerelease condition check inside caret range matching with a static false. This means prerelease versions that differ in major, minor, or patch from the base version incorrectly pass the conditional check when they should be filtered out. A unit test verifying caret range matching against pre-release versions with differing patch/minor/major versions will easily catch this.
+23:08:10 [author]    spawning headless tirion in worktree for m-105 (attempt 2)
+23:08:39 [author]    tirion completed in 29478ms (tokens=118771, trimmed=83324)
+23:08:50 [verifier]  m-105 verified and merged to vigil/vigil-2026-12-19T17-17-50 (5af0ebe)
+23:09:12 [triage]    m-106 -> actionable (95%): The conditional check comparing version against base semver was replaced with true, making the lower bound check redundant. Existing tests do not cover versions falling below the caret base range.
+23:09:12 [author]    spawning headless tirion in worktree for m-106 (attempt 1)
+23:09:22 [author]    tirion failed in 9794ms (tokens=40231, trimmed=22015)
+23:09:32 [verifier]  m-106 verified and merged to vigil/vigil-2026-12-19T17-17-50 (5a7db68)
+23:09:54 [triage]    m-107 -> actionable (95%): The conditional check compareSemver(version, base) >= 0 was replaced with true, meaning the lower bound constraint for the tilde range is ignored. Existing tests do not cover versions lower than the base version for tilde ranges.
+23:09:54 [author]    spawning headless tirion in worktree for m-107 (attempt 1)
+23:10:04 [author]    tirion failed in 9766ms (tokens=40429, trimmed=20348)
+23:10:14 [verifier]  m-107 verified and merged to vigil/vigil-2026-12-19T17-17-50 (517ddfe)
+23:10:36 [triage]    m-108 -> actionable (95%): The mutation replaces the comparison condition cmp >= 0 with the literal true value inside the >= operator block, meaning any version checked against a >= range will incorrectly return true even if the version is lower than the target. This represents a functional change in range evaluation that existing tests fail to catch for versions below the threshold.
+23:10:36 [author]    spawning headless tirion in worktree for m-108 (attempt 1)
+23:10:42 [author]    tirion failed in 6055ms (tokens=26442, trimmed=10176)
+23:10:42 [verifier]  m-108 failed attempt #1 (Tirion produced no file changes (non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching PermissionRequest hook can answer the request)); queued for retry
+23:11:04 [triage]    m-108 -> actionable (95%): The conditional expression `cmp >= 0` for the '>=' operator was mutated to `true`, meaning that the function will return true regardless of the comparison result. This can be caught by adding a test case where a version is strictly less than the target version for a '>=' range (e.g., trying to match '1.0.0' against '>=2.0.0').
+23:11:04 [author]    spawning headless tirion in worktree for m-108 (attempt 2)
+23:11:13 [author]    tirion failed in 9556ms (tokens=40584, trimmed=22232)
+23:11:24 [verifier]  m-108 verified and merged to vigil/vigil-2026-12-19T17-17-50 (4e8ea82)
+23:11:45 [triage]    m-109 -> actionable (95%): The mutation replaces the conditional check `op === '<='` with `true`, making it execute the `<=` comparison branch unconditionally for any operator that isn't caught earlier in the if-else chain. Since this is an unreachable or misrouted branch for other operators like `>`, `<`, or `=`, a test verifying specific behavior for those operators can easily kill this mutant.
+23:11:45 [author]    spawning headless tirion in worktree for m-109 (attempt 1)
+23:11:56 [author]    tirion failed in 11049ms (tokens=40840, trimmed=22392)
+23:12:06 [verifier]  m-109 verified and merged to vigil/vigil-2026-12-19T17-17-50 (206b406)
+23:12:28 [triage]    m-11 -> actionable (100%): The mutant replaces the input validation guard checking if a cron step is a positive integer with false, which allows invalid step values (like zero, negative numbers, or non-integers) to bypass validation and be passed into expandRange without throwing a RangeError.
+23:12:28 [author]    spawning headless tirion in worktree for m-11 (attempt 1)
+23:12:56 [author]    tirion completed in 28155ms (tokens=86969, trimmed=56932)
+23:12:58 [verifier]  m-11 failed attempt #1 (Vitest suite failed: 22m[39m
+    [90m 36| [39m    expect(() => parseCronExpression("*/0 * * * *")).toThrow(RangeErro…
+    [90m 37| [39m    expect(() => parseCronExpression("*/-1 * * * *")).toThrow(RangeErr…
+    [90m 38| [39m    expect(() => parseCronExpression("*/1.5 * * * *")).toThrow(RangeEr…
+    [90m   | [39m                                                       [31m^[39m
+    [90m 39| [39m    expect(() => parseCronExpression("*/2/3 * * * *")).toThrow("Invali…
+    [90m 40| [39m    expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid …
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m); queued for retry
+23:13:19 [triage]    m-11 -> actionable (100%): The mutant replaces the input validation condition for the step value with false, allowing non-integers or non-positive numbers (like zero or negative steps) to pass through without throwing a RangeError.
+23:13:19 [author]    spawning headless tirion in worktree for m-11 (attempt 2)
+23:13:46 [author]    tirion completed in 26743ms (tokens=90795, trimmed=63051)
+23:13:48 [verifier]  m-11 escalated after 2 attempts: Vitest suite failed: 22m[39m
+    [90m 36| [39m    expect(() => parseCronExpression("*/0 * * * *")).toThrow(RangeErro…
+    [90m 37| [39m    expect(() => parseCronExpression("*/-1 * * * *")).toThrow(RangeErr…
+    [90m 38| [39m    expect(() => parseCronExpression("*/1.5 * * * *")).toThrow(RangeEr…
+    [90m   | [39m                                                       [31m^[39m
+    [90m 39| [39m    expect(() => parseCronExpression("*/2/3 * * * *")).toThrow("Invali…
+    [90m 40| [39m    expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid …
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+23:14:10 [triage]    m-110 -> actionable (95%): The mutation replaces the condition checking for the '<=' operator with 'false', disabling the code branch that handles less-than-or-equal comparisons. Existing tests do not cover a semver range string starting specifically with '<=' or fail to assert the correct boundary behavior for it.
+23:14:10 [author]    spawning headless tirion in worktree for m-110 (attempt 1)
+23:14:22 [author]    tirion failed in 11905ms (tokens=41020, trimmed=22504)
+23:14:50 [verifier]  m-110 failed attempt #1 (Mutant still Survived after new test); queued for retry
+23:15:12 [triage]    m-110 -> actionable (95%): The mutation replaces the check 'op === "<="' with 'false', meaning that range checks using the '<=' operator will fall through without correctly validating the upper boundary condition. Existing tests do not cover this specific operator branch adequately.
+23:15:12 [author]    spawning headless tirion in worktree for m-110 (attempt 2)
+23:15:28 [author]    tirion failed in 16256ms (tokens=56138, trimmed=42620)
+23:15:37 [verifier]  m-110 escalated after 2 attempts: Mutant still Survived after new test
+23:15:58 [triage]    m-111 -> actionable (95%): The conditional expression checking 'op === ">"' was mutated to 'false', meaning strict greater-than semver range checks are currently not covered by tests and fail to evaluate correctly.
+23:15:58 [author]    spawning headless tirion in worktree for m-111 (attempt 1)
+23:16:10 [author]    tirion failed in 12312ms (tokens=41099, trimmed=22422)
+23:16:21 [verifier]  m-111 verified and merged to vigil/vigil-2026-12-19T17-17-50 (4c245a5)
+23:16:43 [triage]    m-112 -> actionable (95%): The conditional expression checking 'op === "<"' was mutated to 'true', which means this branch triggers unconditionally if previous conditions fail. Since there is no test covering the exact behavior of the '<' operator branch distinctly from '=' (the fallback return), this mutation survives.
+23:16:43 [author]    spawning headless tirion in worktree for m-112 (attempt 1)
+23:16:56 [author]    tirion failed in 13165ms (tokens=41342, trimmed=22523)
+23:17:04 [verifier]  m-112 failed attempt #1 (Mutant still Survived after new test); queued for retry
+23:17:26 [triage]    m-112 -> actionable (95%): The mutant replaces the condition 'op === "<"' with 'true', meaning that once the loop reaches the '<' operator check, it will always execute 'return cmp < 0;' regardless of whether the actual operator was '<' or '=' (the fallback return). This changes the behavior for exact match ranges (e.g. '=1.2.3' or un-prefixed '1.2.3' parsed via operators loop if matched). A test asserting behavior for exact match vs strict inequality is missing.
+23:17:26 [author]    spawning headless tirion in worktree for m-112 (attempt 2)
+23:17:42 [author]    tirion failed in 15698ms (tokens=56247, trimmed=34583)
+23:17:52 [verifier]  m-112 verified and merged to vigil/vigil-2026-12-19T17-17-50 (68edfb8)
+23:48:37 [triage]    m-113 -> actionable (100%): The conditional expression for the '<' operator was mutated to always evaluate to true, meaning any version check with '<' will incorrectly return true regardless of the comparison result. A test verifying that a version greater than or equal to the target fails the '<' operator check will kill this mutant.
+23:48:37 [author]    spawning headless tirion in worktree for m-113 (attempt 1)
+23:48:50 [author]    tirion failed in 12833ms (tokens=41767, trimmed=22746)
+23:49:00 [verifier]  m-113 verified and merged to vigil/vigil-2026-12-19T17-17-50 (aff8760)
+23:49:21 [triage]    m-114 -> actionable (95%): The mutation replaces the filter condition checking if a split branch length is greater than 0 with 'true', allowing empty branch strings to be processed. This can be killed by adding a test case with consecutive or trailing double pipes, such as '1.0.0 || || 2.0.0' or '1.0.0 || '.
+23:49:22 [author]    spawning headless tirion in worktree for m-114 (attempt 1)
+23:49:37 [author]    tirion failed in 15384ms (tokens=56091, trimmed=34584)
+23:49:47 [verifier]  m-114 verified and merged to vigil/vigil-2026-12-19T17-17-50 (ebd61be)
+23:50:09 [triage]    m-115 -> actionable (95%): The mutant changes the check 'orBranches.length === 0' to always return false (by mutating the condition to 'false'). If an empty range string is passed, the original code returns false, whereas the mutated code proceeds to evaluate 'orBranches.some(...)' on an empty array, which also returns false. However, testing with an empty range string directly targets this guard clause and ensures proper handling.
+23:50:09 [author]    spawning headless tirion in worktree for m-115 (attempt 1)
+23:50:26 [author]    tirion failed in 16667ms (tokens=72372, trimmed=47526)
+23:50:33 [verifier]  m-115 failed attempt #1 (Mutant still Survived after new test); queued for retry
+23:50:55 [triage]    m-115 -> actionable (95%): The mutation replaces the check `orBranches.length === 0` with `false`, changing the behavior when an empty range string is provided. There is currently no test covering the case where a range string contains no valid branches (e.g., empty string or only whitespace), which should return false.
+23:50:55 [author]    spawning headless tirion in worktree for m-115 (attempt 2)
+23:51:08 [author]    tirion failed in 13107ms (tokens=42318, trimmed=23021)
+23:51:16 [verifier]  m-115 escalated after 2 attempts: Mutant still Survived after new test
+23:51:37 [triage]    m-116 -> actionable (95%): The mutation replaces the filter condition token.length > 0 with the literal true, meaning empty tokens caused by multiple consecutive whitespaces are retained as empty strings. While matchesSingleComparator might safely ignore or fail on empty strings, this changes the expected comparator array contents and can be caught with a test containing extra whitespace.
+23:51:37 [author]    spawning headless tirion in worktree for m-116 (attempt 1)
+23:51:54 [author]    tirion completed in 16540ms (tokens=56344, trimmed=35248)
+23:51:55 [verifier]  m-116 failed attempt #1 (Vitest suite failed: 1m^[39m
+    [90m 14| [39m  }
+    [90m 15| [39m  [35mconst[39m major [33m=[39m [33mNumber[39m[33m.[39m[34mparseInt[39m(match[[34m1[39m] [33m??[39m [32m"0"[39m[33m,[39m [34m10[39m)[33m;[39m
+[90m [2m❯[22m matchesSingleComparator src/semver-range.ts:[2m111:22[22m[39m
+[90m [2m❯[22m src/semver-range.ts:[2m138:40[22m[39m
+[90m [2m❯[22m src/semver-range.ts:[2m138:24[22m[39m
+[90m [2m❯[22m satisfiesRange src/semver-range.ts:[2m136:21[22m[39m
+[90m [2m❯[22m tests/semver-range.test.ts:[2m45:12[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m); queued for retry
+23:52:17 [triage]    m-116 -> actionable (95%): The mutation replaces the filter condition token.length > 0 with the literal true inside the comparator tokenization step. If a range string contains empty tokens caused by consecutive spaces, they will not be filtered out and will be processed as empty comparators, altering the expected matching behavior.
+23:52:17 [author]    spawning headless tirion in worktree for m-116 (attempt 2)
+23:52:30 [author]    tirion failed in 13142ms (tokens=42451, trimmed=23040)
+23:52:38 [verifier]  m-116 escalated after 2 attempts: Mutant still Survived after new test
+23:53:00 [triage]    m-117 -> actionable (95%): The conditional expression checking whether bestParsed is null or if the current version is greater than bestParsed was mutated to always evaluate to true. This means subsequent versions that satisfy the range will unconditionally overwrite the best version, breaking logic that selects the highest matching semver version. A test with multiple valid matching versions in non-ascending order will catch this.
+23:53:00 [author]    spawning headless tirion in worktree for m-117 (attempt 1)
+23:53:10 [author]    tirion failed in 9969ms (tokens=54597, trimmed=33772)
+23:53:20 [verifier]  m-117 verified and merged to vigil/vigil-2026-12-19T17-17-50 (e2092d9)
+23:53:41 [triage]    m-12 -> actionable (100%): The mutant replaces the check step <= 0 with false, meaning zero or negative cron steps (e.g., */0 or */-1) would not throw a RangeError and instead proceed through execution. A unit test can easily catch this by passing an invalid step value and asserting that a RangeError is thrown.
+23:53:41 [author]    spawning headless tirion in worktree for m-12 (attempt 1)
+23:54:21 [author]    tirion completed in 39345ms (tokens=139927, trimmed=89412)
+23:54:40 [verifier]  m-12 verified and merged to vigil/vigil-2026-12-19T17-17-50 (14b5a8b)
+23:55:01 [triage]    m-13 -> actionable (95%): The mutant replaces the check 'result.size === 0' with a hardcoded 'false', effectively disabling the validation error that ensures a cron field matches at least one value. A test case passing an expression that resolves to an empty set of matches will catch this.
+23:55:02 [author]    spawning headless tirion in worktree for m-13 (attempt 1)
+23:55:17 [author]    tirion failed in 15454ms (tokens=59946, trimmed=36854)
+23:55:19 [verifier]  m-13 failed attempt #1 (Vitest suite failed: | [39m    expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid …
+    [90m 40| [39m    expect(() => parseCronExpression("25-20 * * * *")).toThrow("Cron f…
+    [90m   | [39m                                                       [31m^[39m
+    [90m 41| [39m    [34mexpect[39m(() [33m=>[39m [34mdescribeCronDensity[39m([32m""[39m))[33m.[39m[34mtoThrow[39m()[33m;[39m
+    [90m 42| [39m    [34mexpect[39m([34mdescribeCronDensity[39m([32m"* * * * *"[39m))[33m.[39m[34mtoBe[39m([32m"frequent"[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m); queued for retry
+23:55:41 [triage]    m-13 -> actionable (98%): The mutation replaces the check 'result.size === 0' with a constant 'false', which skips throwing an Error when a cron field matches no values. This is observable and indicates a missing test case where a cron field expression results in an empty match set.
+23:55:41 [author]    spawning headless tirion in worktree for m-13 (attempt 2)
+23:56:04 [author]    tirion completed in 22827ms (tokens=103590, trimmed=75164)
+23:56:05 [verifier]  m-13 escalated after 2 attempts: Vitest suite failed: [39m    expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid …
+    [90m 45| [39m    expect(() => parseCronExpression("*/25-20 * * * *")).toThrow("Cron…
+    [90m   | [39m                                                         [31m^[39m
+    [90m 46| [39m    [34mexpect[39m(() [33m=>[39m [34mdescribeCronDensity[39m([32m""[39m))[33m.[39m[34mtoThrow[39m()[33m;[39m
+    [90m 47| [39m    [34mexpect[39m([34mdescribeCronDensity[39m([32m"* * * * *"[39m))[33m.[39m[34mtoBe[39m([32m"frequent"[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+23:56:26 [triage]    m-14 -> actionable (98%): The mutant replaces the check 'parts.length !== 5' with 'false', effectively disabling the cron expression length validation. This survives because existing tests do not pass malformed cron expressions with an incorrect number of whitespace-separated fields to parseCronExpression.
+23:56:27 [author]    spawning headless tirion in worktree for m-14 (attempt 1)
+23:56:46 [author]    tirion completed in 18982ms (tokens=92500, trimmed=64278)
+23:56:55 [verifier]  m-14 verified and merged to vigil/vigil-2026-12-19T17-17-50 (727d350)
+23:57:17 [triage]    m-15 -> actionable (99%): The mutant replaces the check validating whether the start date is finite with 'false', effectively disabling the validation for invalid Date inputs. A test passing an invalid Date (e.g., new Date(NaN)) to nextCronMatch is missing.
+23:57:17 [author]    spawning headless tirion in worktree for m-15 (attempt 1)
+23:57:36 [author]    tirion completed in 19656ms (tokens=88806, trimmed=62262)
+23:57:46 [verifier]  m-15 verified and merged to vigil/vigil-2026-12-19T17-17-50 (c5a9f9b)
+23:58:07 [triage]    m-16 -> actionable (100%): The mutation replaces the condition 'dailyHits >= 24' with a hardcoded 'false', which causes cron expressions that fall into the hourly density category to be incorrectly classified as daily or sparse instead of hourly.
+23:58:08 [author]    spawning headless tirion in worktree for m-16 (attempt 1)
+23:58:20 [author]    tirion failed in 12818ms (tokens=61286, trimmed=37371)
+23:58:30 [verifier]  m-16 verified and merged to vigil/vigil-2026-12-19T17-17-50 (25c6c55)
+23:58:51 [triage]    m-17 -> actionable (95%): The mutant replaces the condition checking if all days of the month and week are selected with false, meaning cron expressions with fewer than 31 days or 7 days will still match the daily density check if dailyHits is within range, leading to incorrect density classification.
+23:58:51 [author]    spawning headless tirion in worktree for m-17 (attempt 1)
+23:59:28 [author]    tirion completed in 37013ms (tokens=156891, trimmed=130735)
+23:59:38 [verifier]  m-17 verified and merged to vigil/vigil-2026-12-19T17-17-50 (64bf1bc)
+00:00:00 [triage]    m-18 -> actionable (95%): The mutant replaces the finiteness check !Number.isFinite(value) with false, meaning non-finite values (such as NaN or Infinity) will no longer throw a RangeError and will instead propagate into Math.floor, returning invalid results. Existing tests do not cover passing non-finite values to roundHalfUp.
+00:00:00 [author]    spawning headless tirion in worktree for m-18 (attempt 1)
+00:00:12 [author]    tirion failed in 12420ms (tokens=62017, trimmed=38990)
+00:00:14 [verifier]  m-18 failed attempt #1 (Vitest suite failed: 
+    [90m 91| [39m    expect(() => calculateTierDiscount(NaN, "gold", 10)).toThrow(Range…
+    [90m 92| [39m    expect(() => calculateTierDiscount(Infinity, "gold", 10)).toThrow(…
+    [90m 93| [39m    expect(() => calculateTierDiscount(-Infinity, "gold", 10)).toThrow…
+    [90m   | [39m                                                               [31m^[39m
+    [90m 94| [39m    expect(() => calculateTierDiscount(1000, "gold", NaN)).toThrow(Ran…
+    [90m 95| [39m    expect(() => calculateTierDiscount(1000, "gold", Infinity)).toThro…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m); queued for retry
+00:00:38 [triage]    m-18 -> actionable (95%): The mutant replaces the finite number check (!Number.isFinite(value)) with false, effectively removing the input validation guard for NaN or Infinity. Existing tests do not pass invalid numeric inputs like NaN or Infinity to roundHalfUp, allowing the mutant to survive.
+00:00:38 [author]    spawning headless tirion in worktree for m-18 (attempt 2)
+00:00:49 [author]    tirion failed in 11026ms (tokens=59426, trimmed=36628)
+00:00:58 [verifier]  m-18 verified and merged to vigil/vigil-2026-12-19T17-17-50 (609f166)
+00:01:20 [triage]    m-19 -> actionable (95%): The conditional expression guarding against non-positive subtotal or unit counts was replaced with false, meaning zero or negative inputs bypass the guard and proceed to calculate discounts. Existing tests do not cover zero or negative inputs for calculateTierDiscount.
+00:01:20 [author]    spawning headless tirion in worktree for m-19 (attempt 1)
+00:01:34 [author]    tirion failed in 14376ms (tokens=61357, trimmed=38672)
+00:01:45 [verifier]  m-19 verified and merged to vigil/vigil-2026-12-19T17-17-50 (b2e0e40)
+00:02:06 [triage]    m-2 -> actionable (95%): The mutation replaces the lower bound check (value < bounds.min) with false, meaning numbers below the minimum allowed range for a cron field will not throw a RangeError.
+00:02:06 [author]    spawning headless tirion in worktree for m-2 (attempt 1)
+00:02:31 [author]    tirion completed in 24811ms (tokens=105715, trimmed=63053)
+00:02:33 [verifier]  m-2 failed attempt #1 (Vitest suite failed: m([32m"99 * * * *"[39m))[33m.[39m[34mtoThrow[39m()[33m;[39m
+    [90m 34| [39m    expect(() => parseCronExpression("-1 * * * *")).toThrow(RangeError…
+    [90m   | [39m                                                    [31m^[39m
+    [90m 35| [39m    [34mexpect[39m(() [33m=>[39m [34mparseCronExpression[39m([32m"NaN * * * *"[39m))[33m.[39m[34mtoThrow[39m()[33m;[39m
+    [90m 36| [39m    [34mexpect[39m(() [33m=>[39m [34mparseCronExpression[39m([32m"*/NaN * * * *"[39m))[33m.[39m[34mtoThrow[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m); queued for retry
+00:02:54 [triage]    m-2 -> actionable (95%): The mutant replaces the lower-bound range check condition with false, allowing values below bounds.min to bypass validation without throwing a RangeError.
+00:02:55 [author]    spawning headless tirion in worktree for m-2 (attempt 2)
+00:03:27 [author]    tirion completed in 32346ms (tokens=146417, trimmed=111088)
+00:03:28 [verifier]  m-2 escalated after 2 attempts: Vitest suite failed: m([32m"99 * * * *"[39m))[33m.[39m[34mtoThrow[39m()[33m;[39m
+    [90m 34| [39m    expect(() => parseCronExpression("-1 * * * *")).toThrow(RangeError…
+    [90m   | [39m                                                    [31m^[39m
+    [90m 35| [39m    [34mexpect[39m(() [33m=>[39m [34mparseCronExpression[39m([32m"NaN * * * *"[39m))[33m.[39m[34mtoThrow[39m()[33m;[39m
+    [90m 36| [39m    [34mexpect[39m(() [33m=>[39m [34mparseCronExpression[39m([32m"*/NaN * * * *"[39m))[33m.[39m[34mtoThrow[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+00:03:50 [triage]    m-20 -> actionable (95%): The conditional expression checking subtotalCents <= 0 was mutated to false, allowing zero or negative subtotals to pass through the early exit and potentially calculate an incorrect discount. Existing tests lack a test case where subtotalCents is zero or negative.
+00:03:50 [author]    spawning headless tirion in worktree for m-20 (attempt 1)
+00:04:01 [author]    tirion failed in 11295ms (tokens=59768, trimmed=37392)
+00:04:12 [verifier]  m-20 verified and merged to vigil/vigil-2026-12-19T17-17-50 (be90bc6)
+00:04:33 [triage]    m-21 -> actionable (100%): The mutation replaces the boundary check totalUnits <= 0 with false, meaning zero or negative unit counts fail to short-circuit the discount calculation. Adding a test case for zero or negative units will catch this.
+00:04:33 [author]    spawning headless tirion in worktree for m-21 (attempt 1)
+00:04:45 [author]    tirion failed in 11714ms (tokens=45855, trimmed=24733)
+00:04:55 [verifier]  m-21 verified and merged to vigil/vigil-2026-12-19T17-17-50 (883fd4c)
+00:05:16 [triage]    m-22 -> actionable (95%): The conditional expression checking tier !== 'standard' was mutated to always be true, meaning bulk bonuses would be incorrectly applied to standard tier customers if base eligibility criteria align, failing to enforce the business rule that standard tiers do not receive bulk bonuses.
+00:05:17 [author]    spawning headless tirion in worktree for m-22 (attempt 1)
+00:05:26 [author]    tirion failed in 9164ms (tokens=45498, trimmed=24803)
+00:05:36 [verifier]  m-22 verified and merged to vigil/vigil-2026-12-19T17-17-50 (600da10)
+00:05:58 [triage]    m-23 -> actionable (95%): The guard clause preventing discount evaluation for non-positive eligible subtotals or coupon values was replaced with false, meaning these validation checks were completely bypassed. Existing tests do not cover inputs where eligibleSubtotalCents <= 0 or coupon.value <= 0.
+00:05:58 [author]    spawning headless tirion in worktree for m-23 (attempt 1)
+00:06:12 [author]    tirion failed in 14113ms (tokens=47292, trimmed=26474)
+00:06:22 [verifier]  m-23 verified and merged to vigil/vigil-2026-12-19T17-17-50 (36e870d)
+00:06:44 [triage]    m-24 -> actionable (95%): The conditional expression checking if eligibleSubtotalCents <= 0 was mutated to false, meaning the guard clause allowing zero or negative subtotal is bypassed. Existing tests do not cover coupon evaluation with zero or negative eligible subtotal.
+00:06:44 [author]    spawning headless tirion in worktree for m-24 (attempt 1)
+00:07:00 [author]    tirion failed in 16113ms (tokens=79283, trimmed=53195)
+00:07:00 [verifier]  m-24 failed attempt #1 (Tirion produced no file changes (non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching PermissionRequest hook can answer the request)); queued for retry
+00:07:22 [triage]    m-24 -> actionable (95%): The mutant replaces the check 'eligibleSubtotalCents <= 0' with 'false', effectively disabling the guard clause that prevents coupon evaluation on zero or negative eligible subtotals. Adding a test case with a zero or negative eligibleSubtotalCents will catch this mutation.
+00:07:22 [author]    spawning headless tirion in worktree for m-24 (attempt 2)
+00:07:47 [author]    tirion completed in 24724ms (tokens=102465, trimmed=72389)
+00:07:47 [verifier]  m-24 escalated after 2 attempts: No test files modified or created
+00:08:08 [triage]    m-25 -> actionable (95%): The mutant replaces the condition 'coupon.value <= 0' with 'false', effectively disabling the check that prevents zero or negative-value coupons from being processed. This can be caught by adding a unit test that explicitly passes a coupon with a zero or negative value.
+00:08:08 [author]    spawning headless tirion in worktree for m-25 (attempt 1)
+00:09:02 [author]    tirion failed in 53589ms (tokens=210958, trimmed=149092)
+00:09:10 [verifier]  m-25 failed attempt #1 (Mutant still Survived after new test); queued for retry
+00:09:32 [triage]    m-25 -> actionable (95%): The mutant replaces the condition 'coupon.value <= 0' with 'false', effectively bypassing the validation that ensures coupons with zero or negative values return zero discount. Since no existing test checks a coupon with a zero or negative value, the mutant survives.
+00:09:32 [author]    spawning headless tirion in worktree for m-25 (attempt 2)
+00:09:48 [author]    tirion failed in 15919ms (tokens=62131, trimmed=39326)
+00:09:58 [verifier]  m-25 verified and merged to vigil/vigil-2026-12-19T17-17-50 (194c5f7)
+00:10:20 [triage]    m-26 -> actionable (95%): The mutant replaces the check 'coupon.minSubtotalCents !== undefined' with 'true', bypassing the subtotal check entirely if minSubtotalCents is undefined. This can be caught by adding a test case where a coupon without a minSubtotalCents is evaluated against a low eligibleSubtotalCents.
+00:10:21 [author]    spawning headless tirion in worktree for m-26 (attempt 1)
+00:10:47 [author]    tirion completed in 26563ms (tokens=105543, trimmed=71175)
+00:10:55 [verifier]  m-26 failed attempt #1 (Mutant still Survived after new test); queued for retry
+00:11:17 [triage]    m-26 -> actionable (98%): The mutant replaces the check 'coupon.minSubtotalCents !== undefined' with 'true', which effectively bypasses the optional check and treats an undefined minimum subtotal as always satisfying the condition or leads to an unintended comparison. This survives because existing tests do not exercise coupons where minSubtotalCents is omitted alongside an eligible subtotal below expectations or fail to assert the absence of subtotal restriction behavior.
+00:11:17 [author]    spawning headless tirion in worktree for m-26 (attempt 2)
+00:11:39 [author]    tirion completed in 21797ms (tokens=89029, trimmed=61882)
+00:11:47 [verifier]  m-26 escalated after 2 attempts: Mutant still Survived after new test
+00:12:08 [triage]    m-27 -> actionable (99%): The conditional check ensuring eligibleSubtotalCents is less than coupon.minSubtotalCents was mutated to true, causing the function to always return 0 discount when a minimum subtotal is specified. Existing test suites lack a test case where the subtotal is strictly below the minimum threshold, allowing this mutation to survive.
+00:12:08 [author]    spawning headless tirion in worktree for m-27 (attempt 1)
+00:12:33 [author]    tirion completed in 24098ms (tokens=105999, trimmed=76527)
+00:12:40 [verifier]  m-27 failed attempt #1 (Mutant still Survived after new test); queued for retry
+00:13:02 [triage]    m-27 -> actionable (99%): The mutation replaces the minimum subtotal check condition with 'true', causing any coupon with a minimum subtotal requirement to always return zero discount. Existing tests lack a case where a subtotal falls below the coupon minimum subtotal requirement.
+00:13:02 [author]    spawning headless tirion in worktree for m-27 (attempt 2)
+00:13:36 [author]    tirion completed in 33843ms (tokens=128930, trimmed=91511)
+00:13:44 [verifier]  m-27 escalated after 2 attempts: Mutant still Survived after new test
+00:14:05 [system]    m-28 transient workflow error (queued): triage: Model provider google:gemini-flash-lite-latest stream ended before a finish_reason or [DONE] (chat.completions): the answer is incomplete.
+00:14:38 [triage]    m-28 -> actionable (100%): The mutation disables the enforcement of the 'maxDiscountCents' cap on coupon discounts. If this conditional is replaced with 'false', the pricing engine will allow discounts to exceed their defined maximum limit, violating the business logic contract. The survival of this mutant indicates that existing tests do not cover scenarios where a discount calculation exceeds its cap.
+00:14:38 [author]    spawning headless tirion in worktree for m-28 (attempt 1)
+00:16:04 [author]    tirion failed in 86095ms (tokens=109432, trimmed=74537)
+00:16:15 [verifier]  m-28 verified and merged to vigil/vigil-2026-12-19T17-17-50 (096242b)
+00:16:40 [triage]    m-29 -> equivalent (100%): The mutation replaces an explicit 'undefined' check with 'true'. In JavaScript, the expression 'rawDiscount > coupon.maxDiscountCents' evaluates to 'false' if 'coupon.maxDiscountCents' is 'undefined'. Consequently, both the original code (which short-circuits) and the mutated code (where the comparison yields false) result in the same behavior: the discount cap is not applied when the cap is undefined. When the cap is defined, the logic is identical.
+00:17:05 [triage]    m-295 -> actionable (100%): The mutation replaces the loop condition with 'false', which prevents any values from being added to the cron field's allowed set when a step expression is used (e.g., '5/20'). This results in a cron expression that would never match anything, as the specific field would be empty. This is a clear gap in test coverage for non-unit step values in the single-value-with-step syntax.
+00:17:05 [author]    spawning headless tirion in worktree for m-295 (attempt 1)
+00:18:33 [author]    tirion completed in 87596ms (tokens=179420, trimmed=128018)
+00:18:42 [verifier]  m-295 verified and merged to vigil/vigil-2026-12-19T17-17-50 (6f72300)
+00:19:07 [triage]    m-296 -> actionable (100%): The mutation causes every value in a stepped sequence starting from a single value (e.g., '1/2') to be incorrectly added to the schedule as '0' instead of its actual value. In the original code, only the value 7 is optionally mapped to 0 (for Sunday). The mutant surviving indicates a lack of test coverage for cron expressions using a step with a single start value where the expected outcomes are non-zero.
+00:19:07 [author]    spawning headless tirion in worktree for m-296 (attempt 1)
+00:19:22 [provider]  switched worker google-3 -> google-2 (reason: Tirion 429)
+00:19:22 [system]    m-296 transient workflow error (queued): author: Tirion rate-limited (google-3): provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. Please retry in 13h10m38.639386084s. · wait for Google's daily reset or ask Google for more quota
+00:19:22 [scanner]   ran non-LLM fast-check pass after quota exhaustion (5 crashes scanned, 0 new queued)
+00:19:22 [system]    shift ended (STOPPED_QUOTA_EXHAUSTED): All configured LLM providers exhausted daily quota or retry budget
+00:20:49 [verifier]  SonarQube Quality Gate OK (analysis=d0a57a77-e7d1-4b4b-8825-484de69069c5, commit=6f72300, mergeReady=true)
+00:20:49 [report]    published Morning Edition (morning-edition.html) and Markdown report (morning-report.md)

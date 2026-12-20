@@ -1,71 +1,70 @@
 # The Vigil Morning Edition
 
-_Saturday, December 19, 2026 · Edition No. 1 · Printed at 16:58 UTC_
+_Saturday, December 19, 2026 · Edition No. 1 · Printed at 18:50 UTC_
 
-## **33 weak spots covered; 10 possible bugs need eyes.**
+## **33 weak spots covered before daily AI limit ran out.**
 
-Over 6h 32m on demo-target, your tests went from catching 52 of every 100 planted bugs to 55 (33 weak spots closed). Notes for your morning review: 10 possible real bugs need a human look; 17 problems stumped the AI writer; the AI service asked us to slow down 117 times. Next step: inspect the flagged bugs below, then merge the safe test branch.
+Over 1h 31m on demo-target, your tests went from catching 52 of every 100 planted bugs to 55 (33 weak spots closed). Notes for your morning review: 4 possible real bugs need a human look; 15 problems stumped the AI writer; daily AI limit ran out early, so the night stopped cleanly. Next step: inspect the flagged bugs below, then merge the safe test branch.
 
 ## What Should I Do This Morning?
 
-**DO NOT MERGE YET** — SonarQube's final inspection has not signed off on this branch yet.
+**READ FIRST, NEEDS A HUMAN** — The new tests passed SonarQube's final inspection, and our safety lock left your app code alone. Please review the flagged real bugs below.
 
 - **Bug-catch rate:** 52 -> 55 of every 100 planted bugs caught
-- **Merge command:** `git merge --no-ff vigil/vigil-2026-12-19T05-18-41`
+- **Merge command:** `git merge --no-ff vigil/vigil-2026-12-19T17-17-50`
 - Merging adds the new tests to your project. None of your real code changes.
 
 ## What Was Fixed (33)
 
-- **The mutation removes the validation check that ensures the text unit is a numeric string.** (`src/cron-matcher.ts:32`)
-- **The mutation removes validation logic that prevents invalid cron expressions (e.g., '*/1/2') from being processed, effectively ...** (`src/cron-matcher.ts:91`)
-- **The mutation forces the upperCaretBound to always increment the major version, bypassing logic that handles cases where major v...** (`src/semver-range.ts:74`)
-- **The mutation changes a conditional check (trimmed === '*') to 'false', which effectively removes the handling of wildcard versi...** (`src/semver-range.ts:89`)
-- **The mutation replaces the lower bound check of the caret range logic with 'true', effectively ignoring the requirement that the...** (`src/semver-range.ts:99`)
-- **The mutation replaces a semver range bound check (>=) with a literal 'true', essentially bypassing the lower-bound validation f...** (`src/semver-range.ts:105`)
-- **The mutation replaces the comparison logic for the '>=' operator with a constant 'true', meaning the function will incorrectly ...** (`src/semver-range.ts:113`)
-- **The mutation removed the logic for the '<=' operator by forcing the condition to false.** (`src/semver-range.ts:114`)
-- **The mutation replaces the conditional check 'op === ">"' with 'false', causing the range logic to ignore the '>' operator.** (`src/semver-range.ts:115`)
-- **The mutation replaces the comparison logic for the '<' operator with 'true', meaning any version string starting with '<' will ...** (`src/semver-range.ts:116`)
-- **The mutation removes the filter that ignores empty or whitespace-only branches created by split('||').** (`src/semver-range.ts:130`)
-- **The mutation forces the loop to update the bestParsed variable on every iteration that satisfies the range, regardless of wheth...** (`src/semver-range.ts:154`)
-- **The mutation disables validation for non-positive cron steps, potentially allowing invalid zero or negative step values to bypa...** (`src/cron-matcher.ts:98`)
-- **The mutation replaces a validation check (length !== 5) with 'false', effectively disabling the guard clause that throws an err...** (`src/cron-matcher.ts:115`)
-- **The mutation removes the input validation for the 'fromDate' parameter.** (`src/cron-matcher.ts:149`)
-- **The mutation replaces the conditional check 'dailyHits >= 24' with 'false', effectively skipping the 'hourly' category classifi...** (`src/cron-matcher.ts:170`)
-- **The mutation replaces a condition with 'false', effectively disabling a logic branch that determines if a cron expression is 'd...** (`src/cron-matcher.ts:173`)
-- **The mutation replaces the validity check '!Number.isFinite(value)' with 'false', effectively disabling the guard clause that th...** (`src/pricing-engine.ts:47`)
-- **The planted bug removes the guard clause for zero or negative inputs, which means the pricing logic proceeds with invalid value...** (`src/pricing-engine.ts:58`)
-- **The mutation replaces the guard clause condition 'subtotalCents <= 0' with 'false', effectively disabling the early exit for no...** (`src/pricing-engine.ts:58`)
-- **The mutation replaces the guard clause condition 'totalUnits <= 0' with 'false', effectively disabling the validation check tha...** (`src/pricing-engine.ts:58`)
-- **The mutation replaces the conditional check 'tier !== "standard"' with 'true', forcing the bulk bonus to apply to all tiers inc...** (`src/pricing-engine.ts:62`)
-- **The mutation replaced the guard clause condition with 'false', meaning the function now proceeds with invalid discount calculat...** (`src/pricing-engine.ts:71`)
-- **The mutation effectively disables the guard clause that prevents processing of negative or zero subtotals, allowing the discoun...** (`src/pricing-engine.ts:71`)
-- **The mutation replaces a guard clause check with false, effectively disabling the validation that prevents processing coupons wi...** (`src/pricing-engine.ts:71`)
-- **The mutation disables the upper bound check on coupon discounts, allowing discounts to exceed the specified maxDiscountCents.** (`src/pricing-engine.ts:85`)
-- **The mutation replaces the conditional check with 'true', effectively disabling the maxDiscountCents cap logic.** (`src/pricing-engine.ts:85`)
-- **The mutation replaces the loop condition with 'false', effectively skipping the loop entirely when a step value is provided for...** (`src/cron-matcher.ts:61`)
-- **The mutation replaces a conditional check that handles the specific cron quirk where '7' is equivalent to '0' (Sunday) with 'tr...** (`src/cron-matcher.ts:62`)
-- **The mutation replaces a specific validation (check for all days of the week) with a literal true, which forces the function to ...** (`src/cron-matcher.ts:173`)
-- **The mutation causes the function to always return 7 instead of 0 when value is 7 and allowSevenAsZero is enabled.** (`src/cron-matcher.ts:39`)
-- **The mutation effectively disables the logic that caps the discount, allowing a discount greater than the coupon's configured ma...** (`src/pricing-engine.ts:85`)
-- **The stress-test test triggered a crash (likely resulting in an edge case behavior or unhandled state) when providing extremely ...** (`src/pricing-engine.ts:67`)
+- **The conditional expression checking whether a text unit strictly consists of digits was mutated to false, meaning non-numeric s...** (`src/cron-matcher.ts:32`)
+- **The planted bug replaces the check 'slashParts.length > 2' with 'false', allowing cron expressions with multiple slashes (e.g.,...** (`src/cron-matcher.ts:91`)
+- **The mutation replaces the check for wildcard semver comparisons (trimmed === '*') with a hardcoded false, meaning wildcard matc...** (`src/semver-range.ts:89`)
+- **The mutation replaces the complex prerelease condition check inside caret range matching with a static false.** (`src/semver-range.ts:96`)
+- **The conditional check comparing version against base semver was replaced with true, making the lower bound check redundant.** (`src/semver-range.ts:99`)
+- **The conditional check compareSemver(version, base) >= 0 was replaced with true, meaning the lower bound constraint for the tild...** (`src/semver-range.ts:105`)
+- **The conditional expression `cmp >= 0` for the '>=' operator was mutated to `true`, meaning that the function will return true r...** (`src/semver-range.ts:113`)
+- **The mutation replaces the conditional check `op === '<='` with `true`, making it execute the `<=` comparison branch uncondition...** (`src/semver-range.ts:114`)
+- **The conditional expression checking 'op === ">"' was mutated to 'false', meaning strict greater-than semver range checks are cu...** (`src/semver-range.ts:115`)
+- **The planted bug replaces the condition 'op === "<"' with 'true', meaning that once the loop reaches the '<' operator check, it ...** (`src/semver-range.ts:116`)
+- **The conditional expression for the '<' operator was mutated to always evaluate to true, meaning any version check with '<' will...** (`src/semver-range.ts:116`)
+- **The mutation replaces the filter condition checking if a split branch length is greater than 0 with 'true', allowing empty bran...** (`src/semver-range.ts:130`)
+- **The conditional expression checking whether bestParsed is null or if the current version is greater than bestParsed was mutated...** (`src/semver-range.ts:154`)
+- **The planted bug replaces the check step <= 0 with false, meaning zero or negative cron steps (e.g., */0 or */-1) would not thro...** (`src/cron-matcher.ts:98`)
+- **The planted bug replaces the check 'parts.length !== 5' with 'false', effectively disabling the cron expression length validation.** (`src/cron-matcher.ts:115`)
+- **The planted bug replaces the check validating whether the start date is finite with 'false', effectively disabling the validati...** (`src/cron-matcher.ts:149`)
+- **The mutation replaces the condition 'dailyHits >= 24' with a hardcoded 'false', which causes cron expressions that fall into th...** (`src/cron-matcher.ts:170`)
+- **The planted bug replaces the condition checking if all days of the month and week are selected with false, meaning cron express...** (`src/cron-matcher.ts:173`)
+- **The planted bug replaces the finite number check (!Number.isFinite(value)) with false, effectively removing the input validatio...** (`src/pricing-engine.ts:47`)
+- **The conditional expression guarding against non-positive subtotal or unit counts was replaced with false, meaning zero or negat...** (`src/pricing-engine.ts:58`)
+- **The conditional expression checking subtotalCents <= 0 was mutated to false, allowing zero or negative subtotals to pass throug...** (`src/pricing-engine.ts:58`)
+- **The mutation replaces the boundary check totalUnits <= 0 with false, meaning zero or negative unit counts fail to short-circuit...** (`src/pricing-engine.ts:58`)
+- **The conditional expression checking tier !== 'standard' was mutated to always be true, meaning bulk bonuses would be incorrectl...** (`src/pricing-engine.ts:62`)
+- **The guard clause preventing discount evaluation for non-positive eligible subtotals or coupon values was replaced with false, m...** (`src/pricing-engine.ts:71`)
+- **The planted bug replaces the condition 'coupon.value <= 0' with 'false', effectively bypassing the validation that ensures coup...** (`src/pricing-engine.ts:71`)
+- **The mutation disables the enforcement of the 'maxDiscountCents' cap on coupon discounts.** (`src/pricing-engine.ts:85`)
+- **The mutation replaces the loop condition with 'false', which prevents any values from being added to the cron field's allowed s...** (`src/cron-matcher.ts:61`)
+- **The property-based stress-test test crashed due to unhandled NaN or invalid numeric combinations passed into computeTaxCents, i...** (`src/pricing-engine.ts:155`)
+- **The property-based stress-test test discovered that input strings like 'NaN' cause unexpected runtime behavior or fail validati...** (`src/cron-matcher.ts:111`)
+- **The property stress-test crash indicates an unhandled runtime exception or unexpected boolean return when malformed or edge-cas...** (`src/cron-matcher.ts:128`)
+- **The property stress-test crash indicates that providing malformed arguments like empty strings or null values to `nextCronMatch...** (`src/cron-matcher.ts:144`)
+- **Passing an empty string to describeCronDensity causes parseCronExpression to fail or return an invalid schedule object, resulti...** (`src/cron-matcher.ts:164`)
+- **The property-based stress-test test successfully uncovered a case where Infinity slips past validation if not properly guarded ...** (`src/pricing-engine.ts:46`)
 
 <details><summary>See the test the AI wrote (src/cron-matcher.ts:32)</summary>
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
-index 654c1b1..46edcee 100644
+index 246b6bc..7a4d1a8 100644
 --- a/demo-target/tests/cron-matcher.test.ts
 +++ b/demo-target/tests/cron-matcher.test.ts
-@@ -34,4 +34,8 @@ describe("cron-matcher", () => {
+@@ -33,6 +33,7 @@ describe("cron-matcher", () => {
+     expect(() => parseCronExpression("99 * * * *")).toThrow();
+     expect(() => parseCronExpression("NaN * * * *")).toThrow();
+     expect(() => parseCronExpression("*/NaN * * * *")).toThrow();
++    expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid cron token: abc");
+     expect(() => describeCronDensity("")).toThrow();
      expect(describeCronDensity("* * * * *")).toBe("frequent");
      expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
-   });
-+
-+  it("rejects invalid tokens in cron fields", () => {
-+    expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid cron token: abc");
-+  });
- });
 ```
 
 </details>
@@ -74,39 +73,17 @@ index 654c1b1..46edcee 100644
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
-index 46edcee..4c42b05 100644
+index 7a4d1a8..fc3398d 100644
 --- a/demo-target/tests/cron-matcher.test.ts
 +++ b/demo-target/tests/cron-matcher.test.ts
-@@ -38,4 +38,8 @@ describe("cron-matcher", () => {
-   it("rejects invalid tokens in cron fields", () => {
+@@ -33,6 +33,7 @@ describe("cron-matcher", () => {
+     expect(() => parseCronExpression("99 * * * *")).toThrow();
+     expect(() => parseCronExpression("NaN * * * *")).toThrow();
+     expect(() => parseCronExpression("*/NaN * * * *")).toThrow();
++    expect(() => parseCronExpression("*/2/3 * * * *")).toThrow("Invalid cron step syntax: */2/3");
      expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid cron token: abc");
-   });
-+
-+  it("rejects invalid step syntax", () => {
-+    expect(() => parseCronExpression("1/2/3 * * * *")).toThrow("Invalid cron step syntax: 1/2/3");
-+  });
- });
-```
-
-</details>
-
-<details><summary>See the test the AI wrote (src/semver-range.ts:74)</summary>
-
-```diff
-diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
-index e9f2b53..df88241 100644
---- a/demo-target/tests/semver-range.test.ts
-+++ b/demo-target/tests/semver-range.test.ts
-@@ -26,4 +26,9 @@ describe("semver-range", () => {
-     expect(maxSatisfying(["1.0.0", "1.4.0", "2.1.0"], "^1.0.0")).toBe("1.4.0");
-     expect(maxSatisfying(["2.0.0"], "^1.0.0")).toBeNull();
-   });
-+
-+  it("calculates upper caret bound for major 0 versions", () => {
-+    expect(satisfiesRange("0.1.5", "^0.1.0")).toBe(true);
-+    expect(satisfiesRange("0.2.0", "^0.1.0")).toBe(false);
-+  });
- });
+     expect(() => describeCronDensity("")).toThrow();
+     expect(describeCronDensity("* * * * *")).toBe("frequent");
 ```
 
 </details>
@@ -115,19 +92,37 @@ index e9f2b53..df88241 100644
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
-index df88241..eea0f11 100644
+index e9f2b53..4dff721 100644
 --- a/demo-target/tests/semver-range.test.ts
 +++ b/demo-target/tests/semver-range.test.ts
-@@ -31,4 +31,9 @@ describe("semver-range", () => {
-     expect(satisfiesRange("0.1.5", "^0.1.0")).toBe(true);
-     expect(satisfiesRange("0.2.0", "^0.1.0")).toBe(false);
-   });
-+
-+  it("matches wildcard range", () => {
+@@ -20,6 +20,7 @@ describe("semver-range", () => {
+     expect(satisfiesRange("1.2.9", "~1.2.3")).toBe(true);
+     expect(satisfiesRange("1.3.0", "~1.2.3")).toBe(false);
+     expect(satisfiesRange("1.5.0", ">=1.0.0 <2.0.0 || >=3.0.0")).toBe(true);
 +    expect(satisfiesRange("1.2.3", "*")).toBe(true);
-+    expect(satisfiesRange("0.0.0", "*")).toBe(true);
-+  });
- });
+   });
+ 
+   it("selects highest matching version", () => {
+```
+
+</details>
+
+<details><summary>See the test the AI wrote (src/semver-range.ts:96)</summary>
+
+```diff
+diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
+index 4dff721..719e77e 100644
+--- a/demo-target/tests/semver-range.test.ts
++++ b/demo-target/tests/semver-range.test.ts
+@@ -21,6 +21,8 @@ describe("semver-range", () => {
+     expect(satisfiesRange("1.3.0", "~1.2.3")).toBe(false);
+     expect(satisfiesRange("1.5.0", ">=1.0.0 <2.0.0 || >=3.0.0")).toBe(true);
+     expect(satisfiesRange("1.2.3", "*")).toBe(true);
++    // Prerelease version tests for caret comparison (m-105 mutation survival)
++    expect(satisfiesRange("1.2.4-beta", "^1.2.3")).toBe(false);
+   });
+ 
+   it("selects highest matching version", () => {
 ```
 
 </details>
@@ -136,21 +131,18 @@ index df88241..eea0f11 100644
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
-index eea0f11..d76393e 100644
+index 719e77e..c3c41f7 100644
 --- a/demo-target/tests/semver-range.test.ts
 +++ b/demo-target/tests/semver-range.test.ts
-@@ -36,4 +36,11 @@ describe("semver-range", () => {
+@@ -23,6 +23,8 @@ describe("semver-range", () => {
      expect(satisfiesRange("1.2.3", "*")).toBe(true);
-     expect(satisfiesRange("0.0.0", "*")).toBe(true);
-   });
-+
-+  it("fails for version strictly less than base of caret range", () => {
-+    // This test should fail if the mutant is applied
+     // Prerelease version tests for caret comparison (m-105 mutation survival)
+     expect(satisfiesRange("1.2.4-beta", "^1.2.3")).toBe(false);
++    // Caret range with version lower than base (m-106 mutation survival)
 +    expect(satisfiesRange("1.2.2", "^1.2.3")).toBe(false);
-+    expect(satisfiesRange("1.2.3", "^1.2.3")).toBe(true);
-+    expect(satisfiesRange("1.3.0", "^1.2.3")).toBe(true);
-+  });
- });
+   });
+ 
+   it("selects highest matching version", () => {
 ```
 
 </details>
@@ -159,24 +151,18 @@ index eea0f11..d76393e 100644
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
-index d76393e..b3de912 100644
+index c3c41f7..33dc3d0 100644
 --- a/demo-target/tests/semver-range.test.ts
 +++ b/demo-target/tests/semver-range.test.ts
-@@ -37,10 +37,10 @@ describe("semver-range", () => {
-     expect(satisfiesRange("0.0.0", "*")).toBe(true);
+@@ -25,6 +25,8 @@ describe("semver-range", () => {
+     expect(satisfiesRange("1.2.4-beta", "^1.2.3")).toBe(false);
+     // Caret range with version lower than base (m-106 mutation survival)
+     expect(satisfiesRange("1.2.2", "^1.2.3")).toBe(false);
++    // Tilde range with version lower than base (m-107 mutation survival)
++    expect(satisfiesRange("1.2.2", "~1.2.3")).toBe(false);
    });
  
--  it("fails for version strictly less than base of caret range", () => {
-+  it("fails for version strictly less than base of tilde range", () => {
-     // This test should fail if the mutant is applied
--    expect(satisfiesRange("1.2.2", "^1.2.3")).toBe(false);
--    expect(satisfiesRange("1.2.3", "^1.2.3")).toBe(true);
--    expect(satisfiesRange("1.3.0", "^1.2.3")).toBe(true);
-+    expect(satisfiesRange("1.2.2", "~1.2.3")).toBe(false);
-+    expect(satisfiesRange("1.2.3", "~1.2.3")).toBe(true);
-+    expect(satisfiesRange("1.2.9", "~1.2.3")).toBe(true);
-   });
- });
+   it("selects highest matching version", () => {
 ```
 
 </details>
@@ -185,21 +171,18 @@ index d76393e..b3de912 100644
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
-index b3de912..4b7c85c 100644
+index 33dc3d0..5581be8 100644
 --- a/demo-target/tests/semver-range.test.ts
 +++ b/demo-target/tests/semver-range.test.ts
-@@ -43,4 +43,11 @@ describe("semver-range", () => {
-     expect(satisfiesRange("1.2.3", "~1.2.3")).toBe(true);
-     expect(satisfiesRange("1.2.9", "~1.2.3")).toBe(true);
+@@ -27,6 +27,8 @@ describe("semver-range", () => {
+     expect(satisfiesRange("1.2.2", "^1.2.3")).toBe(false);
+     // Tilde range with version lower than base (m-107 mutation survival)
+     expect(satisfiesRange("1.2.2", "~1.2.3")).toBe(false);
++    // Comparator >= with version lower than target (m-108 mutation survival)
++    expect(satisfiesRange("1.0.0", ">=2.0.0")).toBe(false);
    });
-+
-+  it("fails for version strictly less than base of >= range", () => {
-+    // This test should fail if the mutant is applied
-+    expect(satisfiesRange("1.2.2", ">=1.2.3")).toBe(false);
-+    expect(satisfiesRange("1.2.3", ">=1.2.3")).toBe(true);
-+    expect(satisfiesRange("1.2.4", ">=1.2.3")).toBe(true);
-+  });
- });
+ 
+   it("selects highest matching version", () => {
 ```
 
 </details>
@@ -208,23 +191,18 @@ index b3de912..4b7c85c 100644
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
-index 4b7c85c..5d072c3 100644
+index 5581be8..5d58049 100644
 --- a/demo-target/tests/semver-range.test.ts
 +++ b/demo-target/tests/semver-range.test.ts
-@@ -50,4 +50,13 @@ describe("semver-range", () => {
-     expect(satisfiesRange("1.2.3", ">=1.2.3")).toBe(true);
-     expect(satisfiesRange("1.2.4", ">=1.2.3")).toBe(true);
+@@ -29,6 +29,8 @@ describe("semver-range", () => {
+     expect(satisfiesRange("1.2.2", "~1.2.3")).toBe(false);
+     // Comparator >= with version lower than target (m-108 mutation survival)
+     expect(satisfiesRange("1.0.0", ">=2.0.0")).toBe(false);
++    // Comparator > with version equal to target (m-109 mutation survival)
++    expect(satisfiesRange("1.0.0", ">1.0.0")).toBe(false);
    });
-+
-+  it("matches <= operator for equal and smaller version", () => {
-+    expect(satisfiesRange("1.2.3", "<=1.2.3")).toBe(true);
-+    expect(satisfiesRange("1.2.2", "<=1.2.3")).toBe(true);
-+  });
-+
-+
-+
-+
- });
+ 
+   it("selects highest matching version", () => {
 ```
 
 </details>
@@ -233,19 +211,18 @@ index 4b7c85c..5d072c3 100644
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
-index 5d072c3..218578c 100644
+index 5d58049..4e9e68c 100644
 --- a/demo-target/tests/semver-range.test.ts
 +++ b/demo-target/tests/semver-range.test.ts
-@@ -56,6 +56,12 @@ describe("semver-range", () => {
-     expect(satisfiesRange("1.2.2", "<=1.2.3")).toBe(true);
+@@ -31,6 +31,8 @@ describe("semver-range", () => {
+     expect(satisfiesRange("1.0.0", ">=2.0.0")).toBe(false);
+     // Comparator > with version equal to target (m-109 mutation survival)
+     expect(satisfiesRange("1.0.0", ">1.0.0")).toBe(false);
++    // Comparator > with version greater than target (m-111 mutation survival)
++    expect(satisfiesRange("2.0.0", ">1.0.0")).toBe(true);
    });
  
-+  it("matches > operator", () => {
-+    expect(satisfiesRange("1.2.4", ">1.2.3")).toBe(true);
-+    expect(satisfiesRange("1.2.3", ">1.2.3")).toBe(false);
-+    expect(satisfiesRange("1.2.2", ">1.2.3")).toBe(false);
-+  });
-+
+   it("selects highest matching version", () => {
 ```
 
 </details>
@@ -254,23 +231,39 @@ index 5d072c3..218578c 100644
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
-index 218578c..fe06e77 100644
+index 4e9e68c..d925613 100644
 --- a/demo-target/tests/semver-range.test.ts
 +++ b/demo-target/tests/semver-range.test.ts
-@@ -51,6 +51,13 @@ describe("semver-range", () => {
-     expect(satisfiesRange("1.2.4", ">=1.2.3")).toBe(true);
+@@ -33,6 +33,9 @@ describe("semver-range", () => {
+     expect(satisfiesRange("1.0.0", ">1.0.0")).toBe(false);
+     // Comparator > with version greater than target (m-111 mutation survival)
+     expect(satisfiesRange("2.0.0", ">1.0.0")).toBe(true);
++    // Exact version matching with '=' prefix or no prefix (m-112 mutation survival)
++    expect(satisfiesRange("1.2.3", "=1.2.3")).toBe(true);
++    expect(satisfiesRange("1.2.4", "=1.2.3")).toBe(false);
    });
  
-+  it("fails for version strictly less than base of < range", () => {
-+    // This test should fail if the mutant is applied
-+    expect(satisfiesRange("0.9.0", "<1.0.0")).toBe(true);
-+    expect(satisfiesRange("1.0.0", "<1.0.0")).toBe(false);
+   it("selects highest matching version", () => {
+```
+
+</details>
+
+<details><summary>See the test the AI wrote (src/semver-range.ts:116)</summary>
+
+```diff
+diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
+index d925613..3f5d37c 100644
+--- a/demo-target/tests/semver-range.test.ts
++++ b/demo-target/tests/semver-range.test.ts
+@@ -36,6 +36,8 @@ describe("semver-range", () => {
+     // Exact version matching with '=' prefix or no prefix (m-112 mutation survival)
+     expect(satisfiesRange("1.2.3", "=1.2.3")).toBe(true);
+     expect(satisfiesRange("1.2.4", "=1.2.3")).toBe(false);
++    // Comparator < with version greater than or equal to target (m-113 mutation survival)
 +    expect(satisfiesRange("1.1.0", "<1.0.0")).toBe(false);
-+  });
-+
-   it("matches <= operator for equal and smaller version", () => {
-     expect(satisfiesRange("1.2.3", "<=1.2.3")).toBe(true);
-     expect(satisfiesRange("1.2.2", "<=1.2.3")).toBe(true);
+   });
+ 
+   it("selects highest matching version", () => {
 ```
 
 </details>
@@ -279,18 +272,19 @@ index 218578c..fe06e77 100644
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
-index fe06e77..b4a2fe3 100644
+index 3f5d37c..7076c7c 100644
 --- a/demo-target/tests/semver-range.test.ts
 +++ b/demo-target/tests/semver-range.test.ts
-@@ -69,6 +69,11 @@ describe("semver-range", () => {
-     expect(satisfiesRange("1.2.2", ">1.2.3")).toBe(false);
+@@ -38,6 +38,9 @@ describe("semver-range", () => {
+     expect(satisfiesRange("1.2.4", "=1.2.3")).toBe(false);
+     // Comparator < with version greater than or equal to target (m-113 mutation survival)
+     expect(satisfiesRange("1.1.0", "<1.0.0")).toBe(false);
++    // Range with empty or whitespace-only branches (m-114 mutation survival)
++    expect(satisfiesRange("1.0.0", "1.0.0 ||  || 2.0.0")).toBe(true);
++    expect(satisfiesRange("1.5.0", "1.0.0 ||  || 2.0.0")).toBe(false);
    });
  
-+  it("ignores empty branches in range string", () => {
-+    expect(satisfiesRange("1.0.0", "1.0.0 || || 1.0.0")).toBe(true);
-+    expect(satisfiesRange("1.1.0", "1.0.0 || || 1.0.0")).toBe(false);
-+  });
-+
+   it("selects highest matching version", () => {
 ```
 
 </details>
@@ -299,17 +293,17 @@ index fe06e77..b4a2fe3 100644
 
 ```diff
 diff --git a/demo-target/tests/semver-range.test.ts b/demo-target/tests/semver-range.test.ts
-index b4a2fe3..19b252e 100644
+index 7076c7c..063fd9b 100644
 --- a/demo-target/tests/semver-range.test.ts
 +++ b/demo-target/tests/semver-range.test.ts
-@@ -74,6 +74,10 @@ describe("semver-range", () => {
-     expect(satisfiesRange("1.1.0", "1.0.0 || || 1.0.0")).toBe(false);
+@@ -46,5 +46,7 @@ describe("semver-range", () => {
+   it("selects highest matching version", () => {
+     expect(maxSatisfying(["1.0.0", "1.4.0", "2.1.0"], "^1.0.0")).toBe("1.4.0");
+     expect(maxSatisfying(["2.0.0"], "^1.0.0")).toBeNull();
++    // Range resolution with versions in random order (m-117 mutation survival)
++    expect(maxSatisfying(["1.1.0", "1.3.0", "1.2.0"], "^1.0.0")).toBe("1.3.0");
    });
- 
-+  it("selects highest version when array is unordered", () => {
-+    expect(maxSatisfying(["1.2.0", "1.5.0", "1.3.0"], ">=1.0.0")).toBe("1.5.0");
-+  });
-+
+ });
 ```
 
 </details>
@@ -318,17 +312,18 @@ index b4a2fe3..19b252e 100644
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
-index 4c42b05..121c81f 100644
+index fc3398d..9195da7 100644
 --- a/demo-target/tests/cron-matcher.test.ts
 +++ b/demo-target/tests/cron-matcher.test.ts
-@@ -41,5 +41,7 @@ describe("cron-matcher", () => {
- 
-   it("rejects invalid step syntax", () => {
-     expect(() => parseCronExpression("1/2/3 * * * *")).toThrow("Invalid cron step syntax: 1/2/3");
+@@ -33,6 +33,8 @@ describe("cron-matcher", () => {
+     expect(() => parseCronExpression("99 * * * *")).toThrow();
+     expect(() => parseCronExpression("NaN * * * *")).toThrow();
+     expect(() => parseCronExpression("*/NaN * * * *")).toThrow();
 +    expect(() => parseCronExpression("*/0 * * * *")).toThrow(RangeError);
-+    expect(() => parseCronExpression("*/-1 * * * *")).toThrow(RangeError);
-   });
- });
++    expect(() => parseCronExpression("*/-5 * * * *")).toThrow(RangeError);
+     expect(() => parseCronExpression("*/2/3 * * * *")).toThrow("Invalid cron step syntax: */2/3");
+     expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid cron token: abc");
+     expect(() => describeCronDensity("")).toThrow();
 ```
 
 </details>
@@ -337,19 +332,18 @@ index 4c42b05..121c81f 100644
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
-index 121c81f..2cc8791 100644
+index 9195da7..4479b33 100644
 --- a/demo-target/tests/cron-matcher.test.ts
 +++ b/demo-target/tests/cron-matcher.test.ts
-@@ -44,4 +44,9 @@ describe("cron-matcher", () => {
-     expect(() => parseCronExpression("*/0 * * * *")).toThrow(RangeError);
-     expect(() => parseCronExpression("*/-1 * * * *")).toThrow(RangeError);
-   });
-+
-+  it("rejects invalid number of cron fields", () => {
-+    expect(() => parseCronExpression("1 2 3 4")).toThrow("Expected 5 cron fields, got 4");
-+    expect(() => parseCronExpression("1 2 3 4 5 6")).toThrow("Expected 5 cron fields, got 6");
-+  });
- });
+@@ -37,6 +37,8 @@ describe("cron-matcher", () => {
+     expect(() => parseCronExpression("*/-5 * * * *")).toThrow(RangeError);
+     expect(() => parseCronExpression("*/2/3 * * * *")).toThrow("Invalid cron step syntax: */2/3");
+     expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid cron token: abc");
++    expect(() => parseCronExpression("* * * *")).toThrow("Expected 5 cron fields, got 4");
++    expect(() => parseCronExpression("* * * * * *")).toThrow("Expected 5 cron fields, got 6");
+     expect(() => describeCronDensity("")).toThrow();
+     expect(describeCronDensity("* * * * *")).toBe("frequent");
+     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
 ```
 
 </details>
@@ -358,20 +352,17 @@ index 121c81f..2cc8791 100644
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
-index 2cc8791..48ff9f8 100644
+index 4479b33..e4852f5 100644
 --- a/demo-target/tests/cron-matcher.test.ts
 +++ b/demo-target/tests/cron-matcher.test.ts
-@@ -35,6 +35,10 @@ describe("cron-matcher", () => {
-     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
+@@ -55,6 +55,6 @@ describe("cron-matcher", () => {
+   it("handles invalid inputs in nextCronMatch", () => {
+     expect(() => nextCronMatch("", new Date(), 10)).toThrow();
+     expect(() => nextCronMatch("* * * * *", null as any, 10)).toThrow();
+-    expect(() => nextCronMatch("* * * * *", new Date(NaN), 10)).toThrow();
++    expect(() => nextCronMatch("* * * * *", new Date(NaN), 10)).toThrow("Invalid start date");
    });
- 
-+  it("throws RangeError for invalid start date in nextCronMatch", () => {
-+    expect(() => nextCronMatch("* * * * *", new Date(NaN))).toThrow(RangeError);
-+  });
-+
-   it("rejects invalid tokens in cron fields", () => {
-     expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid cron token: abc");
-   });
+ });
 ```
 
 </details>
@@ -380,21 +371,21 @@ index 2cc8791..48ff9f8 100644
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
-index 48ff9f8..a2252ad 100644
+index e4852f5..cefcc60 100644
 --- a/demo-target/tests/cron-matcher.test.ts
 +++ b/demo-target/tests/cron-matcher.test.ts
-@@ -35,6 +35,11 @@ describe("cron-matcher", () => {
+@@ -44,6 +44,11 @@ describe("cron-matcher", () => {
      expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
    });
  
-+  it("classifies cron density correctly for 24 hits per day", () => {
-+    // 24 hits per day (e.g., '0 * * * *' -> 1 min per hour * 24 hours = 24 hits/day)
-+    expect(describeCronDensity("0 * * * *")).toBe("hourly");
++  it("classifies hourly density correctly at exactly 24 daily hits", () => {
++    // 2 minutes * 12 hours = 24 daily hits
++    expect(describeCronDensity("0,30 0,2,4,6,8,10,12,14,16,18,20,22 * * *")).toBe("hourly");
 +  });
 +
-   it("throws RangeError for invalid start date in nextCronMatch", () => {
-     expect(() => nextCronMatch("* * * * *", new Date(NaN))).toThrow(RangeError);
-   });
+   it("handles invalid schedule or date inputs gracefully in matchesCron", () => {
+     const schedule = parseCronExpression("* * * * *");
+     // Shrunk fuzz input [false, null] or non-standard / invalid date or schedule structure
 ```
 
 </details>
@@ -403,32 +394,22 @@ index 48ff9f8..a2252ad 100644
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
-index a2252ad..70e6093 100644
+index cefcc60..0b54532 100644
 --- a/demo-target/tests/cron-matcher.test.ts
 +++ b/demo-target/tests/cron-matcher.test.ts
-@@ -31,15 +31,21 @@ describe("cron-matcher", () => {
-   it("rejects invalid cron fields and classifies density", () => {
-     expect(() => parseCronExpression("invalid")).toThrow();
-     expect(() => parseCronExpression("99 * * * *")).toThrow();
-+    // '*' in minutes/hours implies daily, but this is frequent because 60*24 > 96
-     expect(describeCronDensity("* * * * *")).toBe("frequent");
-     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
+@@ -49,6 +49,12 @@ describe("cron-matcher", () => {
+     expect(describeCronDensity("0,30 0,2,4,6,8,10,12,14,16,18,20,22 * * *")).toBe("hourly");
    });
  
--  it("classifies cron density correctly for 24 hits per day", () => {
-+  it("classifies cron density correctly as hourly", () => {
-     // 24 hits per day (e.g., '0 * * * *' -> 1 min per hour * 24 hours = 24 hits/day)
-     expect(describeCronDensity("0 * * * *")).toBe("hourly");
-   });
- 
-+  it("classifies cron density correctly as daily", () => {
-+    // 1 * 1 = 1 hit/day which is < 24 (hourly) and not frequent, so it should be daily
-+    expect(describeCronDensity("0 0 1-31 1-12 0-6")).toBe("daily");
++  it("classifies daily density correctly when dailyHits < 24 and daysOfMonth/daysOfWeek are full size", () => {
++    // "0 0 * * *" has dailyHits = 1 (< 24), daysOfMonth.size = 31, daysOfWeek.size = 7 -> returns "daily"
++    expect(describeCronDensity("0 0 * * *")).toBe("daily");
 +  });
 +
-   it("throws RangeError for invalid start date in nextCronMatch", () => {
-     expect(() => nextCronMatch("* * * * *", new Date(NaN))).toThrow(RangeError);
-   });
++
+   it("handles invalid schedule or date inputs gracefully in matchesCron", () => {
+     const schedule = parseCronExpression("* * * * *");
+     // Shrunk fuzz input [false, null] or non-standard / invalid date or schedule structure
 ```
 
 </details>
@@ -437,67 +418,21 @@ index a2252ad..70e6093 100644
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
-index 9b39821..bdb8db9 100644
+index bb03b53..31693d2 100644
 --- a/demo-target/tests/pricing-engine.test.ts
 +++ b/demo-target/tests/pricing-engine.test.ts
-@@ -79,4 +79,9 @@ describe("pricing-engine", () => {
-     );
-     expect(result).toBe(0);
-   });
-+
-+  it("throws RangeError for non-finite values in calculateTierDiscount", () => {
-+    expect(() => calculateTierDiscount(NaN, "gold", 10)).toThrow(RangeError);
-+    expect(() => calculateTierDiscount(Infinity, "gold", 10)).toThrow(RangeError);
-+  });
- });
-```
-
-</details>
-
-<details><summary>See the test the AI wrote (src/pricing-engine.ts:58)</summary>
-
-```diff
-diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
-index bdb8db9..d8e843b 100644
---- a/demo-target/tests/pricing-engine.test.ts
-+++ b/demo-target/tests/pricing-engine.test.ts
-@@ -84,4 +84,11 @@ describe("pricing-engine", () => {
-     expect(() => calculateTierDiscount(NaN, "gold", 10)).toThrow(RangeError);
-     expect(() => calculateTierDiscount(Infinity, "gold", 10)).toThrow(RangeError);
-   });
-+
-+  it("returns 0 for zero or negative values in calculateTierDiscount", () => {
-+    expect(calculateTierDiscount(0, "gold", 10)).toBe(0);
-+    expect(calculateTierDiscount(1000, "gold", 0)).toBe(0);
-+    expect(calculateTierDiscount(-100, "gold", 10)).toBe(0);
-+    expect(calculateTierDiscount(1000, "gold", -5)).toBe(0);
-+  });
- });
-```
-
-</details>
-
-<details><summary>See the test the AI wrote (src/pricing-engine.ts:58)</summary>
-
-```diff
-diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
-index d8e843b..a9c6591 100644
---- a/demo-target/tests/pricing-engine.test.ts
-+++ b/demo-target/tests/pricing-engine.test.ts
-@@ -86,9 +86,14 @@ describe("pricing-engine", () => {
+@@ -83,12 +83,9 @@ describe("pricing-engine", () => {
+     ).not.toThrow();
    });
  
-   it("returns 0 for zero or negative values in calculateTierDiscount", () => {
-+    // This specifically targets the subtotalCents <= 0 condition
-     expect(calculateTierDiscount(0, "gold", 10)).toBe(0);
--    expect(calculateTierDiscount(1000, "gold", 0)).toBe(0);
-+    expect(calculateTierDiscount(-1, "gold", 10)).toBe(0);
-     expect(calculateTierDiscount(-100, "gold", 10)).toBe(0);
-+    
-+    // This specifically targets the totalUnits <= 0 condition
-+    expect(calculateTierDiscount(1000, "gold", 0)).toBe(0);
-+    expect(calculateTierDiscount(1000, "gold", -1)).toBe(0);
-     expect(calculateTierDiscount(1000, "gold", -5)).toBe(0);
+-  it("throws RangeError for Infinity and NaN in roundHalfUp and calculateTierDiscount", () => {
++  it("throws RangeError for Infinity and NaN in roundHalfUp", () => {
+     expect(() => roundHalfUp(Infinity)).toThrow(RangeError);
+     expect(() => roundHalfUp(-Infinity)).toThrow(RangeError);
+     expect(() => roundHalfUp(NaN)).toThrow(RangeError);
+-
+-    expect(() => calculateTierDiscount(NaN, "gold", 10)).toThrow(RangeError);
+-    expect(() => calculateTierDiscount(Infinity, "gold", 10)).toThrow(RangeError);
    });
  });
 ```
@@ -508,24 +443,58 @@ index d8e843b..a9c6591 100644
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
-index a9c6591..1cd1ec4 100644
+index 31693d2..53e8759 100644
 --- a/demo-target/tests/pricing-engine.test.ts
 +++ b/demo-target/tests/pricing-engine.test.ts
-@@ -85,13 +85,7 @@ describe("pricing-engine", () => {
-     expect(() => calculateTierDiscount(Infinity, "gold", 10)).toThrow(RangeError);
+@@ -17,6 +17,9 @@ describe("pricing-engine", () => {
+     expect(calculateTierDiscount(10000, "silver", 5)).toBe(500);
+     expect(calculateTierDiscount(10000, "gold", 12)).toBe(1250);
+     expect(calculateTierDiscount(0, "gold", 12)).toBe(0);
++    expect(calculateTierDiscount(-100, "gold", 12)).toBe(0);
++    expect(calculateTierDiscount(10000, "gold", 0)).toBe(0);
++    expect(calculateTierDiscount(10000, "gold", -5)).toBe(0);
    });
  
--  it("returns 0 for zero or negative values in calculateTierDiscount", () => {
--    // This specifically targets the subtotalCents <= 0 condition
--    expect(calculateTierDiscount(0, "gold", 10)).toBe(0);
--    expect(calculateTierDiscount(-1, "gold", 10)).toBe(0);
--    expect(calculateTierDiscount(-100, "gold", 10)).toBe(0);
--    
--    // This specifically targets the totalUnits <= 0 condition
-+  it("returns 0 for non-positive totalUnits even with positive subtotalCents (mutation target)", () => {
-     expect(calculateTierDiscount(1000, "gold", 0)).toBe(0);
-     expect(calculateTierDiscount(1000, "gold", -1)).toBe(0);
-     expect(calculateTierDiscount(1000, "gold", -5)).toBe(0);
+   it("calculates full order with coupon, shipping, and tax", () => {
+```
+
+</details>
+
+<details><summary>See the test the AI wrote (src/pricing-engine.ts:58)</summary>
+
+```diff
+diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
+index 53e8759..3ddcdbc 100644
+--- a/demo-target/tests/pricing-engine.test.ts
++++ b/demo-target/tests/pricing-engine.test.ts
+@@ -20,6 +20,7 @@ describe("pricing-engine", () => {
+     expect(calculateTierDiscount(-100, "gold", 12)).toBe(0);
+     expect(calculateTierDiscount(10000, "gold", 0)).toBe(0);
+     expect(calculateTierDiscount(10000, "gold", -5)).toBe(0);
++    expect(calculateTierDiscount(0, "gold", 5)).toBe(0);
+   });
+ 
+   it("calculates full order with coupon, shipping, and tax", () => {
+```
+
+</details>
+
+<details><summary>See the test the AI wrote (src/pricing-engine.ts:58)</summary>
+
+```diff
+diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
+index 3ddcdbc..f7b5983 100644
+--- a/demo-target/tests/pricing-engine.test.ts
++++ b/demo-target/tests/pricing-engine.test.ts
+@@ -21,6 +21,8 @@ describe("pricing-engine", () => {
+     expect(calculateTierDiscount(10000, "gold", 0)).toBe(0);
+     expect(calculateTierDiscount(10000, "gold", -5)).toBe(0);
+     expect(calculateTierDiscount(0, "gold", 5)).toBe(0);
++    expect(calculateTierDiscount(10000, "gold", 0)).toBe(0);
++    expect(calculateTierDiscount(10000, "gold", -1)).toBe(0);
+   });
+ 
+   it("calculates full order with coupon, shipping, and tax", () => {
 ```
 
 </details>
@@ -534,26 +503,21 @@ index a9c6591..1cd1ec4 100644
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
-index 1cd1ec4..480bf40 100644
+index f7b5983..9440e97 100644
 --- a/demo-target/tests/pricing-engine.test.ts
 +++ b/demo-target/tests/pricing-engine.test.ts
-@@ -90,4 +90,18 @@ describe("pricing-engine", () => {
-     expect(calculateTierDiscount(1000, "gold", -1)).toBe(0);
-     expect(calculateTierDiscount(1000, "gold", -5)).toBe(0);
+@@ -94,4 +94,13 @@ describe("pricing-engine", () => {
+     expect(() => roundHalfUp(-Infinity)).toThrow(RangeError);
+     expect(() => roundHalfUp(NaN)).toThrow(RangeError);
    });
 +
-+  it("does not apply bulk bonus for standard tier", () => {
-+    // Current tier discount bps for standard is 0.
-+    // So 10000 * 0 / 10000 = 0.
-+    // With mutation: 10000 * (0 + 250) / 10000 = 250.
-+    // If standard tier with >= 10 units still results in 0, the mutation is detected.
-+    expect(calculateTierDiscount(10000, "standard", 12)).toBe(0);
-+  });
-+
-+  it("applies bulk bonus for non-standard tier", () => {
-+    // Silver: 500 bps base + 250 bps bonus = 750 bps.
-+    // 10000 * 750 / 10000 = 750.
-+    expect(calculateTierDiscount(10000, "silver", 12)).toBe(750);
++  it("does not add bulk bonus when tier is standard even with totalUnits >= 10", () => {
++    // TIER_DISCOUNT_BPS["standard"] is 0 (or standard tier base bps)
++    // If tier is standard and totalUnits >= 10, bulkBonusBps should be 0.
++    // Standard discount for 10000 cents with tier "standard" and totalUnits 10.
++    // Base bps for standard is 0, so effectiveBps should be 0.
++    // If mutant `tier !== "standard"` becomes `true`, bulkBonusBps would be 250, resulting in 250 bps discount (250 cents).
++    expect(calculateTierDiscount(10000, "standard", 10)).toBe(0);
 +  });
  });
 ```
@@ -564,48 +528,24 @@ index 1cd1ec4..480bf40 100644
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
-index 480bf40..3e2210b 100644
+index 9440e97..686aa94 100644
 --- a/demo-target/tests/pricing-engine.test.ts
 +++ b/demo-target/tests/pricing-engine.test.ts
-@@ -104,4 +104,11 @@ describe("pricing-engine", () => {
-     // 10000 * 750 / 10000 = 750.
-     expect(calculateTierDiscount(10000, "silver", 12)).toBe(750);
-   });
-+
-+  it("returns 0 for non-positive values in evaluateCouponDiscount (mutation target)", () => {
-+    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 10 }, 0)).toBe(0);
-+    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 10 }, -100)).toBe(0);
-+    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 0 }, 1000)).toBe(0);
-+    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: -10 }, 1000)).toBe(0);
-+  });
- });
-```
-
-</details>
-
-<details><summary>See the test the AI wrote (src/pricing-engine.ts:71)</summary>
-
-```diff
-diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
-index 3e2210b..45cd252 100644
---- a/demo-target/tests/pricing-engine.test.ts
-+++ b/demo-target/tests/pricing-engine.test.ts
-@@ -105,9 +105,13 @@ describe("pricing-engine", () => {
-     expect(calculateTierDiscount(10000, "silver", 12)).toBe(750);
+@@ -78,6 +78,14 @@ describe("pricing-engine", () => {
+     ).toBe(0);
    });
  
--  it("returns 0 for non-positive values in evaluateCouponDiscount (mutation target)", () => {
-+  it("returns 0 when eligibleSubtotalCents is 0 or negative", () => {
-+    // This targets the mutation: eligibleSubtotalCents <= 0 -> false
-     expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 10 }, 0)).toBe(0);
--    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 10 }, -100)).toBe(0);
-+    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 10 }, -1)).toBe(0);
++  it("returns 0 for zero or negative eligibleSubtotalCents or coupon value", () => {
++    const coupon = { code: "TEST", kind: "percent" as const, value: 10 };
++    expect(evaluateCouponDiscount(coupon, 0)).toBe(0);
++    expect(evaluateCouponDiscount(coupon, -100)).toBe(0);
++    expect(evaluateCouponDiscount({ code: "TEST", kind: "fixed" as const, value: 0 }, 5000)).toBe(0);
++    expect(evaluateCouponDiscount({ code: "TEST", kind: "fixed" as const, value: -50 }, 5000)).toBe(0);
 +  });
 +
-+  it("returns 0 for non-positive coupon values", () => {
-     expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 0 }, 1000)).toBe(0);
-     expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: -10 }, 1000)).toBe(0);
-   });
+   it("handles edge cases and NaN values gracefully in computeTaxCents", () => {
+     expect(() =>
+       computeTaxCents(
 ```
 
 </details>
@@ -614,25 +554,21 @@ index 3e2210b..45cd252 100644
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
-index 45cd252..2f160d9 100644
+index 686aa94..f68c40d 100644
 --- a/demo-target/tests/pricing-engine.test.ts
 +++ b/demo-target/tests/pricing-engine.test.ts
-@@ -115,4 +115,15 @@ describe("pricing-engine", () => {
-     expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: 0 }, 1000)).toBe(0);
-     expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: -10 }, 1000)).toBe(0);
+@@ -86,6 +86,11 @@ describe("pricing-engine", () => {
+     expect(evaluateCouponDiscount({ code: "TEST", kind: "fixed" as const, value: -50 }, 5000)).toBe(0);
    });
-+
-+  it("returns 0 for negative coupon values (mutation check)", () => {
-+    // With original code, (eligibleSubtotalCents <= 0 || coupon.value <= 0) returns 0.
-+    // If mutation (coupon.value <= 0) becomes false:
-+    // With eligibleSubtotalCents = 1000, and coupon.value = -5, it proceeds to calculation.
-+    // rawDiscount for kind="fixed" is Math.trunc(-5) = -5.
-+    // Function returns -5.
-+    // We expect 0 (original behavior).
-+    expect(evaluateCouponDiscount({ code: "C", kind: "fixed", value: -5 }, 1000)).toBe(0);
-+    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: -5 }, 1000)).toBe(0);
+ 
++  it("returns 0 when coupon value is exactly 0 for percent coupons too", () => {
++    const zeroPercentCoupon = { code: "ZERO", kind: "percent" as const, value: 0 };
++    expect(evaluateCouponDiscount(zeroPercentCoupon, 5000)).toBe(0);
 +  });
- });
++
+   it("handles edge cases and NaN values gracefully in computeTaxCents", () => {
+     expect(() =>
+       computeTaxCents(
 ```
 
 </details>
@@ -641,69 +577,38 @@ index 45cd252..2f160d9 100644
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
-index 2f160d9..cbff5cb 100644
+index f68c40d..a3b3ff1 100644
 --- a/demo-target/tests/pricing-engine.test.ts
 +++ b/demo-target/tests/pricing-engine.test.ts
-@@ -116,14 +116,15 @@ describe("pricing-engine", () => {
-     expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: -10 }, 1000)).toBe(0);
+@@ -91,6 +91,28 @@ describe("pricing-engine", () => {
+     expect(evaluateCouponDiscount(zeroPercentCoupon, 5000)).toBe(0);
    });
  
--  it("returns 0 for negative coupon values (mutation check)", () => {
--    // With original code, (eligibleSubtotalCents <= 0 || coupon.value <= 0) returns 0.
--    // If mutation (coupon.value <= 0) becomes false:
--    // With eligibleSubtotalCents = 1000, and coupon.value = -5, it proceeds to calculation.
--    // rawDiscount for kind="fixed" is Math.trunc(-5) = -5.
--    // Function returns -5.
--    // We expect 0 (original behavior).
--    expect(evaluateCouponDiscount({ code: "C", kind: "fixed", value: -5 }, 1000)).toBe(0);
--    expect(evaluateCouponDiscount({ code: "C", kind: "percent", value: -5 }, 1000)).toBe(0);
-+  it("caps discount at maxDiscountCents", () => {
-+    // rawDiscount for 1000 * 20% = 200. maxDiscountCents = 150.
-+    // Original behavior: 200 > 150 is true, returns 150.
-+    // Mutant: false, returns 200.
-+    expect(
-+      evaluateCouponDiscount(
-+        { code: "CAP150", kind: "percent", value: 20, maxDiscountCents: 150 },
-+        1000,
-+      ),
-+    ).toBe(150);
-   });
- });
-```
-
-</details>
-
-<details><summary>See the test the AI wrote (src/pricing-engine.ts:85)</summary>
-
-```diff
-diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
-index cbff5cb..0290211 100644
---- a/demo-target/tests/pricing-engine.test.ts
-+++ b/demo-target/tests/pricing-engine.test.ts
-@@ -118,13 +118,21 @@ describe("pricing-engine", () => {
- 
-   it("caps discount at maxDiscountCents", () => {
-     // rawDiscount for 1000 * 20% = 200. maxDiscountCents = 150.
--    // Original behavior: 200 > 150 is true, returns 150.
--    // Mutant: false, returns 200.
-     expect(
-       evaluateCouponDiscount(
-         { code: "CAP150", kind: "percent", value: 20, maxDiscountCents: 150 },
-         1000,
-       ),
-     ).toBe(150);
++  it("caps the discount at maxDiscountCents for percent coupons", () => {
++    const coupon = {
++      code: "CAP10",
++      kind: "percent" as const,
++      value: 10,
++      maxDiscountCents: 500,
++    };
++    // 10% of 10000 is 1000, which is > 500. Should be capped at 500.
++    expect(evaluateCouponDiscount(coupon, 10000)).toBe(500);
++  });
 +
-+    // rawDiscount for 1000 * 20% = 200. maxDiscountCents = 300.
-+    // Original behavior: 200 > 300 is false, returns 200.
-+    // Mutant: true, returns 300.
-+    expect(
-+      evaluateCouponDiscount(
-+        { code: "CAP300", kind: "percent", value: 20, maxDiscountCents: 300 },
-+        1000,
-+      ),
-+    ).toBe(200);
-   });
- });
++  it("caps the discount at maxDiscountCents for fixed coupons", () => {
++    const coupon = {
++      code: "CAPFIXED",
++      kind: "fixed" as const,
++      value: 1000,
++      maxDiscountCents: 500,
++    };
++    // Fixed value 1000, which is > 500. Should be capped at 500.
++    expect(evaluateCouponDiscount(coupon, 10000)).toBe(500);
++  });
++
+   it("handles edge cases and NaN values gracefully in computeTaxCents", () => {
+     expect(() =>
+       computeTaxCents(
 ```
 
 </details>
@@ -712,141 +617,162 @@ index cbff5cb..0290211 100644
 
 ```diff
 diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
-index 70e6093..f4a32f5 100644
+index 0b54532..8394cb4 100644
 --- a/demo-target/tests/cron-matcher.test.ts
 +++ b/demo-target/tests/cron-matcher.test.ts
-@@ -64,4 +64,12 @@ describe("cron-matcher", () => {
-     expect(() => parseCronExpression("1 2 3 4")).toThrow("Expected 5 cron fields, got 4");
-     expect(() => parseCronExpression("1 2 3 4 5 6")).toThrow("Expected 5 cron fields, got 6");
+@@ -68,4 +68,9 @@ describe("cron-matcher", () => {
+     expect(() => nextCronMatch("* * * * *", null as any, 10)).toThrow();
+     expect(() => nextCronMatch("* * * * *", new Date(NaN), 10)).toThrow("Invalid start date");
    });
 +
-+  it("handles cron expressions with step values for single segment", () => {
-+    const schedule = parseCronExpression("*/20 * * * *");
-+    expect([...schedule.minutes]).toEqual([0, 20, 40]);
-+
-+    const schedule2 = parseCronExpression("5/20 * * * *");
-+    expect([...schedule2.minutes]).toEqual([5, 25, 45]);
++  it("handles 'value/step' syntax correctly", () => {
++    const schedule = parseCronExpression("5/20 * * * *");
++    expect([...schedule.minutes]).toEqual([5, 25, 45]);
 +  });
  });
 ```
 
 </details>
 
-<details><summary>See the test the AI wrote (src/cron-matcher.ts:62)</summary>
-
-```diff
-diff --git a/demo-target/tests/cron-matcher-mutation.test.ts b/demo-target/tests/cron-matcher-mutation.test.ts
-new file mode 100644
-index 0000000..07e8094
---- /dev/null
-+++ b/demo-target/tests/cron-matcher-mutation.test.ts
-@@ -0,0 +1,14 @@
-+import { describe, expect, it } from "vitest";
-+import { parseCronExpression } from "../src/cron-matcher.js";
-+
-+describe("cron-matcher-mutation", () => {
-+  it("verifies 7 is not treated as 0 in fields without allowSevenAsZero", () => {
-+    // daysOfMonth has min: 1, max: 31, no allowSevenAsZero
-+    const schedule = parseCronExpression("* * 6-8 * *");
-+    // With the mutation `bounds.allowSevenAsZero && v === 7 ? 0 : v` becomes `true ? 0 : v` which is `0`.
-+    // So 7 is replaced by 0.
-+    // If the mutation is active, the set will contain 0 instead of 7.
-+    expect(schedule.daysOfMonth.has(7)).toBe(true);
-+    expect(schedule.daysOfMonth.has(0)).toBe(false);
-+  });
-+});
-```
-
-</details>
-
-<details><summary>See the test the AI wrote (src/cron-matcher.ts:173)</summary>
-
-```diff
-diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
-index f4a32f5..198cb18 100644
---- a/demo-target/tests/cron-matcher.test.ts
-+++ b/demo-target/tests/cron-matcher.test.ts
-@@ -46,6 +46,10 @@ describe("cron-matcher", () => {
-     expect(describeCronDensity("0 0 1-31 1-12 0-6")).toBe("daily");
-   });
- 
-+  it("classifies cron density correctly as sparse when not covering all days", () => {
-+    expect(describeCronDensity("0 0 * * 1")).toBe("sparse");
-+  });
-+
-   it("throws RangeError for invalid start date in nextCronMatch", () => {
-     expect(() => nextCronMatch("* * * * *", new Date(NaN))).toThrow(RangeError);
-   });
-```
-
-</details>
-
-<details><summary>See the test the AI wrote (src/cron-matcher.ts:39)</summary>
-
-```diff
-diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
-index 198cb18..326d360 100644
---- a/demo-target/tests/cron-matcher.test.ts
-+++ b/demo-target/tests/cron-matcher.test.ts
-@@ -76,4 +76,10 @@ describe("cron-matcher", () => {
-     const schedule2 = parseCronExpression("5/20 * * * *");
-     expect([...schedule2.minutes]).toEqual([5, 25, 45]);
-   });
-+
-+  it("converts 7 to 0 for days of week", () => {
-+    const schedule = parseCronExpression("* * * * 7");
-+    expect(schedule.daysOfWeek.has(0)).toBe(true);
-+    expect(schedule.daysOfWeek.has(7)).toBe(false);
-+  });
- });
-```
-
-</details>
-
-<details><summary>See the test the AI wrote (src/pricing-engine.ts:85)</summary>
+<details><summary>See the test the AI wrote (src/pricing-engine.ts:155)</summary>
 
 ```diff
 diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
-index 0290211..f41449b 100644
+index 3361c49..f01e3fe 100644
 --- a/demo-target/tests/pricing-engine.test.ts
 +++ b/demo-target/tests/pricing-engine.test.ts
-@@ -134,5 +134,13 @@ describe("pricing-engine", () => {
-         1000,
-       ),
-     ).toBe(200);
-+
-+    // Specifically test the boundary where rawDiscount (e.g. 50) exceeds maxDiscountCents (e.g. 20)
-+    expect(
-+      evaluateCouponDiscount(
-+        { code: "CAP20", kind: "percent", value: 50, maxDiscountCents: 20 },
-+        100,
-+      ),
-+    ).toBe(20);
-   });
- });
-```
-
-</details>
-
-<details><summary>See the test the AI wrote (src/pricing-engine.ts:67)</summary>
-
-```diff
-diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
-index 3361c49..9b39821 100644
---- a/demo-target/tests/pricing-engine.test.ts
-+++ b/demo-target/tests/pricing-engine.test.ts
-@@ -70,4 +70,13 @@ describe("pricing-engine", () => {
+@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
+ import {
+   calculateOrderTotal,
+   calculateTierDiscount,
++  computeTaxCents,
+   evaluateCouponDiscount,
+   roundHalfUp,
+ } from "../src/pricing-engine.js";
+@@ -70,4 +71,15 @@ describe("pricing-engine", () => {
        ),
      ).toBe(0);
    });
 +
-+  it("handles extreme floating point subtotal values", () => {
-+    // Regression test for property fuzz crash (fuzz-8)
-+    const result = evaluateCouponDiscount(
-+      { code: "TEST", kind: "percent", value: 10 },
-+      Number.MIN_VALUE,
-+    );
-+    expect(result).toBe(0);
++  it("handles edge cases and NaN values gracefully in computeTaxCents", () => {
++    expect(() =>
++      computeTaxCents(
++        [{ sku: "ITEM-1", category: "physical", unitPriceCents: NaN, quantity: 0 }],
++        NaN,
++        0,
++        NaN,
++      ),
++    ).not.toThrow();
++  });
+ });
+```
+
+</details>
+
+<details><summary>See the test the AI wrote (src/cron-matcher.ts:111)</summary>
+
+```diff
+diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
+index 654c1b1..501b0f8 100644
+--- a/demo-target/tests/cron-matcher.test.ts
++++ b/demo-target/tests/cron-matcher.test.ts
+@@ -31,6 +31,8 @@ describe("cron-matcher", () => {
+   it("rejects invalid cron fields and classifies density", () => {
+     expect(() => parseCronExpression("invalid")).toThrow();
+     expect(() => parseCronExpression("99 * * * *")).toThrow();
++    expect(() => parseCronExpression("NaN * * * *")).toThrow();
++    expect(() => parseCronExpression("*/NaN * * * *")).toThrow();
+     expect(describeCronDensity("* * * * *")).toBe("frequent");
+     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
+   });
+```
+
+</details>
+
+<details><summary>See the test the AI wrote (src/cron-matcher.ts:128)</summary>
+
+```diff
+diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
+index 501b0f8..f936f8f 100644
+--- a/demo-target/tests/cron-matcher.test.ts
++++ b/demo-target/tests/cron-matcher.test.ts
+@@ -36,4 +36,12 @@ describe("cron-matcher", () => {
+     expect(describeCronDensity("* * * * *")).toBe("frequent");
+     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
+   });
++
++  it("handles invalid schedule or date inputs gracefully in matchesCron", () => {
++    const schedule = parseCronExpression("* * * * *");
++    // Shrunk fuzz input [false, null] or non-standard / invalid date or schedule structure
++    expect(() => matchesCron(schedule, new Date(NaN))).not.toThrow();
++    expect(matchesCron(schedule, new Date(NaN))).toBe(false);
++    expect(() => matchesCron({} as any, new Date())).toThrow();
++  });
+ });
+```
+
+</details>
+
+<details><summary>See the test the AI wrote (src/cron-matcher.ts:144)</summary>
+
+```diff
+diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
+index f936f8f..235ffaa 100644
+--- a/demo-target/tests/cron-matcher.test.ts
++++ b/demo-target/tests/cron-matcher.test.ts
+@@ -44,4 +44,10 @@ describe("cron-matcher", () => {
+     expect(matchesCron(schedule, new Date(NaN))).toBe(false);
+     expect(() => matchesCron({} as any, new Date())).toThrow();
+   });
++
++  it("handles invalid inputs in nextCronMatch", () => {
++    expect(() => nextCronMatch("", new Date(), 10)).toThrow();
++    expect(() => nextCronMatch("* * * * *", null as any, 10)).toThrow();
++    expect(() => nextCronMatch("* * * * *", new Date(NaN), 10)).toThrow();
++  });
+ });
+```
+
+</details>
+
+<details><summary>See the test the AI wrote (src/cron-matcher.ts:164)</summary>
+
+```diff
+diff --git a/demo-target/tests/cron-matcher.test.ts b/demo-target/tests/cron-matcher.test.ts
+index 235ffaa..246b6bc 100644
+--- a/demo-target/tests/cron-matcher.test.ts
++++ b/demo-target/tests/cron-matcher.test.ts
+@@ -33,6 +33,7 @@ describe("cron-matcher", () => {
+     expect(() => parseCronExpression("99 * * * *")).toThrow();
+     expect(() => parseCronExpression("NaN * * * *")).toThrow();
+     expect(() => parseCronExpression("*/NaN * * * *")).toThrow();
++    expect(() => describeCronDensity("")).toThrow();
+     expect(describeCronDensity("* * * * *")).toBe("frequent");
+     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
+   });
+```
+
+</details>
+
+<details><summary>See the test the AI wrote (src/pricing-engine.ts:46)</summary>
+
+```diff
+diff --git a/demo-target/tests/pricing-engine.test.ts b/demo-target/tests/pricing-engine.test.ts
+index f01e3fe..bb03b53 100644
+--- a/demo-target/tests/pricing-engine.test.ts
++++ b/demo-target/tests/pricing-engine.test.ts
+@@ -82,4 +82,13 @@ describe("pricing-engine", () => {
+       ),
+     ).not.toThrow();
+   });
++
++  it("throws RangeError for Infinity and NaN in roundHalfUp and calculateTierDiscount", () => {
++    expect(() => roundHalfUp(Infinity)).toThrow(RangeError);
++    expect(() => roundHalfUp(-Infinity)).toThrow(RangeError);
++    expect(() => roundHalfUp(NaN)).toThrow(RangeError);
++
++    expect(() => calculateTierDiscount(NaN, "gold", 10)).toThrow(RangeError);
++    expect(() => calculateTierDiscount(Infinity, "gold", 10)).toThrow(RangeError);
 +  });
  });
 ```
@@ -855,48 +781,41 @@ index 3361c49..9b39821 100644
 
 ## Corrections & Open Questions
 
-### Possible Real Bugs in Your Code (10)
-- Triage flagged suspected production bug: The function fails when provided with non-numeric or edge-case inputs like Infinity or subnormal numbers (5e-324) because it lacks type validation or input sanitization for financial calculations, which are prone to floating-point anomalies or crash-inducing numeric states in JavaScript. (`src/pricing-engine.ts:131`)
-- Triage flagged suspected production bug: The function performs a division by rawSubtotalCents without checking if it is NaN or Infinity, leading to unexpected behavior in downstream math. Passing NaN as a number input causes taxableShare to be NaN, which propagates through the rounding and tax calculations. (`src/pricing-engine.ts:155`)
-- Triage flagged suspected production bug: The function calculateOrderTotal crashes when an empty items array is passed because rawSubtotalCents remains 0, which later triggers a division-by-zero or NaN scenario in subsequent calculation steps (such as calculating taxableShare or proportional discounts). The logic lacks a guard clause to handle empty order totals. (`src/pricing-engine.ts:180`)
-- Triage flagged suspected production bug: The input '*/0' causes a crash because the cron expansion logic does not handle step values of zero, likely leading to an infinite loop or division by zero error within the internal range expansion mechanism. This is a robustness issue where invalid cron syntax is crashing the execution environment instead of throwing a controlled validation error. (`src/cron-matcher.ts:111`)
-- Triage flagged suspected production bug: The matchesCron function assumes the schedule object (CronSchedule) is fully populated with Set-like structures. Passing an object with falsy or missing properties (like those generated by the stress-test input) causes a runtime error because the code attempts to call .has() on non-object types. The function lacks input validation for the 'schedule' argument. (`src/cron-matcher.ts:128`)
-- Triage flagged suspected production bug: The function nextCronMatch assumes that the input expression is always valid for parseCronExpression. When provided with an empty string, the parser likely returns an object that does not handle iteration or validation correctly, leading to an unhandled runtime exception or undefined behavior when matchesCron is called. The function lacks input validation for the expression string. (`src/cron-matcher.ts:144`)
-- Triage flagged suspected production bug: The function describeCronDensity assumes that parseCronExpression will always return a valid object structure. An empty string input causing a crash indicates a lack of input validation or error handling for invalid cron expressions, leading to runtime exceptions when accessing properties on undefined or null results. (`src/cron-matcher.ts:164`)
-- Triage flagged suspected production bug: The function roundHalfUp correctly validates inputs using Number.isFinite, but the property stress-test harness is attempting to pass NaN as an input. Since this is a public utility function, the current implementation throws a RangeError which is correct, but the test harness indicates a failure on logic rather than an expected exception. (`src/pricing-engine.ts:46`)
-- Triage flagged suspected production bug: The calculateTierDiscount function fails to validate input types for subtotalCents and totalUnits, allowing NaN or Infinity values to bypass the initial guard clauses. While roundHalfUp has a guard, calculateTierDiscount proceeds to arithmetic operations before reaching it, leading to invalid state. (`src/pricing-engine.ts:53`)
-- Triage flagged suspected production bug: The crash occurs because the function lacks input validation for the coupon objects within the array. When a null or malformed coupon object is passed, evaluateCouponDiscount is called on an undefined or null reference, causing the runtime to throw. This is a production contract issue because the API signature expects CouponCode[], but it does not sanitize or validate the elements, leading to unhandled runtime exceptions. (`src/pricing-engine.ts:91`)
+### Possible Real Bugs in Your Code (4)
+- Triage flagged suspected production bug: The shrunk input '*/0' provides a step value of 0. The code parses step as an integer and checks step <= 0, throwing a RangeError. However, the expandRange loop with step = 0 runs a loop condition 'v <= end' where 'v += step' results in an infinite loop or failure to terminate because v never increments. The property-based test failed due to an infinite loop or assertion violation when encountering step zero. (`src/cron-matcher.ts:81`)
+- Triage flagged suspected production bug: The property-based test provided a null pricing context object (items: [], context: null), leading to a TypeError when the function attempts to access properties of context (e.g., context.taxRateBps). This indicates a missing defensive null check or contract validation on the context parameter in production logic. (`src/pricing-engine.ts:180`)
+- Triage flagged suspected production bug: The property stress-test test crashed because calculateTierDiscount attempts to index TIER_DISCOUNT_BPS using an invalid string input (empty string or arbitrary non-tier values), causing undefined lookups or NaN errors down the line. The function expects a validated CustomerTier type, but lacks runtime type guard validation for the tier parameter. (`src/pricing-engine.ts:53`)
+- Triage flagged suspected production bug: The property stress-test crash indicates that invalid input representations like `__Infinity__` or malformed coupon objects containing `null` slip through due to weak input validation in resolveCoupons, causing downstream failures in arithmetic operations or property checks. (`src/pricing-engine.ts:91`)
 
-### Stumped: Tried Twice, Gave Up (17)
-- TypeScript check failed: tests/cron-matcher.test.ts(46,18): error TS2304: Cannot find name 'parseCronField'. (`src/cron-matcher.ts:81`)
+### Stumped: Tried Twice, Gave Up (15)
+- Vitest suite failed: [22m · 76|     expect(() => · 77|       computeShippingCents([null as any], 0, 1000, undefined) (`src/pricing-engine.ts:131`)
+- Vitest suite failed: cted [Function] to not throw an error but 'RangeError: Expected finite number fo…' was thrown · - Expected: · undefined (`src/pricing-engine.ts:67`)
 - planted bug still Survived after new test (`src/semver-range.ts:55`)
-- Vitest suite failed: satisfiesRange("0.0.0", "*")).toBe(true); · 38|     expect(satisfiesRange("1.2.3", "")).toBe(true); · |                                         ^ (`src/semver-range.ts:89`)
-- Vitest suite failed: 0m 39| · 40|   it("treats empty string as wildcard", () => { · 41|     expect(satisfiesRange("1.2.3", "")).toBe(true); (`src/semver-range.ts:89`)
-- planted bug still Survived after new test (`src/semver-range.ts:96`)
+- Vitest suite failed: 9m  it("handles upperCaretBound with major version 0", () => { · 31|     expect(satisfiesRange("0.3.0", "^0.2.3")).toBe(true); · |                                               ^ (`src/semver-range.ts:74`)
+- Vitest suite failed: satisfiesRange("0.0.0", "*")).toBe(true); · 25|     expect(satisfiesRange("1.2.3", "")).toBe(true); · |                                         ^ (`src/semver-range.ts:89`)
+- Vitest suite failed: 39m · 22|     expect(satisfiesRange("1.5.0", ">=1.0.0 <2.0.0 || >=3.0.0")).toBe(… · 23|     expect(satisfiesRange("1.2.3", "*")).toBe(true); (`src/semver-range.ts:89`)
+- Vitest suite failed: 22m · 36|     expect(() => parseCronExpression("*/0 * * * *")).toThrow(RangeErro… · 37|     expect(() => parseCronExpression("*/-1 * * * *")).toThrow(RangeErr… (`src/cron-matcher.ts:98`)
 - planted bug still Survived after new test (`src/semver-range.ts:114`)
-- Vitest suite failed: m: expected function to throw an error, but it didn't · ❯ tests/cron-matcher.test.ts:45:56 · 43|     expect(() => parseCronExpression("1/2/3 * * * *")).toThrow("Invali… (`src/cron-matcher.ts:98`)
-- planted bug still Survived after new test (`src/semver-range.ts:116`)
 - planted bug still Survived after new test (`src/semver-range.ts:132`)
-- Vitest suite failed: Cron range start 10 exceeds end 5" · ❯ tests/cron-matcher.test.ts:50:55 · 48|   it("rejects cron fields that match no values", () => { (`src/cron-matcher.ts:105`)
-- Vitest suite failed: eceived: · Error { · "message": "Invalid cron text unit: ", (`src/cron-matcher.ts:36`)
-- Vitest suite failed:  143 |    }); · 144 | · |  ^ (`src/pricing-engine.ts:75`)
-- TypeScript check failed: tests/pricing-engine.test.ts(135,35): error TS2345: Argument of type '{ code: string; kind: string; value: number; minSubtotalCents: number; }' is not assignable to parameter of type 'CouponCode'. · Types of prop... (`src/pricing-engine.ts:76`)
-- Vitest suite failed: if (start > end) { · 74|     throw new RangeError(`Cron range start ${start} exceeds end ${end}… · |           ^ (`src/cron-matcher.ts:62`)
-- Vitest suite failed: if (start > end) { · 74|     throw new RangeError(`Cron range start ${start} exceeds end ${end}… · |           ^ (`src/cron-matcher.ts:62`)
-- the AI writer produced no file changes (provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ais... (`src/semver-range.ts:28`)
-- the AI writer produced no file changes (provider request failed: Google rejected request (RESOURCE_EXHAUSTED): You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ais... (`src/semver-range.ts:28`)
+- planted bug still Survived after new test (`src/semver-range.ts:137`)
+- Vitest suite failed:     expect(() => parseCronExpression("abc * * * *")).toThrow("Invalid … · 45|     expect(() => parseCronExpression("*/25-20 * * * *")).toThrow("Cron… · |                                                          ^ (`src/cron-matcher.ts:105`)
+- Vitest suite failed: m("99 * * * *")).toThrow(); · 34|     expect(() => parseCronExpression("-1 * * * *")).toThrow(RangeError… · |                                                     ^ (`src/cron-matcher.ts:36`)
+- No test files modified or created (`src/pricing-engine.ts:71`)
+- planted bug still Survived after new test (`src/pricing-engine.ts:75`)
+- planted bug still Survived after new test (`src/pricing-engine.ts:76`)
 
 ### Harmless Changes Skipped (1)
-- The filter function removes empty strings from the text unit array. Since the array is split by regex \s+, any empty strings are already excluded from the resulting array, making the length > 0 check redundant. Mutation to true effectively does nothing as no empty strings are present to filter out. (`src/semver-range.ts:137`)
+- The mutation replaces an explicit 'undefined' check with 'true'. In JavaScript, the expression 'rawDiscount > coupon.maxDiscountCents' evaluates to 'false' if 'coupon.maxDiscountCents' is 'undefined'. Consequently, both the original code (which short-circuits) and the mutated code (where the comparison yields false) result in the same behavior: the discount cap is not applied when the cap is undefined. When the cap is defined, the logic is identical. (`src/pricing-engine.ts:85`)
 
 <details><summary>The Fine Print (for engineers)</summary>
 
-- **Run ID:** `vigil-2026-12-19T05-18-41` (budget_stopped) | **Branch:** `vigil/vigil-2026-12-19T05-18-41`
-- **Duration:** 6h 32m | **Cost:** $0.00 (FREE TIER)
-- **Stryker Mutation Score:** 52.2% -> 55.4% (1000 mutants scanned, 32 killed)
-- **fast-check Fuzzing:** 12 crashes found, 1 covered
-- **Tirion & Omega:** 72 Tirion sessions | Tokens in=13826063, out=100462, trimmed=10508680 | Diff Guard blocked=0
-- **SonarQube Inspection:** status=`UNCONFIGURED` | mergeReady=`false` | analysis=`n/a` | ceTask=`n/a` | commit=`n/a`
-- **Rate Limits:** `429` Backoffs=117 | Failovers=0
+- **Run ID:** `vigil-2026-12-19T17-17-50` (STOPPED_QUOTA_EXHAUSTED) | **Branch:** `vigil/vigil-2026-12-19T17-17-50`
+- **Duration:** 1h 31m | **Cost:** $0.00 (FREE TIER)
+- **Stryker Mutation Score:** 52.2% -> 54.9% (1000 mutants scanned, 27 killed)
+- **fast-check Fuzzing:** 12 crashes found, 6 covered
+- **Tirion & Omega:** 73 Tirion sessions | Tokens in=4973764, out=50759, trimmed=3232663 | Diff Guard blocked=0
+- **SonarQube Inspection:** status=`OK` | mergeReady=`true` | analysis=`d0a57a77-e7d1-4b4b-8825-484de69069c5` | ceTask=`AaKPpFb2mAPKbdyxqybP` | commit=`6f72300`
+- **Rate Limits:** `429` Backoffs=2 | Failovers=2
+- **SonarQube URL:** https://sonarcloud.io/dashboard?id=maanuu5_vigil-demo-target
 
 </details>
