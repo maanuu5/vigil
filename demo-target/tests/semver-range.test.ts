@@ -146,4 +146,18 @@ describe("semver-range", () => {
     const v2 = parseSemver("1.0.0-alpha");
     expect(compareSemver(v1, v2)).toBe(1);
   });
+
+  it("ensures compareSemver continues comparing when first prerelease identifiers are equal", () => {
+    // This kills mutant m-317 where 'cmp !== 0' is replaced with 'true'
+    // because it forces the loop to continue when cmp is 0.
+    const v1 = parseSemver("1.0.0-alpha.1");
+    const v2 = parseSemver("1.0.0-alpha.2");
+    expect(compareSemver(v1, v2)).toBe(-1);
+    expect(compareSemver(v2, v1)).toBe(1);
+
+    const v3 = parseSemver("1.0.0-1.1");
+    const v4 = parseSemver("1.0.0-1.2");
+    expect(compareSemver(v3, v4)).toBe(-1);
+    expect(compareSemver(v4, v3)).toBe(1);
+  });
 });
