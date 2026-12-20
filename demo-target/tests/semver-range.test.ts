@@ -37,4 +37,19 @@ describe("semver-range", () => {
   it("fails for caret range mismatch", () => {
     expect(satisfiesRange("1.1.0", "^1.2.3")).toBe(false);
   });
+
+  it("fails for tilde range mismatch", () => {
+    expect(satisfiesRange("1.0.0", "~1.2.3")).toBe(false);
+  });
+
+  it("fails for tilde range out of bound", () => {
+    expect(satisfiesRange("1.3.0", "~1.2.3")).toBe(false);
+  });
+
+  it("ensures ~1.2.3 only matches versions >= 1.2.3 and < 1.3.0", () => {
+    expect(satisfiesRange("1.2.2", "~1.2.3")).toBe(false);
+    expect(satisfiesRange("1.2.3", "~1.2.3")).toBe(true);
+    expect(satisfiesRange("1.2.9", "~1.2.3")).toBe(true);
+    expect(satisfiesRange("1.3.0", "~1.2.3")).toBe(false);
+  });
 });
