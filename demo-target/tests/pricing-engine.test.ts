@@ -18,6 +18,15 @@ describe("pricing-engine", () => {
     expect(calculateTierDiscount(0, "gold", 12)).toBe(0);
   });
 
+  it("handles tier discount with non-positive values", () => {
+    // These tests confirm that calculateTierDiscount correctly handles non-positive inputs.
+    // The original implementation returns 0 in these cases.
+    expect(calculateTierDiscount(0, "silver", 5)).toBe(0);
+    expect(calculateTierDiscount(100, "silver", 0)).toBe(0);
+    expect(calculateTierDiscount(-100, "silver", 5)).toBe(0);
+    expect(calculateTierDiscount(100, "silver", -5)).toBe(0);
+  });
+
   it("calculates full order with coupon, shipping, and tax", () => {
     const result = calculateOrderTotal(
       [
