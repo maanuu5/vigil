@@ -36,6 +36,26 @@ describe("cron-matcher", () => {
     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
   });
 
+  it("classifies specific daily density", () => {
+    // "0-22 * * * *" -> dailyHits = (23 minutes) * (24 hours) = 552.
+    // Wait, my mental math was wrong.
+    // "0-22 * * * *" means:
+    // minutes: 0, 1, ..., 22 (size 23)
+    // hours: 0, 1, ..., 23 (size 24)
+    // dailyHits = 23 * 24 = 552.
+    
+    // To get dailyHits < 24:
+    // Need, e.g., 1 minute, 1 hour -> hits = 1.
+    // Cron: "0 0 * * *"
+    // minutes: size 1
+    // hours: size 1
+    // dailyHits = 1 * 1 = 1.
+    // daysOfMonth: size 31
+    // daysOfWeek: size 7
+    // This should return "daily".
+    expect(describeCronDensity("0 0 * * *")).toBe("daily");
+  });
+
   it("rejects invalid tokens in parseNumberStrict", () => {
     expect(() => parseCronExpression("foo * * * *")).toThrow("Invalid cron token: foo");
   });
