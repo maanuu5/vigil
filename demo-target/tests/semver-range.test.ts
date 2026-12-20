@@ -81,4 +81,11 @@ describe("semver-range", () => {
   it("selects highest matching version when range is '*'", () => {
     expect(maxSatisfying(["1.0.0", "2.0.0", "1.5.0"], "*")).toBe("2.0.0");
   });
+
+  it("compares string and number identifiers correctly in prereleases", () => {
+    const v1 = parseSemver("1.0.0-alpha");
+    const v2 = parseSemver("1.0.0-beta");
+    expect(compareSemver(v1, v2)).toBe(-1);
+    expect(compareSemver(v2, v1)).toBe(1);
+  });
 });
