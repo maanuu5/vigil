@@ -388,8 +388,9 @@ svg {
 .lead-prose {
   margin: 0;
   text-align: justify;
-  hyphens: auto;
-  overflow-wrap: anywhere;
+  hyphens: none;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .dropcap {
@@ -462,7 +463,7 @@ svg {
 .fixes-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: 14px;
 }
 
@@ -472,6 +473,7 @@ svg {
 
 .fix-card {
   min-width: 0;
+  height: 100%;
   border: 1px solid var(--ink);
   border-top: 3px solid var(--ink-strong);
   padding: 12px;
@@ -487,7 +489,8 @@ svg {
   font-weight: 700;
   font-size: 16px;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .file-meta {
@@ -553,7 +556,8 @@ pre.open-code {
   border-top: 1px solid var(--ink-soft);
   padding-top: 8px;
   font-size: 14px;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .timeline-bar {
@@ -589,7 +593,7 @@ pre.open-code {
 .bottom-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: 20px;
 }
 
@@ -603,6 +607,7 @@ pre.open-code {
 
 .bottom-card {
   min-width: 0;
+  height: 100%;
   border-top: 2px solid var(--ink);
   padding-top: 10px;
   display: flex;
@@ -613,7 +618,8 @@ pre.open-code {
 .bottom-card p {
   margin: 0;
   font-size: 14px;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 /* ------------------------------------------------------------------ */
@@ -628,17 +634,22 @@ pre.open-code {
 
 .telemetry-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  align-items: start;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
   gap: 8px;
   margin: 12px 0;
 }
 
 .metric-box {
   min-width: 0;
+  height: 100%;
   border: 1px solid var(--ink);
-  padding: 6px 8px;
+  padding: 8px 10px;
   background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .metric-label {
@@ -646,11 +657,14 @@ pre.open-code {
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
+  line-height: 1.3;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .metric-val {
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -670,10 +684,11 @@ table {
 
 th, td {
   border: 1px solid var(--ink);
-  padding: 6px 8px;
+  padding: 7px 10px;
   text-align: left;
   vertical-align: top;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 th {
@@ -681,6 +696,18 @@ th {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+td.col-status,
+td.col-action {
+  white-space: nowrap;
+}
+
+td code {
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .the-end {
@@ -728,6 +755,10 @@ th {
   .bottom-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .telemetry-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 699px) {
@@ -750,7 +781,8 @@ th {
   .verdict-bar,
   .fixes-cards,
   .bottom-grid,
-  .bottom-grid.cols-2 {
+  .bottom-grid.cols-2,
+  .telemetry-strip {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -806,7 +838,7 @@ body {
       <span>Safety lock kept all production code untouched</span>
     </div>
     <div class="info-right">
-      <span class="info-date">Sunday, December 20, 2026 · Edition No. 1 · Printed at 07:04 UTC</span>
+      <span class="info-date">Sunday, December 20, 2026 · Edition No. 1 · Printed at 07:18 UTC</span>
       <span>Cost: $0.00 (FREE TIER)</span>
       <div class="info-actions">
         <button type="button" class="btn" id="download-btn" data-filename="vigil-2026-12-19T17-17-50-morning-edition.html">Download</button>
@@ -1022,138 +1054,138 @@ index c3c41f7..33dc3d0 100644
         <tbody><tr id="story-m-108">
         <td>The conditional expression `cmp &gt;= 0` for the &#39;&gt;=&#39; operator was changed to `true`, meaning that the function will return true r...</td>
         <td><code>src/semver-range.ts:113</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 4e8ea8282fc2125e8ba5f9d39dd480ebece77e27">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 4e8ea8282fc2125e8ba5f9d39dd480ebece77e27">Copy</button></td>
       </tr><tr id="story-m-109">
         <td>The planted bug replaces the conditional check `op === &#39;&lt;=&#39;` with `true`, making it execute the `&lt;=` comparison branch uncondit...</td>
         <td><code>src/semver-range.ts:114</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 206b4066cca959dc4b8d8ee96984a529ee124ef2">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 206b4066cca959dc4b8d8ee96984a529ee124ef2">Copy</button></td>
       </tr><tr id="story-m-111">
         <td>The conditional expression checking &#39;op === &quot;&gt;&quot;&#39; was changed to &#39;false&#39;, meaning strict greater-than semver range checks are cu...</td>
         <td><code>src/semver-range.ts:115</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 4c245a5963a720445fda35699037d9f144f7f3ba">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 4c245a5963a720445fda35699037d9f144f7f3ba">Copy</button></td>
       </tr><tr id="story-m-112">
         <td>The planted bug replaces the condition &#39;op === &quot;&lt;&quot;&#39; with &#39;true&#39;, meaning that once the loop reaches the &#39;&lt;&#39; operator check, it ...</td>
         <td><code>src/semver-range.ts:116</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 68edfb88161107937cc9658fd7d88f9466c072af">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 68edfb88161107937cc9658fd7d88f9466c072af">Copy</button></td>
       </tr><tr id="story-m-113">
         <td>The conditional expression for the &#39;&lt;&#39; operator was changed to always evaluate to true, meaning any version check with &#39;&lt;&#39; will...</td>
         <td><code>src/semver-range.ts:116</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick aff8760d264a844bdf72dcca762935b1fc379518">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick aff8760d264a844bdf72dcca762935b1fc379518">Copy</button></td>
       </tr><tr id="story-m-114">
         <td>The planted bug replaces the filter condition checking if a split branch length is greater than 0 with &#39;true&#39;, allowing empty b...</td>
         <td><code>src/semver-range.ts:130</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick ebd61beb97fa8ff2dbbe310c24d5e5a95ce86914">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick ebd61beb97fa8ff2dbbe310c24d5e5a95ce86914">Copy</button></td>
       </tr><tr id="story-m-117">
         <td>The conditional expression checking whether bestParsed is null or if the current version is greater than bestParsed was changed...</td>
         <td><code>src/semver-range.ts:154</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick e2092d984b878768ba40ae1a2d7576000462a758">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick e2092d984b878768ba40ae1a2d7576000462a758">Copy</button></td>
       </tr><tr id="story-m-12">
         <td>The planted bug replaces the check step &lt;= 0 with false, meaning zero or negative cron steps (e.g., */0 or */-1) would not thro...</td>
         <td><code>src/cron-matcher.ts:98</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 14b5a8b1a3c64c32440f91479d6b13659be2f495">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 14b5a8b1a3c64c32440f91479d6b13659be2f495">Copy</button></td>
       </tr><tr id="story-m-14">
         <td>The planted bug replaces the check &#39;parts.length !== 5&#39; with &#39;false&#39;, effectively disabling the cron expression length validation.</td>
         <td><code>src/cron-matcher.ts:115</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 727d350879ad22b68c2bb49ae25fbc121cdda8e4">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 727d350879ad22b68c2bb49ae25fbc121cdda8e4">Copy</button></td>
       </tr><tr id="story-m-15">
         <td>The planted bug replaces the check validating whether the start date is finite with &#39;false&#39;, effectively disabling the validati...</td>
         <td><code>src/cron-matcher.ts:149</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick c5a9f9ba63ec9d69b15e468bba9c6df36ef0ca31">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick c5a9f9ba63ec9d69b15e468bba9c6df36ef0ca31">Copy</button></td>
       </tr><tr id="story-m-16">
         <td>The planted bug replaces the condition &#39;dailyHits &gt;= 24&#39; with a hardcoded &#39;false&#39;, which causes cron expressions that fall into...</td>
         <td><code>src/cron-matcher.ts:170</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 25c6c5580e1762f7f25e399ff77f0909ec595ac2">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 25c6c5580e1762f7f25e399ff77f0909ec595ac2">Copy</button></td>
       </tr><tr id="story-m-17">
         <td>The planted bug replaces the condition checking if all days of the month and week are selected with false, meaning cron express...</td>
         <td><code>src/cron-matcher.ts:173</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 64bf1bca26d703f4d219eb5807193f55fbd9fa28">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 64bf1bca26d703f4d219eb5807193f55fbd9fa28">Copy</button></td>
       </tr><tr id="story-m-18">
         <td>The planted bug replaces the finite number check (!Number.isFinite(value)) with false, effectively removing the input validatio...</td>
         <td><code>src/pricing-engine.ts:47</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 609f1669261a10f3b2a53fbd53732b0a796dc61a">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 609f1669261a10f3b2a53fbd53732b0a796dc61a">Copy</button></td>
       </tr><tr id="story-m-19">
         <td>The conditional expression guarding against non-positive subtotal or unit counts was replaced with false, meaning zero or negat...</td>
         <td><code>src/pricing-engine.ts:58</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick b2e0e403ad5bf99b01a3fc7af1e4e48a2c15d6fb">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick b2e0e403ad5bf99b01a3fc7af1e4e48a2c15d6fb">Copy</button></td>
       </tr><tr id="story-m-20">
         <td>The conditional expression checking subtotalCents &lt;= 0 was changed to false, allowing zero or negative subtotals to pass throug...</td>
         <td><code>src/pricing-engine.ts:58</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick be90bc6b55a6317d3ef4c915960034b7856f7e9c">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick be90bc6b55a6317d3ef4c915960034b7856f7e9c">Copy</button></td>
       </tr><tr id="story-m-21">
         <td>The planted bug replaces the boundary check totalUnits &lt;= 0 with false, meaning zero or negative unit counts fail to short-circ...</td>
         <td><code>src/pricing-engine.ts:58</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 883fd4c1e316158697e2f4d18c7045bf528e50ae">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 883fd4c1e316158697e2f4d18c7045bf528e50ae">Copy</button></td>
       </tr><tr id="story-m-22">
         <td>The conditional expression checking tier !== &#39;standard&#39; was changed to always be true, meaning bulk bonuses would be incorrectl...</td>
         <td><code>src/pricing-engine.ts:62</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 600da108ee43ed03c16a188bf494e684ca1e894a">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 600da108ee43ed03c16a188bf494e684ca1e894a">Copy</button></td>
       </tr><tr id="story-m-23">
         <td>The guard clause preventing discount evaluation for non-positive eligible subtotals or coupon values was replaced with false, m...</td>
         <td><code>src/pricing-engine.ts:71</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 36e870d6509be4dfc6722d2568bb6940e9ad94e6">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 36e870d6509be4dfc6722d2568bb6940e9ad94e6">Copy</button></td>
       </tr><tr id="story-m-25">
         <td>The planted bug replaces the condition &#39;coupon.value &lt;= 0&#39; with &#39;false&#39;, effectively bypassing the validation that ensures coup...</td>
         <td><code>src/pricing-engine.ts:71</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 194c5f7357524f6dde6d443aa44ca49f9c4f0b79">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 194c5f7357524f6dde6d443aa44ca49f9c4f0b79">Copy</button></td>
       </tr><tr id="story-m-28">
         <td>The planted bug disables the enforcement of the &#39;maxDiscountCents&#39; cap on coupon discounts.</td>
         <td><code>src/pricing-engine.ts:85</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 096242b5d697e2378fa82a87aa558b05dfafbdf2">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 096242b5d697e2378fa82a87aa558b05dfafbdf2">Copy</button></td>
       </tr><tr id="story-m-295">
         <td>The planted bug replaces the loop condition with &#39;false&#39;, which prevents any values from being added to the cron field&#39;s allowe...</td>
         <td><code>src/cron-matcher.ts:61</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 6f723007fe1e88265b7c38daae7bd0a3a1fe2ded">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 6f723007fe1e88265b7c38daae7bd0a3a1fe2ded">Copy</button></td>
       </tr><tr id="story-check-11">
         <td>The property-based stress-test test crashed due to unhandled NaN or invalid numeric combinations passed into computeTaxCents, i...</td>
         <td><code>src/pricing-engine.ts:155</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 34b0ffc14f39d8603882f4bf1ac7194b02109d0e">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 34b0ffc14f39d8603882f4bf1ac7194b02109d0e">Copy</button></td>
       </tr><tr id="story-check-2">
         <td>The property-based stress-test test discovered that input strings like &#39;NaN&#39; cause unexpected runtime behavior or fail validati...</td>
         <td><code>src/cron-matcher.ts:111</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 8a7701096a97b2a427963b72337806f6239fe502">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 8a7701096a97b2a427963b72337806f6239fe502">Copy</button></td>
       </tr><tr id="story-check-3">
         <td>The property stress-test crash indicates an unhandled runtime exception or unexpected boolean return when malformed or edge-cas...</td>
         <td><code>src/cron-matcher.ts:128</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 5fe7e80db414f978b32510328c8dbb1e978bd3f4">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 5fe7e80db414f978b32510328c8dbb1e978bd3f4">Copy</button></td>
       </tr><tr id="story-check-4">
         <td>The property stress-test crash indicates that providing malformed arguments like empty strings or null values to `nextCronMatch...</td>
         <td><code>src/cron-matcher.ts:144</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 91978f7920f3b129b70c03ac8c7ee6d3b5f00216">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 91978f7920f3b129b70c03ac8c7ee6d3b5f00216">Copy</button></td>
       </tr><tr id="story-check-5">
         <td>Passing an empty string to describeCronDensity causes parseCronExpression to fail or return an invalid schedule object, resulti...</td>
         <td><code>src/cron-matcher.ts:164</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 4cdf9052a0dc5aa8045d6f765bf369ca791fdeee">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 4cdf9052a0dc5aa8045d6f765bf369ca791fdeee">Copy</button></td>
       </tr><tr id="story-check-6">
         <td>The property-based stress-test test successfully uncovered a case where Infinity slips past validation if not properly guarded ...</td>
         <td><code>src/pricing-engine.ts:46</code></td>
-        <td>Passed inspection</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick e1bb3dfa1b4b444a4d327857b164a7fd2b4dd44c">Copy</button></td>
+        <td class="col-status">Passed inspection</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick e1bb3dfa1b4b444a4d327857b164a7fd2b4dd44c">Copy</button></td>
       </tr></tbody>
       </table>
     </div>

@@ -73,8 +73,8 @@ function renderRemainingTable(
       return `<tr id="${escapeHtml(toFrontDomId(item.itemId))}">
         <td>${escapeHtml(summary)}</td>
         <td><code>${escapeHtml(toPlainEnglish(item.filePath))}:${item.startLine}</code></td>
-        <td>${escapeHtml(gateStatus)}</td>
-        <td>${copyBtn}</td>
+        <td class="col-status">${escapeHtml(gateStatus)}</td>
+        <td class="col-action">${copyBtn}</td>
       </tr>`;
     })
     .join("");

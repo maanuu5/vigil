@@ -388,8 +388,9 @@ svg {
 .lead-prose {
   margin: 0;
   text-align: justify;
-  hyphens: auto;
-  overflow-wrap: anywhere;
+  hyphens: none;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .dropcap {
@@ -462,7 +463,7 @@ svg {
 .fixes-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: 14px;
 }
 
@@ -472,6 +473,7 @@ svg {
 
 .fix-card {
   min-width: 0;
+  height: 100%;
   border: 1px solid var(--ink);
   border-top: 3px solid var(--ink-strong);
   padding: 12px;
@@ -487,7 +489,8 @@ svg {
   font-weight: 700;
   font-size: 16px;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .file-meta {
@@ -553,7 +556,8 @@ pre.open-code {
   border-top: 1px solid var(--ink-soft);
   padding-top: 8px;
   font-size: 14px;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .timeline-bar {
@@ -589,7 +593,7 @@ pre.open-code {
 .bottom-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: 20px;
 }
 
@@ -603,6 +607,7 @@ pre.open-code {
 
 .bottom-card {
   min-width: 0;
+  height: 100%;
   border-top: 2px solid var(--ink);
   padding-top: 10px;
   display: flex;
@@ -613,7 +618,8 @@ pre.open-code {
 .bottom-card p {
   margin: 0;
   font-size: 14px;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 /* ------------------------------------------------------------------ */
@@ -628,17 +634,22 @@ pre.open-code {
 
 .telemetry-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  align-items: start;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
   gap: 8px;
   margin: 12px 0;
 }
 
 .metric-box {
   min-width: 0;
+  height: 100%;
   border: 1px solid var(--ink);
-  padding: 6px 8px;
+  padding: 8px 10px;
   background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .metric-label {
@@ -646,11 +657,14 @@ pre.open-code {
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
+  line-height: 1.3;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .metric-val {
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -670,10 +684,11 @@ table {
 
 th, td {
   border: 1px solid var(--ink);
-  padding: 6px 8px;
+  padding: 7px 10px;
   text-align: left;
   vertical-align: top;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 th {
@@ -681,6 +696,18 @@ th {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+td.col-status,
+td.col-action {
+  white-space: nowrap;
+}
+
+td code {
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .the-end {
@@ -728,6 +755,10 @@ th {
   .bottom-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .telemetry-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 699px) {
@@ -750,7 +781,8 @@ th {
   .verdict-bar,
   .fixes-cards,
   .bottom-grid,
-  .bottom-grid.cols-2 {
+  .bottom-grid.cols-2,
+  .telemetry-strip {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -806,7 +838,7 @@ body {
       <span>Safety lock kept all production code untouched</span>
     </div>
     <div class="info-right">
-      <span class="info-date">Sunday, December 20, 2026 · Edition No. 1 · Printed at 07:04 UTC</span>
+      <span class="info-date">Sunday, December 20, 2026 · Edition No. 1 · Printed at 07:17 UTC</span>
       <span>Cost: $0.00 (FREE TIER)</span>
       <div class="info-actions">
         <button type="button" class="btn" id="download-btn" data-filename="vigil-2026-12-19T05-18-41-morning-edition.html">Download</button>
@@ -1036,138 +1068,138 @@ index d76393e..b3de912 100644
         <tbody><tr id="story-m-108">
         <td>The planted bug replaces the comparison logic for the &#39;&gt;=&#39; operator with a constant &#39;true&#39;, meaning the function will incorrect...</td>
         <td><code>src/semver-range.ts:113</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 3f7b61248335cf1c0d7dff0007877653f24630ee">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 3f7b61248335cf1c0d7dff0007877653f24630ee">Copy</button></td>
       </tr><tr id="story-m-110">
         <td>The planted bug removed the logic for the &#39;&lt;=&#39; operator by forcing the condition to false.</td>
         <td><code>src/semver-range.ts:114</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 98af7b78ca37ae041507fa211b8bf1a42f7d8e87">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 98af7b78ca37ae041507fa211b8bf1a42f7d8e87">Copy</button></td>
       </tr><tr id="story-m-111">
         <td>The planted bug replaces the conditional check &#39;op === &quot;&gt;&quot;&#39; with &#39;false&#39;, causing the range logic to ignore the &#39;&gt;&#39; operator.</td>
         <td><code>src/semver-range.ts:115</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 7b13c42168f8ba62975eb60ededbc32ac1d0cc6a">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 7b13c42168f8ba62975eb60ededbc32ac1d0cc6a">Copy</button></td>
       </tr><tr id="story-m-113">
         <td>The planted bug replaces the comparison logic for the &#39;&lt;&#39; operator with &#39;true&#39;, meaning any version string starting with &#39;&lt;&#39; wi...</td>
         <td><code>src/semver-range.ts:116</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick b5d8ebb87ee1f8096a6342c6c4e9762052b001a5">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick b5d8ebb87ee1f8096a6342c6c4e9762052b001a5">Copy</button></td>
       </tr><tr id="story-m-114">
         <td>The planted bug removes the filter that ignores empty or whitespace-only branches created by split(&#39;||&#39;).</td>
         <td><code>src/semver-range.ts:130</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 1553a77e3d1ef7410bf1d3de264d0e1c7367d22b">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 1553a77e3d1ef7410bf1d3de264d0e1c7367d22b">Copy</button></td>
       </tr><tr id="story-m-117">
         <td>The planted bug forces the loop to update the bestParsed variable on every iteration that satisfies the range, regardless of wh...</td>
         <td><code>src/semver-range.ts:154</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 8ec619c93334b7ba65b167ddc052685c15213d10">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 8ec619c93334b7ba65b167ddc052685c15213d10">Copy</button></td>
       </tr><tr id="story-m-12">
         <td>The planted bug disables validation for non-positive cron steps, potentially allowing invalid zero or negative step values to b...</td>
         <td><code>src/cron-matcher.ts:98</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 37b92b3d641a33e936be0147ec214901cf13330b">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 37b92b3d641a33e936be0147ec214901cf13330b">Copy</button></td>
       </tr><tr id="story-m-14">
         <td>The planted bug replaces a validation check (length !== 5) with &#39;false&#39;, effectively disabling the guard clause that throws an ...</td>
         <td><code>src/cron-matcher.ts:115</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick c9101c2164cb35519d54d05c56140bcd76b7f8a0">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick c9101c2164cb35519d54d05c56140bcd76b7f8a0">Copy</button></td>
       </tr><tr id="story-m-15">
         <td>The planted bug removes the input validation for the &#39;fromDate&#39; parameter.</td>
         <td><code>src/cron-matcher.ts:149</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 15db9290f92ef478d685905fcedbfbccd99df5a9">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 15db9290f92ef478d685905fcedbfbccd99df5a9">Copy</button></td>
       </tr><tr id="story-m-16">
         <td>The planted bug replaces the conditional check &#39;dailyHits &gt;= 24&#39; with &#39;false&#39;, effectively skipping the &#39;hourly&#39; category class...</td>
         <td><code>src/cron-matcher.ts:170</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 40e4bcd7690c10782ecee797ed87d38c9c320c2c">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 40e4bcd7690c10782ecee797ed87d38c9c320c2c">Copy</button></td>
       </tr><tr id="story-m-17">
         <td>The planted bug replaces a condition with &#39;false&#39;, effectively disabling a logic branch that determines if a cron expression is...</td>
         <td><code>src/cron-matcher.ts:173</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 0d8a29256f2d1a20c9c4664a3f899124eb583dfc">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 0d8a29256f2d1a20c9c4664a3f899124eb583dfc">Copy</button></td>
       </tr><tr id="story-m-18">
         <td>The planted bug replaces the validity check &#39;!Number.isFinite(value)&#39; with &#39;false&#39;, effectively disabling the guard clause that...</td>
         <td><code>src/pricing-engine.ts:47</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick d541a3cff0a26a69710ca711ac4e5c56fd737799">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick d541a3cff0a26a69710ca711ac4e5c56fd737799">Copy</button></td>
       </tr><tr id="story-m-19">
         <td>The planted bug removes the guard clause for zero or negative inputs, which means the pricing logic proceeds with invalid value...</td>
         <td><code>src/pricing-engine.ts:58</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 7eb720c0e6e262d0f5ae670ff92646b281e1055c">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 7eb720c0e6e262d0f5ae670ff92646b281e1055c">Copy</button></td>
       </tr><tr id="story-m-20">
         <td>The planted bug replaces the guard clause condition &#39;subtotalCents &lt;= 0&#39; with &#39;false&#39;, effectively disabling the early exit for...</td>
         <td><code>src/pricing-engine.ts:58</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 59078728e51f6a1c1c07d59dafc4bd0633dc8087">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 59078728e51f6a1c1c07d59dafc4bd0633dc8087">Copy</button></td>
       </tr><tr id="story-m-21">
         <td>The planted bug replaces the guard clause condition &#39;totalUnits &lt;= 0&#39; with &#39;false&#39;, effectively disabling the validation check ...</td>
         <td><code>src/pricing-engine.ts:58</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 3f435a65d0e9121b96fad391f0be681f08988c5f">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 3f435a65d0e9121b96fad391f0be681f08988c5f">Copy</button></td>
       </tr><tr id="story-m-22">
         <td>The planted bug replaces the conditional check &#39;tier !== &quot;standard&quot;&#39; with &#39;true&#39;, forcing the bulk bonus to apply to all tiers ...</td>
         <td><code>src/pricing-engine.ts:62</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 82037c935bdba98720a30b006ece0abef309bdf1">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 82037c935bdba98720a30b006ece0abef309bdf1">Copy</button></td>
       </tr><tr id="story-m-23">
         <td>The planted bug replaced the guard clause condition with &#39;false&#39;, meaning the function now proceeds with invalid discount calcu...</td>
         <td><code>src/pricing-engine.ts:71</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 8a632b50bcdefb98fa282d66a77b1200518d2dd5">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 8a632b50bcdefb98fa282d66a77b1200518d2dd5">Copy</button></td>
       </tr><tr id="story-m-24">
         <td>The planted bug effectively disables the guard clause that prevents processing of negative or zero subtotals, allowing the disc...</td>
         <td><code>src/pricing-engine.ts:71</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 2d92c24e2bb73e5eb8dedb756a9eeaca9e00562e">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 2d92c24e2bb73e5eb8dedb756a9eeaca9e00562e">Copy</button></td>
       </tr><tr id="story-m-25">
         <td>The planted bug replaces a guard clause check with false, effectively disabling the validation that prevents processing coupons...</td>
         <td><code>src/pricing-engine.ts:71</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick a37b87372b053b15cd16bc9e9e407ef05cd54564">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick a37b87372b053b15cd16bc9e9e407ef05cd54564">Copy</button></td>
       </tr><tr id="story-m-28">
         <td>The planted bug disables the upper bound check on coupon discounts, allowing discounts to exceed the specified maxDiscountCents.</td>
         <td><code>src/pricing-engine.ts:85</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick f2d634c0615b3f526d02531c87f761254b09b8d3">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick f2d634c0615b3f526d02531c87f761254b09b8d3">Copy</button></td>
       </tr><tr id="story-m-29">
         <td>The planted bug replaces the conditional check with &#39;true&#39;, effectively disabling the maxDiscountCents cap logic.</td>
         <td><code>src/pricing-engine.ts:85</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 071ed8bb2b373587fe526d5db4986bcad790a7fc">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 071ed8bb2b373587fe526d5db4986bcad790a7fc">Copy</button></td>
       </tr><tr id="story-m-295">
         <td>The planted bug replaces the loop condition with &#39;false&#39;, effectively skipping the loop entirely when a step value is provided ...</td>
         <td><code>src/cron-matcher.ts:61</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick b3410f7f64fb1e6967de01ae8b224490c9935bf6">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick b3410f7f64fb1e6967de01ae8b224490c9935bf6">Copy</button></td>
       </tr><tr id="story-m-296">
         <td>The planted bug replaces a conditional check that handles the specific cron quirk where &#39;7&#39; is equivalent to &#39;0&#39; (Sunday) with ...</td>
         <td><code>src/cron-matcher.ts:62</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 8c256df1b3475b234c3a3541b2e2d89cca258932">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 8c256df1b3475b234c3a3541b2e2d89cca258932">Copy</button></td>
       </tr><tr id="story-m-299">
         <td>The planted bug replaces a specific validation (check for all days of the week) with a literal true, which forces the function ...</td>
         <td><code>src/cron-matcher.ts:173</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 8863b7de688f49ab6cd56881900b468610d39faa">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 8863b7de688f49ab6cd56881900b468610d39faa">Copy</button></td>
       </tr><tr id="story-m-3">
         <td>The planted bug causes the function to always return 7 instead of 0 when value is 7 and allowSevenAsZero is enabled.</td>
         <td><code>src/cron-matcher.ts:39</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 87ccc1f28cca93e6a33c40ce059fe8345ba6f553">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 87ccc1f28cca93e6a33c40ce059fe8345ba6f553">Copy</button></td>
       </tr><tr id="story-m-30">
         <td>The planted bug effectively disables the logic that caps the discount, allowing a discount greater than the coupon&#39;s configured...</td>
         <td><code>src/pricing-engine.ts:85</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 44cfd99673a015cefd14bf508c64c5d505099a0f">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 44cfd99673a015cefd14bf508c64c5d505099a0f">Copy</button></td>
       </tr><tr id="story-check-8">
         <td>The stress-test test triggered a crash (likely resulting in an edge case behavior or unhandled state) when providing extremely ...</td>
         <td><code>src/pricing-engine.ts:67</code></td>
-        <td>Not checked</td>
-        <td><button type="button" class="copy-btn" data-copy="git cherry-pick 1a0eb35fec31d17d6368a994d0d99a986703992e">Copy</button></td>
+        <td class="col-status">Not checked</td>
+        <td class="col-action"><button type="button" class="copy-btn" data-copy="git cherry-pick 1a0eb35fec31d17d6368a994d0d99a986703992e">Copy</button></td>
       </tr></tbody>
       </table>
     </div>

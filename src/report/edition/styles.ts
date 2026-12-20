@@ -388,8 +388,9 @@ svg {
 .lead-prose {
   margin: 0;
   text-align: justify;
-  hyphens: auto;
-  overflow-wrap: anywhere;
+  hyphens: none;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .dropcap {
@@ -462,7 +463,7 @@ svg {
 .fixes-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: 14px;
 }
 
@@ -472,6 +473,7 @@ svg {
 
 .fix-card {
   min-width: 0;
+  height: 100%;
   border: 1px solid var(--ink);
   border-top: 3px solid var(--ink-strong);
   padding: 12px;
@@ -487,7 +489,8 @@ svg {
   font-weight: 700;
   font-size: 16px;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .file-meta {
@@ -553,7 +556,8 @@ pre.open-code {
   border-top: 1px solid var(--ink-soft);
   padding-top: 8px;
   font-size: 14px;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .timeline-bar {
@@ -589,7 +593,7 @@ pre.open-code {
 .bottom-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: 20px;
 }
 
@@ -603,6 +607,7 @@ pre.open-code {
 
 .bottom-card {
   min-width: 0;
+  height: 100%;
   border-top: 2px solid var(--ink);
   padding-top: 10px;
   display: flex;
@@ -613,7 +618,8 @@ pre.open-code {
 .bottom-card p {
   margin: 0;
   font-size: 14px;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 /* ------------------------------------------------------------------ */
@@ -628,17 +634,22 @@ pre.open-code {
 
 .telemetry-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  align-items: start;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
   gap: 8px;
   margin: 12px 0;
 }
 
 .metric-box {
   min-width: 0;
+  height: 100%;
   border: 1px solid var(--ink);
-  padding: 6px 8px;
+  padding: 8px 10px;
   background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .metric-label {
@@ -646,11 +657,14 @@ pre.open-code {
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
+  line-height: 1.3;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .metric-val {
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -670,10 +684,11 @@ table {
 
 th, td {
   border: 1px solid var(--ink);
-  padding: 6px 8px;
+  padding: 7px 10px;
   text-align: left;
   vertical-align: top;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 th {
@@ -681,6 +696,18 @@ th {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+td.col-status,
+td.col-action {
+  white-space: nowrap;
+}
+
+td code {
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .the-end {
@@ -728,6 +755,10 @@ th {
   .bottom-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .telemetry-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 699px) {
@@ -750,7 +781,8 @@ th {
   .verdict-bar,
   .fixes-cards,
   .bottom-grid,
-  .bottom-grid.cols-2 {
+  .bottom-grid.cols-2,
+  .telemetry-strip {
     grid-template-columns: minmax(0, 1fr);
   }
 }
