@@ -51,6 +51,7 @@ export interface TirionInvocationInput {
   readonly timeoutSec: number;
   readonly tirionSettingsPath?: string;
   readonly model?: string;
+  readonly providerProfile?: string;
   readonly providerPool: readonly ProviderSlot[];
   readonly hostEnv: Record<string, string | undefined>;
   readonly commandOverride?: string;
@@ -241,6 +242,9 @@ export function buildTirionArgs(input: TirionInvocationInput): string[] {
     "--timeout",
     String(input.timeoutSec),
   ];
+  if (input.providerProfile) {
+    args.push("--build-provider-profile", input.providerProfile);
+  }
   if (input.model) {
     args.push("--build-base-model", input.model);
   }

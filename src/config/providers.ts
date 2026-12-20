@@ -59,6 +59,9 @@ function parseExtraFallbackSlots(
     if (!meta || !readNonEmpty(env, meta.apiKeyEnv)) {
       continue;
     }
+    if (meta.vendor === "openrouter" && !isFreeOpenRouterModel(modelSpec)) {
+      continue;
+    }
     seenModels.add(modelSpec);
     extra.push({
       id: `${meta.vendor}-${seq}`,
@@ -70,6 +73,24 @@ function parseExtraFallbackSlots(
     seq += 1;
   }
   return extra;
+}
+
+/**
+ * Returns true only for $0 free-tier OpenRouter model specifications (`openrouter/free` or `*:free`).
+ */
+export function isFreeOpenRouterModel(modelSpec: string): boolean {
+  const modelName = extractModelName(modelSpec).trim();
+  return modelName === "openrouter/free" || modelName.endsWith(":free");
+}
+
+/**
+ * Resolves a safe OpenRouter model specification, clamping non-free models to DEFAULT_FALLBACK_MODEL.
+ */
+function resolveSafeOpenRouterModel(rawModel: string | undefined): string {
+  if (!rawModel || !isFreeOpenRouterModel(rawModel)) {
+    return DEFAULT_FALLBACK_MODEL;
+  }
+  return rawModel;
 }
 
 /**
@@ -100,7 +121,7 @@ export function buildProviderPool(env: Record<string, string | undefined>): Prov
   }
 
   if (readNonEmpty(env, "OPENROUTER_API_KEY")) {
-    const model = readNonEmpty(env, "OMEGA_FALLBACK_MODEL") ?? DEFAULT_FALLBACK_MODEL;
+    const model = resolveSafeOpenRouterModel(readNonEmpty(env, "OMEGA_FALLBACK_MODEL"));
     seenModels.add(model);
     pool.push({
       id: "openrouter",

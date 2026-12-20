@@ -145,20 +145,21 @@ function resolveTirionSelection(
   explicitModel: string | undefined,
   providerPool: readonly ProviderSlot[],
   rateLimiter?: RateLimiter,
-): { readonly providerId?: string; readonly model?: string } {
+): { readonly providerId?: string; readonly providerProfile?: string; readonly model?: string } {
   const activeSlot =
     rateLimiter?.currentProvider("general") ??
     providerPool.find((slot) => !slot.triageOnly) ??
     providerPool.find((slot) => slot.vendor === "google");
 
   if (explicitModel) {
-    return { providerId: activeSlot?.id, model: explicitModel };
+    return { providerId: activeSlot?.id, providerProfile: activeSlot?.vendor, model: explicitModel };
   }
   if (!activeSlot) {
     return {};
   }
   return {
     providerId: activeSlot.id,
+    providerProfile: activeSlot.vendor,
     model: extractModelName(activeSlot.model),
   };
 }
@@ -237,6 +238,7 @@ export async function runTestAuthor(
       tirionBin: config.tirionBin,
       timeoutSec: config.tirionTimeoutSec,
       tirionSettingsPath: config.tirionSettingsPath,
+      providerProfile: selection.providerProfile,
       model: selection.model,
       providerPool: deps.providerPool,
       hostEnv: deps.hostEnv,

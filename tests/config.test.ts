@@ -153,4 +153,17 @@ describe("providers", () => {
     expect(sandboxEnv.GITHUB_TOKEN).toBeUndefined();
     expect(sandboxEnv.DISCORD_WEBHOOK_URL).toBeUndefined();
   });
+
+  it("blocks paid OpenRouter models and falls back strictly to free-tier routes", () => {
+    const pool = buildProviderPool({
+      OPENROUTER_API_KEY: "or-key",
+      OMEGA_FALLBACK_MODEL: "openrouter:anthropic/claude-opus-5",
+      OMEGA_FALLBACK_MODELS: "openrouter:openai/gpt-5,openrouter:z-ai/glm-5.3:free",
+    });
+
+    expect(pool.map((p) => p.model)).toEqual([
+      DEFAULT_FALLBACK_MODEL,
+      "openrouter:z-ai/glm-5.3:free",
+    ]);
+  });
 });

@@ -160,12 +160,15 @@ describe("buildTirionArgs and verifyTirionHealth", () => {
       taskPromptRelativePath: ".vigil-task.md",
       tirionBin: "tirion",
       timeoutSec: 120,
-      model: "gemini-3.1-flash-lite",
+      providerProfile: "openrouter",
+      model: "openrouter/free",
       providerPool: [],
       hostEnv: {},
     });
+    expect(base).toContain("--build-provider-profile");
+    expect(base).toContain("openrouter");
     expect(base).toContain("--build-base-model");
-    expect(base).toContain("gemini-3.1-flash-lite");
+    expect(base).toContain("openrouter/free");
     expect(base).toContain("result-json");
     expect(base).toContain("fail-on-ask");
 
