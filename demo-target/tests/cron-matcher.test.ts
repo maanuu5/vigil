@@ -43,4 +43,8 @@ describe("cron-matcher", () => {
     // This test should fail if the mutation is active
     expect(() => parseCronExpression("5/1/2 * * * *")).toThrow("Invalid cron step syntax: 5/1/2");
   });
+
+  it("rejects cron expressions with fewer than five fields", () => {
+    expect(() => parseCronExpression("5 12")).toThrow("Expected 5 cron fields");
+  });
 });
