@@ -101,4 +101,11 @@ describe("semver-range", () => {
     const v2 = parseSemver("1.0.0-alpha");
     expect(compareSemver(v1, v2)).toBe(-1);
   });
+
+  it("compares numeric identifiers correctly when a < b", () => {
+    // Directly target compareIdentifiers(1, 2) which returns a < b ? -1 : 1
+    const v1 = parseSemver("1.0.0-1");
+    const v2 = parseSemver("1.0.0-2");
+    expect(compareSemver(v1, v2)).toBe(-1);
+  });
 });
