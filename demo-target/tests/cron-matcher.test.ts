@@ -65,6 +65,13 @@ describe("cron-matcher", () => {
     expect(() => parseCronExpression("foo * * * *")).toThrow("Invalid cron token: foo");
   });
 
+  it("parses a cron expression with a step in a single value",
+  () => {
+    const schedule = parseCronExpression("5/5 * * * *");
+    expect(schedule.minutes.has(5)).toBe(true);
+    expect([...schedule.minutes]).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]);
+  }),
+
   it("rejects invalid cron step syntax", () => {
     // This test should fail if the mutation is active
     expect(() => parseCronExpression("5/1/2 * * * *")).toThrow("Invalid cron step syntax: 5/1/2");
