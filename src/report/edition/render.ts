@@ -2,14 +2,13 @@ import type { MorningReportData } from "../generator.js";
 import { escapeHtml } from "./escape.js";
 import {
   renderBottomStoriesBand,
+  renderClosingAppendix,
   renderNeedsYourEyesSidebar,
-  renderStopPressAndFinale,
 } from "./escalations.js";
 import { renderFixes } from "./fixes.js";
 import { renderMasthead } from "./masthead.js";
 import { toPlainEnglish } from "./plain-language.js";
 import { BROADSHEET_CSS } from "./styles.js";
-import { renderTimeline } from "./timeline.js";
 
 const CLIENT_INTERACTIVITY_JS = `
 (function() {
@@ -52,25 +51,9 @@ const CLIENT_INTERACTIVITY_JS = `
 
 /**
  * Assembles the self-contained single-file Vigil Morning Edition broadsheet HTML document
- * inside a single <main class="sheet"> element with zero external URLs or files.
+ * inside one <main class="sheet"> element with zero dropdowns, zero gaps, and zero overflows.
  */
 export function renderBroadsheetHtml(data: MorningReportData): string {
-  const railHtml = renderTimeline(data);
-  const middleLayout = railHtml
-    ? `<section class="middle-section" aria-label="Night Log, Fixes, and Open Questions">
-      ${railHtml}
-      <div class="middle-main">
-        ${renderFixes(data)}
-        ${renderNeedsYourEyesSidebar(data)}
-      </div>
-    </section>`
-    : `<section class="middle-section" style="grid-template-columns:minmax(0,1fr);" aria-label="Fixes and Open Questions">
-      <div class="middle-main">
-        ${renderFixes(data)}
-        ${renderNeedsYourEyesSidebar(data)}
-      </div>
-    </section>`;
-
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -83,10 +66,13 @@ export function renderBroadsheetHtml(data: MorningReportData): string {
   <a class="skip-link" href="#front-page">Skip to Lead Story</a>
   <main class="sheet">
     ${renderMasthead(data)}
-    ${middleLayout}
+    <section class="findings-grid" aria-label="Valuable Findings and Review">
+      ${renderFixes(data)}
+      ${renderNeedsYourEyesSidebar(data)}
+    </section>
     <hr class="section-rule" />
     ${renderBottomStoriesBand(data)}
-    ${renderStopPressAndFinale(data)}
+    ${renderClosingAppendix(data)}
   </main>
   <script>${CLIENT_INTERACTIVITY_JS}</script>
 </body>

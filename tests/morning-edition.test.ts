@@ -313,8 +313,9 @@ describe("Vigil Morning Edition and Digest Webhook", () => {
       expect(html).toContain("429 BACKOFFS / FAILOVERS");
       expect(html).not.toContain(dir);
 
-      // Broadsheet single-sheet container & zero external assets/URLs (except SonarQube dashboard link)
+      // Broadsheet single-sheet container, zero dropdowns & zero external URLs (except SonarQube dashboard link)
       expect(html).toContain('class="sheet"');
+      expect(html).not.toContain("<details");
       const externalUrls = html.match(/https?:\/\/[^\s"'<>]+/gi) ?? [];
       for (const foundUrl of externalUrls) {
         expect(foundUrl.startsWith("https://sonarcloud.io/")).toBe(true);

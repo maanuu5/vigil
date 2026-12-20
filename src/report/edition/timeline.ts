@@ -34,14 +34,6 @@ function isTimelineInteresting(entry: ShiftLogEntry): boolean {
   );
 }
 
-function formatClockTime(iso: string): string {
-  const tIdx = iso.indexOf("T");
-  if (tIdx >= 0 && iso.length >= tIdx + 6) {
-    return iso.slice(tIdx + 1, tIdx + 6);
-  }
-  return iso.slice(0, 16);
-}
-
 function computePositionPercent(ts: string, startMs: number, spanMs: number): number {
   const tMs = Date.parse(ts);
   if (Number.isNaN(tMs) || Number.isNaN(startMs) || spanMs <= 0) {
@@ -51,7 +43,7 @@ function computePositionPercent(ts: string, startMs: number, spanMs: number): nu
 }
 
 /**
- * Renders the narrow left Night Log timeline rail with short timestamped lines.
+ * Renders the compact interactive overnight activity timeline strip.
  */
 export function renderTimeline(data: MorningReportData): string {
   const startMs = Date.parse(data.run.startedAt);
@@ -73,22 +65,9 @@ export function renderTimeline(data: MorningReportData): string {
     })
     .join("");
 
-  const listItems = interesting
-    .slice(0, 12)
-    .map((entry) => {
-      const hhmm = formatClockTime(entry.ts);
-      const kind = classifyTick(entry);
-      const msg = toPlainEnglish(entry.message);
-      const shortMsg = msg.length <= 72 ? msg : `${msg.slice(0, 69)}...`;
-      return `<li><strong>${escapeHtml(hhmm)}</strong> &middot; ${escapeHtml(kind.label)}<br /><span>${escapeHtml(shortMsg)}</span></li>`;
-    })
-    .join("");
-
-  return `
-<aside id="section-timeline" class="middle-rail" aria-label="Overnight Timeline">
-  <p class="kicker">Chronology</p>
-  <h2 class="rail-headline">Night Log</h2>
+  return `<div id="section-timeline" style="border-top:1px solid var(--ink-soft);padding-top:10px;">
+  <p class="kicker">Night Activity Strip</p>
   <div class="timeline-bar" role="region" aria-label="Overnight activity bar">${ticks}</div>
-  <ul class="timeline-list">${listItems}</ul>
-</aside>`;
+  <p style="margin:4px 0 0;font-size:12px;">Click any mark to jump straight to that finding.</p>
+</div>`;
 }

@@ -1,10 +1,6 @@
 import type { MorningReportData } from "../generator.js";
 import { escapeHtml } from "./escape.js";
 import {
-  renderLeadWideIllustration,
-  renderPortraitDotMatrix,
-} from "./illustrations.js";
-import {
   formatDateline,
   resolveMorningDecision,
   toPlainEnglish,
@@ -28,42 +24,56 @@ function formatPlainInspectionStatus(status: string): string {
   return toPlainEnglish(status);
 }
 
-function renderPriorityFilesNote(data: MorningReportData): string {
-  if (data.sonarTriageFiles.length === 0) {
-    return "Files with the largest gaps were tested first.";
-  }
-  const topNames = data.sonarTriageFiles
-    .slice(0, 3)
-    .map((f) => `${toPlainEnglish(f.filePath)} (${f.killedItems}/${f.totalItems})`)
-    .join(", ");
-  return `Risky files checked first: ${topNames}.`;
+function renderCatchRateMeter(data: MorningReportData): string {
+  const before = toCaughtPerHundred(data.baselineScore);
+  const after = toCaughtPerHundred(data.finalScore);
+  const beforeW = Math.round((before / 100) * 200);
+  const afterW = Math.round((after / 100) * 200);
+
+  return `<div class="catch-meter">
+  <p class="kicker" style="margin-bottom:4px;">Bug-Catch Rate (out of 100)</p>
+  <svg viewBox="0 0 360 56" role="img" aria-label="Before ${before} of 100, after ${after} of 100">
+    <defs>
+      <pattern id="engraved-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="1.5" />
+      </pattern>
+    </defs>
+    <text x="0" y="17" font-size="12" font-family="system-ui, sans-serif" fill="currentColor">Last night</text>
+    <rect x="104" y="5" width="200" height="15" fill="none" stroke="currentColor" stroke-width="1.2" />
+    <rect x="104" y="5" width="${beforeW}" height="15" fill="none" stroke="currentColor" stroke-width="2" />
+    <text x="312" y="17" font-size="12" font-weight="700" font-family="system-ui, sans-serif" fill="currentColor">${before}%</text>
+
+    <text x="0" y="45" font-size="12" font-family="system-ui, sans-serif" fill="currentColor">This morning</text>
+    <rect x="104" y="33" width="200" height="15" fill="none" stroke="currentColor" stroke-width="1.2" />
+    <rect x="104" y="33" width="${afterW}" height="15" fill="url(#engraved-hatch)" stroke="currentColor" stroke-width="1.5" />
+    <text x="312" y="45" font-size="12" font-weight="700" font-family="system-ui, sans-serif" fill="currentColor">${after}%</text>
+  </svg>
+</div>`;
 }
 
-function renderVerdictSection(data: MorningReportData): string {
+function renderVerdictBar(data: MorningReportData): string {
   const decision = resolveMorningDecision(data);
   const safeCmd = escapeHtml(data.mergeCommand);
 
-  return `<section id="morning-decision" class="verdict-section" aria-label="What should I do this morning">
-  <div class="verdict-banner">${escapeHtml(decision.stamp)}</div>
-  <div class="verdict-bar">
-    <div class="verdict-copy">
-      <p class="kicker">What Should I Do This Morning?</p>
-      <p style="margin:0;"><strong>${escapeHtml(decision.headline)}.</strong> ${escapeHtml(decision.reason)}</p>
-      <p style="margin:0;font-style:italic;">Merging adds the new tests to your project. None of your real code changes.</p>
+  return `<section id="morning-decision" class="verdict-bar" aria-label="What should I do this morning">
+  <div class="verdict-copy">
+    <div class="verdict-top-row">
+      <span class="verdict-stamp ${decision.toneClass}">${escapeHtml(decision.stamp)}</span>
+      <p class="kicker" style="margin:0;">What Should I Do This Morning?</p>
     </div>
-    <div class="verdict-command">
-      <div class="merge-cmd-row">
-        <code>${safeCmd}</code>
-        <button type="button" class="copy-btn" data-copy="${safeCmd}">Copy command</button>
-      </div>
+    <h2 class="verdict-title">${escapeHtml(decision.headline)}</h2>
+    <p style="margin:0;">${escapeHtml(decision.reason)} <em>Merging adds the new tests to your project. None of your real code changes.</em></p>
+  </div>
+  <div class="verdict-command">
+    <div class="merge-cmd-row">
+      <code>${safeCmd}</code>
+      <button type="button" class="copy-btn" data-copy="${safeCmd}">Copy command</button>
     </div>
   </div>
 </section>`;
 }
 
-/**
- * Renders the top info strip, nameplate, verdict banner, and 50/50 split lead section.
- */
+/** Renders top strip, refined nameplate, morning verdict bar, and balanced Lead Story. */
 export function renderMasthead(data: MorningReportData): string {
   const dateline = formatDateline(data.publishedAtIso, data.publishedLabel);
   const headline = escapeHtml(toPlainEnglish(data.headline));
@@ -79,12 +89,19 @@ export function renderMasthead(data: MorningReportData): string {
   );
   const inspectionText = formatPlainInspectionStatus(data.sonarGateDetail.status);
   const safeRunLabel = escapeHtml(toPlainEnglish(data.run.runId));
+  const priorityList =
+    data.sonarTriageFiles.length > 0
+      ? data.sonarTriageFiles
+          .slice(0, 4)
+          .map((f) => `${toPlainEnglish(f.filePath)} (${f.killedItems}/${f.totalItems})`)
+          .join(", ")
+      : "Ordered automatically by risk";
 
   return `<header class="masthead" aria-label="The Vigil Morning Edition">
   <div class="info-strip">
     <div class="info-left">
       <span>Nightly Automated Test Report &middot; ${safeRunLabel} &middot; ran ${escapeHtml(data.durationLabel)} unattended</span>
-      <span>Safety lock kept all production files untouched</span>
+      <span>Safety lock kept all production code untouched</span>
     </div>
     <div class="info-right">
       <span class="info-date">${escapeHtml(dateline)}</span>
@@ -100,7 +117,7 @@ export function renderMasthead(data: MorningReportData): string {
 
   <div class="nameplate-center">
     <h1 class="nameplate-title">Vigil Morning Edition</h1>
-    <p class="nameplate-tagline">Automated tests written overnight on an isolated branch &mdash; main code untouched</p>
+    <p class="nameplate-tagline">Overnight tests written in isolation &mdash; your main codebase stayed locked</p>
   </div>
 
   <div class="double-rule-mirror" aria-hidden="true">
@@ -115,46 +132,34 @@ export function renderMasthead(data: MorningReportData): string {
       <a href="#front-page">Lead Story</a>
       <a href="#section-fixes">Fixed Overnight</a>
       <a href="#section-escalations">Needs Your Eyes</a>
-      <a href="#section-timeline">Night Log</a>
       <a href="#section-bottom">Bottom Line</a>
       <a href="#fine-print">The Fine Print</a>
     </div>
   </nav>
 </header>
 
-${renderVerdictSection(data)}
+${renderVerdictBar(data)}
 
 <hr class="section-rule" />
 
 <section id="front-page" class="lead-section" aria-label="Lead Story">
   <article class="lead-left">
+    <p class="kicker" style="margin:0;">By the Night Desk &middot; ${escapeHtml(data.durationLabel)} unattended</p>
     <h2 class="lead-headline">${headline}</h2>
-    <p class="kicker" style="margin-bottom:0;">By the Night Desk &middot; ${escapeHtml(data.durationLabel)} unattended</p>
-    <div class="body-3col">
-      <p style="margin-top:0;"><span class="dropcap" aria-hidden="true">${firstChar}</span>${restDeck}</p>
-      <h3 class="col-subhead">Why It Matters</h3>
-      <p>Every new test was checked against planted bugs in a separate copy of your repository. Real application files never opened for edits.</p>
-      ${renderPortraitDotMatrix(data)}
-      <h3 class="col-subhead">By the Numbers</h3>
-      <div class="tally-box">
-        <div class="tally-row"><span>Weak spots sealed</span><strong>${totalAdded}</strong></div>
-        <div class="tally-row"><span>Bug-catch rate</span><strong>${caughtBefore}% &rarr; ${caughtAfter}%</strong></div>
-        <div class="tally-row"><span>Possible real bugs</span><strong>${data.bugSuspectedItems.length}</strong></div>
-        <div class="tally-row"><span>Stumped twice</span><strong>${data.escalatedItems.length}</strong></div>
-        <div class="tally-row"><span>Open gaps left</span><strong>${remainingGaps}</strong></div>
-        <div class="tally-row"><span>Final inspection</span><strong>${escapeHtml(inspectionText)}</strong></div>
-      </div>
-    </div>
+    <p class="lead-prose"><span class="dropcap" aria-hidden="true">${firstChar}</span>${restDeck}</p>
+    ${renderCatchRateMeter(data)}
   </article>
 
-  <div class="lead-right">
-    ${renderLeadWideIllustration(data)}
-    <h3 class="lead-subheadline">Your tests now catch ${caughtAfter} of every 100 planted bugs</h3>
-    <div class="body-2col">
-      <p style="margin-top:0;">Before bed, existing checks caught ${caughtBefore} of every 100 planted mistakes. Adding ${totalAdded} verified checks overnight raised that rate to ${caughtAfter} out of 100.</p>
-      <p>${escapeHtml(renderPriorityFilesNote(data))} Follow the morning stamp above when deciding whether to inspect flagged items first or merge right away.</p>
-    </div>
-  </div>
+  <aside class="lead-right tally-box" aria-label="By the numbers">
+    <h3 class="sub-heading" style="margin:0;">By the Numbers</h3>
+    <div class="tally-row"><span>Weak spots sealed overnight</span><strong>${totalAdded}</strong></div>
+    <div class="tally-row"><span>Bug-catch rate</span><strong>${caughtBefore}% &rarr; ${caughtAfter}%</strong></div>
+    <div class="tally-row"><span>Possible real bugs flagged</span><strong>${data.bugSuspectedItems.length}</strong></div>
+    <div class="tally-row"><span>Problems stumped twice</span><strong>${data.escalatedItems.length}</strong></div>
+    <div class="tally-row"><span>Remaining unguarded spots</span><strong>${remainingGaps}</strong></div>
+    <div class="tally-row"><span>SonarQube's final inspection</span><strong>${escapeHtml(inspectionText)}</strong></div>
+    <div class="tally-row"><span>Risky files worked first</span><strong style="white-space:normal;">${escapeHtml(priorityList)}</strong></div>
+  </aside>
 </section>
 
 <hr class="section-rule" />`;

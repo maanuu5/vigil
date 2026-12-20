@@ -8,6 +8,8 @@ import {
   toPlainEnglish,
 } from "./plain-language.js";
 
+const FEATURED_CODE_FIXES = 6;
+
 function plainGateLabel(status: AttemptSonarStatus): string {
   if (status === "passed") {
     return "Passed inspection";
@@ -21,56 +23,97 @@ function plainGateLabel(status: AttemptSonarStatus): string {
   return "Not checked";
 }
 
-function renderDiffDrawer(item: WorkItemRecord): string {
-  if (!item.testDiffSnippet) {
-    return "";
-  }
-  return `<details class="diff-drawer">
-    <summary>See the test the AI wrote</summary>
-    <pre><code>${escapeHtml(toPlainEnglish(item.testDiffSnippet))}</code></pre>
-  </details>`;
-}
-
-function renderFixEntry(
+function renderFixCard(
   item: WorkItemRecord,
   itemSonarStatuses: ReadonlyMap<string, AttemptSonarStatus>,
 ): string {
   const genericPhrase = describeMutatorPlainly(item.mutatorName, item.kind);
-  const sentence = firstPlainSentence(item.triageRationale, genericPhrase);
+  const title = firstPlainSentence(item.triageRationale, genericPhrase);
   const sha = item.finalCommitSha ?? "";
   const copyBtn = sha
     ? `<button type="button" class="copy-btn" data-copy="${escapeHtml(`git cherry-pick ${sha}`)}">Copy cherry-pick</button>`
     : "";
   const gateStatus = itemSonarStatuses.get(item.itemId) ?? "pending_gate";
+  const kicker =
+    item.kind === "fuzz_crash"
+      ? "Strange Input Guarded"
+      : item.prioritizedBySonar
+        ? "Risky File · Weak Spot Caught"
+        : "Weak Spot Caught";
 
-  return `<article class="fix-entry" id="${escapeHtml(toFrontDomId(item.itemId))}">
-    <p><strong>${escapeHtml(sentence)}</strong></p>
+  const codeBlock = item.testDiffSnippet
+    ? `<p class="code-label">See the test the AI wrote</p><pre class="open-code"><code>${escapeHtml(toPlainEnglish(item.testDiffSnippet))}</code></pre>`
+    : "";
+
+  return `<article class="fix-card" id="${escapeHtml(toFrontDomId(item.itemId))}">
+    <p class="kicker" style="margin:0;">${escapeHtml(kicker)}</p>
+    <h3 class="fix-title">${escapeHtml(title)}</h3>
     <p class="file-meta">${escapeHtml(toPlainEnglish(item.filePath))}:${item.startLine} &middot; ${escapeHtml(plainGateLabel(gateStatus))}</p>
+    ${codeBlock}
     ${copyBtn ? `<div style="margin-top:4px;">${copyBtn}</div>` : ""}
-    ${renderDiffDrawer(item)}
   </article>`;
 }
 
+function renderRemainingTable(
+  items: readonly WorkItemRecord[],
+  itemSonarStatuses: ReadonlyMap<string, AttemptSonarStatus>,
+): string {
+  if (items.length === 0) {
+    return "";
+  }
+  const rows = items
+    .map((item) => {
+      const genericPhrase = describeMutatorPlainly(item.mutatorName, item.kind);
+      const summary = firstPlainSentence(item.triageRationale, genericPhrase);
+      const sha = item.finalCommitSha ?? "";
+      const copyBtn = sha
+        ? `<button type="button" class="copy-btn" data-copy="${escapeHtml(`git cherry-pick ${sha}`)}">Copy</button>`
+        : "";
+      const gateStatus = plainGateLabel(itemSonarStatuses.get(item.itemId) ?? "pending_gate");
+      return `<tr id="${escapeHtml(toFrontDomId(item.itemId))}">
+        <td>${escapeHtml(summary)}</td>
+        <td><code>${escapeHtml(toPlainEnglish(item.filePath))}:${item.startLine}</code></td>
+        <td>${escapeHtml(gateStatus)}</td>
+        <td>${copyBtn}</td>
+      </tr>`;
+    })
+    .join("");
+
+  return `<div>
+    <h3 class="sub-heading">Additional Verified Fixes (${items.length})</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>What Changed</th><th>Where</th><th>Inspection</th><th>Cherry-Pick</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
 /**
- * Renders the 3-column justified center story of what the AI fixed overnight.
+ * Renders valuable newly added tests cleanly open (top highlights with open test diffs,
+ * plus an open concise index table for remaining fixes — zero dropdown buttons).
  */
 export function renderFixes(data: MorningReportData): string {
   const allFixed = [...data.killedMutants, ...data.fuzzFixes];
   if (allFixed.length === 0) {
-    return `<section id="section-fixes" class="middle-center">
+    return `<section id="section-fixes" class="fixes-pane">
   <p class="kicker">What Was Fixed</p>
-  <h2 class="center-headline">New Tests Added Overnight (0)</h2>
-  <p>No new test files were added during this run.</p>
+  <h2 class="section-heading">New Tests Added Overnight (0)</h2>
+  <p style="margin:0;">No new test files were added during this run.</p>
 </section>`;
   }
 
-  const entries = allFixed
-    .map((item) => renderFixEntry(item, data.itemSonarStatuses))
-    .join("");
+  const featured = allFixed.slice(0, FEATURED_CODE_FIXES);
+  const remaining = allFixed.slice(FEATURED_CODE_FIXES);
+  const gridClass = featured.length === 1 ? "fixes-cards single-col" : "fixes-cards";
 
-  return `<section id="section-fixes" class="middle-center">
-  <p class="kicker">What Was Fixed</p>
-  <h2 class="center-headline">What the Night Desk Fixed (${allFixed.length})</h2>
-  <div class="body-3col">${entries}</div>
+  return `<section id="section-fixes" class="fixes-pane">
+  <div>
+    <p class="kicker">Valuable Findings</p>
+    <h2 class="section-heading">What the Night Desk Fixed (${allFixed.length})</h2>
+  </div>
+  <div class="${gridClass}">${featured.map((item) => renderFixCard(item, data.itemSonarStatuses)).join("")}</div>
+  ${renderRemainingTable(remaining, data.itemSonarStatuses)}
 </section>`;
 }
