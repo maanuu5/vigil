@@ -8,7 +8,7 @@ import {
   type TirionInvocationResult,
 } from "../integrations/tirion.js";
 import type { NightShiftLogger } from "../logging/logger.js";
-import { isRateLimitError, type RateLimiter } from "../pacing/rate-limiter.js";
+import { isFatalModelError, isRateLimitError, type RateLimiter } from "../pacing/rate-limiter.js";
 import type { VigilLessonMemory } from "../state/memory.js";
 import type { VigilStateStore, WorkItemRecord } from "../state/store.js";
 import { createWorktree, removeWorktree } from "../workspace/git.js";
@@ -244,8 +244,9 @@ export async function runTestAuthor(
       hostEnv: deps.hostEnv,
     });
 
-    if (!tirionResult.ok && isRateLimitError(tirionResult.error ?? tirionResult.finalText)) {
-      const rateMsg = tirionResult.error ?? tirionResult.finalText ?? "Tirion 429 rate limit";
+    const failureText = tirionResult.error ?? tirionResult.finalText;
+    if (!tirionResult.ok && (isRateLimitError(failureText) || isFatalModelError(failureText))) {
+      const rateMsg = failureText || "Tirion 429 rate limit";
       if (deps.rateLimiter) {
         const failover = await deps.rateLimiter.handleRateLimit(rateMsg, selection.providerId);
         deps.logger.log({

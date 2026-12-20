@@ -169,6 +169,7 @@ export class RateLimiter {
   private readonly callTimestampsMs: number[] = [];
 
   private providerIndex = 0;
+  private triageProviderIndex = 0;
   private consecutiveRateLimits = 0;
   private lastActivityMs: number | undefined;
   private itemsProcessed = 0;
@@ -211,12 +212,20 @@ export class RateLimiter {
     return true;
   }
 
-  private findFirstHealthyIndex(startOffset: number, role?: "triage" | "general"): number {
+  private findFirstHealthyIndex(
+    startOffset: number,
+    role?: "triage" | "general",
+    triageOnlyFirst = false,
+  ): number {
     const count = this.providerStates.length;
     for (let step = 0; step < count; step += 1) {
       const idx = (startOffset + step) % count;
       const state = this.providerStates[idx]!;
-      if (!state.exhausted && this.matchesRole(state.slot, role)) {
+      if (
+        !state.exhausted &&
+        this.matchesRole(state.slot, role) &&
+        (!triageOnlyFirst || state.slot.triageOnly)
+      ) {
         return idx;
       }
     }
@@ -227,14 +236,18 @@ export class RateLimiter {
     if (this.providerStates.length === 0) {
       return undefined;
     }
+    if (role === "triage") {
+      const triageIdx = this.findFirstHealthyIndex(this.triageProviderIndex, "triage", true);
+      if (triageIdx >= 0) {
+        return this.providerStates[triageIdx]?.slot;
+      }
+    }
     const idx = this.findFirstHealthyIndex(this.providerIndex, role);
     if (idx < 0) {
       return undefined;
     }
-    if (role === undefined || !this.providerStates[this.providerIndex]?.exhausted) {
-      if (role === undefined) {
-        this.providerIndex = idx;
-      }
+    if (role === undefined) {
+      this.providerIndex = idx;
     }
     return this.providerStates[idx]?.slot;
   }
@@ -394,11 +407,44 @@ export class RateLimiter {
     return false;
   }
 
+  private advanceProviderOnLimit(targetIdx: number, isTriageOnly: boolean): boolean {
+    const count = this.providerStates.length;
+    if (count === 0) {
+      return false;
+    }
+    const startOffset = ((targetIdx >= 0 ? targetIdx : this.providerIndex) + 1) % count;
+    if (isTriageOnly) {
+      const nextTriageIdx = this.findFirstHealthyIndex(startOffset, "triage", true);
+      if (nextTriageIdx >= 0 && nextTriageIdx !== targetIdx) {
+        this.triageProviderIndex = nextTriageIdx;
+        this.failovers += 1;
+        return true;
+      }
+      const fallbackIdx = this.findFirstHealthyIndex(this.providerIndex, "triage");
+      if (fallbackIdx >= 0 && fallbackIdx !== targetIdx) {
+        this.failovers += 1;
+        return true;
+      }
+      return false;
+    }
+    const nextIdx = this.findFirstHealthyIndex(startOffset, "general");
+    if (nextIdx >= 0 && nextIdx !== targetIdx) {
+      this.providerIndex = nextIdx;
+      this.failovers += 1;
+      return true;
+    }
+    if (nextIdx >= 0 && count > 1) {
+      this.providerIndex = (this.providerIndex + 1) % count;
+    }
+    return false;
+  }
+
   async handleRateLimit(error?: unknown, targetProviderId?: string): Promise<FailoverResult> {
     this.rateLimitHits += 1;
     const targetIdx = this.resolveTargetStateIndex(targetProviderId);
     const activeState = targetIdx >= 0 ? this.providerStates[targetIdx] : undefined;
     const fromProvider = activeState?.slot.id;
+    const isTriageOnly = Boolean(activeState?.slot.triageOnly);
 
     if (activeState) {
       activeState.consecutiveBackoffs += 1;
@@ -410,24 +456,9 @@ export class RateLimiter {
     );
     const scheduledMs = (this.backoffScheduleSec[scheduleIndex] ?? 30) * 1000;
     const providerExhausted = this.evaluateExhaustion(activeState, error, scheduledMs);
+    const switched = this.advanceProviderOnLimit(targetIdx, isTriageOnly);
 
-    const nextIdx =
-      this.providerStates.length > 0
-        ? this.findFirstHealthyIndex(
-            ((targetIdx >= 0 ? targetIdx : this.providerIndex) + 1) % this.providerStates.length,
-          )
-        : -1;
-
-    let switched = false;
-    if (nextIdx >= 0 && nextIdx !== targetIdx) {
-      this.providerIndex = nextIdx;
-      this.failovers += 1;
-      switched = true;
-    } else if (nextIdx >= 0 && this.providerStates.length > 1) {
-      this.providerIndex = (this.providerIndex + 1) % this.providerStates.length;
-    }
-
-    const allExhausted = this.allProvidersExhausted();
+    const allExhausted = this.allProvidersExhausted(isTriageOnly ? "triage" : "general");
     const skipWaitBecauseTerminalOrSwitched =
       error !== undefined && (allExhausted || (providerExhausted && switched));
     const remainingCapMs = activeState
@@ -451,7 +482,7 @@ export class RateLimiter {
     return {
       backoffMs,
       fromProvider,
-      toProvider: this.currentProvider()?.id,
+      toProvider: this.currentProvider(isTriageOnly ? "triage" : "general")?.id,
       switched,
       providerExhausted,
       allExhausted,

@@ -329,7 +329,7 @@ async function handleTransientWorkflowFailure(params: {
     params.deps.rateLimiter.allProvidersExhausted("triage") ||
     params.deps.rateLimiter.allProvidersExhausted("general");
   return {
-    quotaExhausted: allExhausted || isDailyQuotaMessage(rawMsg),
+    quotaExhausted: allExhausted || (!alreadyRateHandled && isDailyQuotaMessage(rawMsg)),
   };
 }
 

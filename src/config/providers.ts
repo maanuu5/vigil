@@ -132,8 +132,6 @@ export function buildProviderPool(env: Record<string, string | undefined>): Prov
     });
   }
 
-  pool.push(...parseExtraFallbackSlots(env, seenModels));
-
   if (readNonEmpty(env, "GROQ_API_KEY")) {
     const model = readNonEmpty(env, "OMEGA_TRIAGE_MODEL") ?? DEFAULT_GROQ_TRIAGE_MODEL;
     seenModels.add(model);
@@ -145,6 +143,8 @@ export function buildProviderPool(env: Record<string, string | undefined>): Prov
       triageOnly: true,
     });
   }
+
+  pool.push(...parseExtraFallbackSlots(env, seenModels));
 
   const ollamaUrl = readNonEmpty(env, "OLLAMA_BASE_URL");
   if (ollamaUrl) {

@@ -187,4 +187,40 @@ describe("RateLimiter", () => {
     expect(limiter.allProvidersExhausted()).toBe(true);
     expect(sleeps).toEqual([30_000, 60_000]);
   });
+
+  it("prefers triage-only groq slots for triage while preserving general workers", async () => {
+    const pool: ProviderSlot[] = [
+      { id: "google", vendor: "google", model: "google:gemini-3.1-flash-lite", triageOnly: false },
+      { id: "openrouter", vendor: "openrouter", model: "openrouter:openrouter/free", triageOnly: false },
+      { id: "groq", vendor: "groq", model: "groq:openai/gpt-oss-20b", triageOnly: true },
+      { id: "groq-2", vendor: "groq", model: "groq:qwen/qwen3.8-27b", triageOnly: true },
+    ];
+    const limiter = new RateLimiter({
+      cooldownSec: 0,
+      maxHours: 1,
+      maxLlmCalls: 20,
+      maxCostUsd: 0,
+      backoffScheduleSec: [1],
+      sleep: async () => undefined,
+      providers: pool,
+    });
+
+    expect(limiter.currentProvider("triage")?.id).toBe("groq");
+    expect(limiter.currentProvider("general")?.id).toBe("google");
+
+    const f1 = await limiter.handleRateLimit(new Error("429 daily quota reached"), "groq");
+    expect(f1.providerExhausted).toBe(true);
+    expect(f1.toProvider).toBe("groq-2");
+    expect(limiter.currentProvider("general")?.id).toBe("google");
+
+    const f2 = await limiter.handleRateLimit(new Error("429 daily quota reached"), "groq-2");
+    expect(f2.providerExhausted).toBe(true);
+    expect(f2.toProvider).toBe("google");
+    expect(limiter.allProvidersExhausted("general")).toBe(false);
+
+    // Exhaust general workers without landing general pointer on triage-only groq slots
+    const g1 = await limiter.handleRateLimit(new Error("429 daily quota"), "google");
+    expect(g1.toProvider).toBe("openrouter");
+    expect(limiter.currentProvider("general")?.id).toBe("openrouter");
+  });
 });
