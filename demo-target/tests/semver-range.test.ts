@@ -121,4 +121,10 @@ describe("semver-range", () => {
     const v2 = parseSemver("1.0.0-1");
     expect(compareSemver(v1, v2)).toBe(0);
   });
+
+  it("compares identical string identifiers returning 0", () => {
+    const v1 = parseSemver("1.0.0-alpha");
+    const v2 = parseSemver("1.0.0-alpha");
+    expect(compareSemver(v1, v2)).toBe(0);
+  });
 });
