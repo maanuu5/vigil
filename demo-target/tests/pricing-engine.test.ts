@@ -81,6 +81,17 @@ describe("pricing-engine", () => {
     ).toBe(0);
   });
 
+  it("applies percent coupon when eligible subtotal meets the minimum", () => {
+    // eligibleSubtotalCents (6000) >= minSubtotalCents (5000), so the discount applies.
+    // percent discount = roundHalfUp((6000 * min(10, 100)) / 100) = roundHalfUp(600) = 600.
+    expect(
+      evaluateCouponDiscount(
+        { code: "MIN10", kind: "percent", value: 10, minSubtotalCents: 5000 },
+        6000,
+      ),
+    ).toBe(600);
+  });
+
   it("throws error for non-finite values in roundHalfUp", () => {
     expect(() => roundHalfUp(NaN)).toThrow(RangeError);
     expect(() => roundHalfUp(Infinity)).toThrow(RangeError);
