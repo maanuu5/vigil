@@ -122,6 +122,17 @@ describe("semver-range", () => {
     expect(compareSemver(v1, v2)).toBe(0);
   });
 
+  it("compares prereleases of different lengths where one is a prefix of the other", () => {
+    // This targets line 60: i < len. If mutated to false, the loop never runs,
+    // so ("1.0.0-alpha.1", "1.0.0-alpha.2") would fall through to length comparison
+    // ("alpha.1" vs "alpha.2" lengths are equal, or compared incorrectly).
+    // Specifically, if loop is skipped, compareSemver("1.0.0-alpha.1", "1.0.0-alpha.2")
+    // compares lengths of prereleases (both have length 2), returning 0 instead of -1.
+    expect(compareSemver(parseSemver("1.0.0-alpha.1"), parseSemver("1.0.0-alpha.2"))).toBe(-1);
+    expect(compareSemver(parseSemver("1.0.0-alpha.2"), parseSemver("1.0.0-alpha.1"))).toBe(1);
+    expect(compareSemver(parseSemver("1.0.0-alpha.1"), parseSemver("1.0.0-beta.1"))).toBe(-1);
+  });
+
   it("compares numeric identifiers with compareSemver for 1 vs 2", () => {
     const v1 = parseSemver("1.0.0-1");
     const v2 = parseSemver("1.0.0-2");
