@@ -32,6 +32,7 @@ describe("cron-matcher", () => {
     expect(() => parseCronExpression("invalid")).toThrow();
     expect(() => parseCronExpression("99 * * * *")).toThrow();
     expect(describeCronDensity("* * * * *")).toBe("frequent");
+    expect(describeCronDensity("0 * * * *")).toBe("hourly");
     expect(describeCronDensity("0 0 1 * *")).toBe("sparse");
   });
 
