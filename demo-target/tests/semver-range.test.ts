@@ -160,4 +160,12 @@ describe("semver-range", () => {
     expect(compareSemver(v3, v4)).toBe(-1);
     expect(compareSemver(v4, v3)).toBe(1);
   });
+
+  it("compares semantic versions with shorter pre-release tag against one with a longer tag", () => {
+    // Triage Hint: Write a unit test that compares a semantic version with a shorter pre-release tag (e.g., '1.0.0-alpha') against one with a longer tag (e.g., '1.0.0-alpha.1') and assert the resulting comparison value is negative (not 0).
+    const shortVer = parseSemver("1.0.0-alpha");
+    const longVer = parseSemver("1.0.0-alpha.1");
+    expect(compareSemver(shortVer, longVer)).toBe(-1);
+    expect(compareSemver(longVer, shortVer)).toBe(1);
+  });
 });
