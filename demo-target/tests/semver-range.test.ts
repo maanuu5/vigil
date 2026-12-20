@@ -26,4 +26,11 @@ describe("semver-range", () => {
     expect(maxSatisfying(["1.0.0", "1.4.0", "2.1.0"], "^1.0.0")).toBe("1.4.0");
     expect(maxSatisfying(["2.0.0"], "^1.0.0")).toBeNull();
   });
+
+  it("compares prerelease versions correctly", () => {
+    const a = parseSemver("1.0.0-alpha");
+    const b = parseSemver("1.0.0-beta");
+    expect(compareSemver(a, b)).toBe(-1);
+    expect(compareSemver(b, a)).toBe(1);
+  });
 });
