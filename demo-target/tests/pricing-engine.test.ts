@@ -70,4 +70,10 @@ describe("pricing-engine", () => {
       ),
     ).toBe(0);
   });
+
+  it("throws error for non-finite values in roundHalfUp", () => {
+    expect(() => roundHalfUp(NaN)).toThrow(RangeError);
+    expect(() => roundHalfUp(Infinity)).toThrow(RangeError);
+    expect(() => roundHalfUp(-Infinity)).toThrow(RangeError);
+  });
 });
