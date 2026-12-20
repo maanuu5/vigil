@@ -1,6 +1,6 @@
 # The Vigil Morning Edition
 
-_Sunday, December 20, 2026 · Edition No. 1 · Printed at 07:18 UTC_
+_Sunday, December 20, 2026 · Edition No. 1 · Printed at 07:23 UTC_
 
 ## **33 weak spots covered before daily AI limit ran out.**
 
@@ -8,7 +8,7 @@ Over 1h 31m on demo-target, your tests went from catching 52 of every 100 plante
 
 ## What Should I Do This Morning?
 
-**READ FIRST, NEEDS A HUMAN** — The new tests passed SonarQube's final inspection, and our safety lock left your app code alone. Please review the flagged real bugs below.
+**READ FIRST, NEEDS A HUMAN:** The new tests passed SonarQube's final inspection, and our safety lock left your app code alone. Please review the flagged real bugs below.
 
 - **Bug-catch rate:** 52 -> 55 of every 100 planted bugs caught
 - **Merge command:** `git merge --no-ff vigil/vigil-2026-12-19T17-17-50`

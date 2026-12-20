@@ -122,7 +122,7 @@ export function renderMasthead(data: MorningReportData): string {
 
   <div class="nameplate-center">
     <h1 class="nameplate-title">Vigil Morning Edition</h1>
-    <p class="nameplate-tagline">Overnight tests written in isolation &mdash; your main codebase stayed locked</p>
+    <p class="nameplate-tagline">Overnight tests written in isolation. Your main codebase stayed locked.</p>
   </div>
 
   <div class="double-rule-mirror" aria-hidden="true">

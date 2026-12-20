@@ -148,7 +148,7 @@ export function renderMarkdownReport(data: MorningReportData): string {
     "",
     "## What Should I Do This Morning?",
     "",
-    `**${decision.stamp}** — ${decision.reason}`,
+    `**${decision.stamp}:** ${decision.reason}`,
     "",
     `- **Bug-catch rate:** ${beforeCatch} -> ${afterCatch} of every 100 planted bugs caught`,
     `- **Merge command:** \`${data.mergeCommand}\``,

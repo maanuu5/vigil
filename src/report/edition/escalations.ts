@@ -193,7 +193,7 @@ function renderFinePrint(data: MorningReportData): string {
     .map((item) => {
       const sha = item.finalCommitSha ? item.finalCommitSha.slice(0, 7) : "none";
       const sonar = data.itemSonarStatuses.get(item.itemId) ?? "pending_gate";
-      return `<li><code>${escapeHtml(item.itemId)}</code> [<code>${escapeHtml(item.kind)}</code> &middot; <code>${escapeHtml(item.mutatorName)}</code>] at <code>${escapeHtml(item.filePath)}:${item.startLine}</code> &mdash; commit <code>${escapeHtml(sha)}</code> (sonar: <code>${escapeHtml(sonar)}</code>)</li>`;
+      return `<li><code>${escapeHtml(item.itemId)}</code> [<code>${escapeHtml(item.kind)}</code> &middot; <code>${escapeHtml(item.mutatorName)}</code>] at <code>${escapeHtml(item.filePath)}:${item.startLine}</code>, commit <code>${escapeHtml(sha)}</code> (sonar: <code>${escapeHtml(sonar)}</code>)</li>`;
     })
     .join("");
 

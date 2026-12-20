@@ -788,16 +788,21 @@ td code {
 }
 
 @media print {
+  html, body, .sheet {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   body {
-    background: #ffffff;
-    color: #000000;
+    background: var(--paper) !important;
+    color: var(--ink) !important;
     padding: 0;
   }
 
   .sheet {
     max-width: none;
-    background: #ffffff;
-    padding: 0;
+    background-color: var(--paper) !important;
+    padding: 16px;
   }
 
   .btn,

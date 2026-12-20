@@ -74,7 +74,8 @@ export function toPlainEnglish(text: string): string {
       match.endsWith("s") || match.endsWith("S") ? "text units" : "text unit",
     )
     .replaceAll(/strykerjs|stryker/gi, "the bug-planter")
-    .replaceAll(/fuzzing|fuzzed|fuzzes|fuzz/gi, "stress-test");
+    .replaceAll(/fuzzing|fuzzed|fuzzes|fuzz/gi, "stress-test")
+    .replaceAll(/\s*\u2014\s*/g, ", ");
 }
 
 /**
