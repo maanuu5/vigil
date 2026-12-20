@@ -127,4 +127,11 @@ describe("semver-range", () => {
     const v2 = parseSemver("1.0.0-alpha");
     expect(compareSemver(v1, v2)).toBe(0);
   });
+
+  it("calls compareIdentifiers with alpha and beta directly or via parseSemver/compareSemver", () => {
+    // Triage Hint: Write a test that calls compareIdentifiers('beta', 'alpha') expecting a positive result, or compareIdentifiers(2, 1) expecting a positive number.
+    const v1 = parseSemver("1.0.0-beta");
+    const v2 = parseSemver("1.0.0-alpha");
+    expect(compareSemver(v1, v2)).toBe(1);
+  });
 });
