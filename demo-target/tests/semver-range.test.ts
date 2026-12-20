@@ -95,4 +95,10 @@ describe("semver-range", () => {
     expect(compareSemver(v1, v2)).toBe(-1);
     expect(compareSemver(v2, v1)).toBe(1);
   });
+
+  it("calls compareSemver on versions with numeric vs alphanumeric prerelease identifiers", () => {
+    const v1 = parseSemver("1.0.0-1");
+    const v2 = parseSemver("1.0.0-alpha");
+    expect(compareSemver(v1, v2)).toBe(-1);
+  });
 });
