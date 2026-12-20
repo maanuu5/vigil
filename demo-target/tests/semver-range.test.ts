@@ -62,4 +62,14 @@ describe("semver-range", () => {
     expect(satisfiesRange("1.2.2", "<=1.2.3")).toBe(true);
     expect(satisfiesRange("1.2.4", "<=1.2.3")).toBe(false);
   });
+
+  it("ensures <1.0.0 rejects versions >= 1.0.0", () => {
+    expect(satisfiesRange("1.0.0", "<1.0.0")).toBe(false);
+    expect(satisfiesRange("1.0.1", "<1.0.0")).toBe(false);
+    expect(satisfiesRange("2.0.0", "<1.0.0")).toBe(false);
+  });
+
+  it("ensures <1.0.0 accepts 0.9.0", () => {
+    expect(satisfiesRange("0.9.0", "<1.0.0")).toBe(true);
+  });
 });
