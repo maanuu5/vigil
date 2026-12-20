@@ -77,4 +77,8 @@ describe("semver-range", () => {
     expect(satisfiesRange("1.0.0", "||")).toBe(false);
     expect(satisfiesRange("1.0.0", "|| 1.2.3")).toBe(false);
   });
+
+  it("selects highest matching version when range is '*'", () => {
+    expect(maxSatisfying(["1.0.0", "2.0.0", "1.5.0"], "*")).toBe("2.0.0");
+  });
 });
