@@ -2,14 +2,15 @@
 
 [![Vigil SonarQube Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=maanuu5_vigil&metric=alert_status)](https://sonarcloud.io/summary/overall?id=maanuu5_vigil)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Companion Site](https://img.shields.io/badge/Companion_Site-vigil--xi--lovat.vercel.app-111111)](https://vigil-xi-lovat.vercel.app/)
 
 Your tests are green and line coverage looks fine, yet small logic bugs (`>=` instead of `>`, flipped `&&` or `||`) and weird inputs (`"*/0"`, `NaN`) still make it past CI.
 
 **Vigil** runs while you sleep. It tracks down those blind spots, writes missing tests inside an isolated worktree, proves each new test catches a real fault, and leaves you a separate review branch along with a plain-English **Morning Edition** report ([`runs/morning-edition.html`](runs/morning-edition.html)). Your app code stays untouched.
 
-Built for the **WeMakeDevs x Sonar x Future AGI Night Shift Hackathon** with **Tirion**, **Omega**, and **SonarQube Cloud**.
+Built for the **WeMakeDevs x Sonar x Future AGI Night Shift Hackathon** with **Tirion**, **Omega**, and **SonarQube Cloud**. Companion quickstart & walkthrough: [vigil-xi-lovat.vercel.app](https://vigil-xi-lovat.vercel.app/).
 
-[How it works](#how-it-works) · [Quickstart](#quickstart) · [Configuration](#configuration) · [Run evidence](#run-evidence) · [Pull-the-plug test](#pull-the-plug-test) · [How it was built](#how-it-was-built)
+[Companion site](https://vigil-xi-lovat.vercel.app/) · [How it works](#how-it-works) · [Quickstart](#quickstart) · [Configuration](#configuration) · [Run evidence](#run-evidence) · [Pull-the-plug test](#pull-the-plug-test) · [How it was built](#how-it-was-built)
 
 ### Snapshot from the latest overnight shift
 
