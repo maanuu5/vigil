@@ -5,6 +5,8 @@ import { renderIncidents } from "./incidents.js";
 import { describeMutatorPlainly, toFrontDomId, toPlainEnglish } from "./plain-language.js";
 import { renderTimeline } from "./timeline.js";
 
+const SIDEBAR_STUMPED_LIMIT = 6;
+
 function resolveListGridClass(count: number, maxCols: 2 | 3): string {
   if (count <= 1) {
     return "needs-list single-col";
@@ -37,10 +39,10 @@ function renderBugList(items: readonly WorkItemRecord[]): string {
     <strong>Possible real bugs (${items.length}):</strong>
     Safety lock refused to touch app files. Inspect these before merging.
   </div>
-  <ul class="${resolveListGridClass(items.length, 2)}">${rows}</ul>`;
+  <ul class="needs-list">${rows}</ul>`;
 }
 
-function renderStumpedList(items: readonly EscalatedItemDetail[]): string {
+function renderStumpedList(items: readonly EscalatedItemDetail[], useMultiCol = false): string {
   if (items.length === 0) {
     return `<p style="margin:0;"><strong>Stumped problems:</strong> Zero stumped checks.</p>`;
   }
@@ -58,34 +60,54 @@ function renderStumpedList(items: readonly EscalatedItemDetail[]): string {
     })
     .join("");
 
+  const listClass = useMultiCol ? resolveListGridClass(items.length, 3) : "needs-list";
   return `<div>
     <h3 class="sub-heading">Stumped: Tried Twice, Gave Up (${items.length})</h3>
-    <ul class="${resolveListGridClass(items.length, 3)}">${rows}</ul>
+    <ul class="${listClass}">${rows}</ul>
   </div>`;
 }
 
 /**
- * Renders the balanced, open "Needs Your Eyes" section (flagged bugs, stumped items, timeline strip)
- * without trapping uneven lists inside an asymmetrical narrow sidebar.
+ * Renders the balanced 2-column sidebar "Needs Your Eyes" box alongside the fixes column,
+ * moving long stumped lists to a full-width multi-column continuation so neither column gets a gap.
  */
 export function renderNeedsYourEyesSidebar(data: MorningReportData): string {
   const harmlessLine =
     data.equivalentItems.length > 0
       ? `<p style="margin:0;font-size:13px;"><strong>Harmless changes skipped (${data.equivalentItems.length}):</strong> Edits that caused no behavior difference needed no extra tests.</p>`
       : "";
+  const stumpedInline =
+    data.escalatedItems.length <= SIDEBAR_STUMPED_LIMIT
+      ? renderStumpedList(data.escalatedItems, false)
+      : `<p style="margin:0;font-size:13px;"><strong>Stumped problems (${data.escalatedItems.length}):</strong> Listed in full across the three-column grid directly below. <a href="#section-stumped">Jump to list</a>.</p>`;
 
-  return `<section id="section-escalations" class="eyes-section" aria-label="Corrections and Open Questions">
+  return `<aside id="section-escalations" class="eyes-pane" aria-label="Corrections and Open Questions">
   <div class="eyes-box">
-    <div class="eyes-header">
-      <div>
-        <p class="kicker">Corrections &amp; Open Questions</p>
-        <h2 class="section-heading" style="margin-bottom:0;">Needs Your Eyes</h2>
-      </div>
-      ${harmlessLine}
+    <div>
+      <p class="kicker">Corrections &amp; Open Questions</p>
+      <h2 class="section-heading" style="margin-bottom:0;">Needs Your Eyes</h2>
     </div>
-    ${renderTimeline(data)}
     ${renderBugList(data.bugSuspectedItems)}
-    ${renderStumpedList(data.escalatedItems)}
+    ${stumpedInline}
+    ${harmlessLine}
+    ${renderTimeline(data)}
+  </div>
+</aside>`;
+}
+
+/**
+ * Renders long stumped item lists full-width in 3 columns below the 2-column findings split
+ * so the left "Additional Verified Fixes" column never sits above a large empty vertical gap.
+ */
+export function renderStumpedOverflowBand(data: MorningReportData): string {
+  if (data.escalatedItems.length <= SIDEBAR_STUMPED_LIMIT) {
+    return "";
+  }
+  return `<section id="section-stumped" class="stumped-band" aria-label="Stumped items continuation">
+  <hr class="section-rule" />
+  <div class="eyes-box">
+    <p class="kicker" style="margin:0;">Needs Your Eyes &middot; Continued</p>
+    ${renderStumpedList(data.escalatedItems, true)}
   </div>
 </section>`;
 }

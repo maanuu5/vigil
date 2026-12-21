@@ -4,6 +4,7 @@ import {
   renderBottomStoriesBand,
   renderClosingAppendix,
   renderNeedsYourEyesSidebar,
+  renderStumpedOverflowBand,
 } from "./escalations.js";
 import { renderFixes } from "./fixes.js";
 import { renderMasthead } from "./masthead.js";
@@ -88,9 +89,11 @@ export function renderBroadsheetHtml(data: MorningReportData): string {
   <a class="skip-link" href="#front-page">Skip to Lead Story</a>
   <main class="sheet">
     ${renderMasthead(data)}
-    ${renderFixes(data)}
-    <hr class="section-rule" />
-    ${renderNeedsYourEyesSidebar(data)}
+    <section class="findings-grid" aria-label="Valuable Findings and Review">
+      ${renderFixes(data)}
+      ${renderNeedsYourEyesSidebar(data)}
+    </section>
+    ${renderStumpedOverflowBand(data)}
     <hr class="section-rule" />
     ${renderBottomStoriesBand(data)}
     ${renderClosingAppendix(data)}

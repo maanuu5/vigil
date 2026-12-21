@@ -90,24 +90,14 @@ function renderRemainingTable(
   </div>`;
 }
 
-function resolveFixesGridClass(count: number): string {
-  if (count <= 1) {
-    return "fixes-cards single-col";
-  }
-  if (count === 2) {
-    return "fixes-cards two-col";
-  }
-  return "fixes-cards";
-}
-
 /**
- * Renders valuable newly added tests cleanly open (top highlights in a balanced grid,
- * plus a full-width open index table for remaining fixes — zero dropdowns, zero vertical gaps).
+ * Renders valuable newly added tests cleanly open (top highlights in 2 columns with open test diffs,
+ * plus an open concise index table for remaining fixes — zero dropdown buttons).
  */
 export function renderFixes(data: MorningReportData): string {
   const allFixed = [...data.killedMutants, ...data.fuzzFixes];
   if (allFixed.length === 0) {
-    return `<section id="section-fixes" class="fixes-section">
+    return `<section id="section-fixes" class="fixes-pane">
   <p class="kicker">What Was Fixed</p>
   <h2 class="section-heading">New Tests Added Overnight (0)</h2>
   <p style="margin:0;">No new test files were added during this run.</p>
@@ -116,9 +106,9 @@ export function renderFixes(data: MorningReportData): string {
 
   const featured = allFixed.slice(0, FEATURED_CODE_FIXES);
   const remaining = allFixed.slice(FEATURED_CODE_FIXES);
-  const gridClass = resolveFixesGridClass(featured.length);
+  const gridClass = featured.length === 1 ? "fixes-cards single-col" : "fixes-cards";
 
-  return `<section id="section-fixes" class="fixes-section">
+  return `<section id="section-fixes" class="fixes-pane">
   <div>
     <p class="kicker">Valuable Findings</p>
     <h2 class="section-heading">What the Night Desk Fixed (${allFixed.length})</h2>

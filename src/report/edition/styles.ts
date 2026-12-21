@@ -443,10 +443,18 @@ svg {
 }
 
 /* ------------------------------------------------------------------ */
-/* Valuable Findings & Needs Your Eyes (Full-Width Balanced Grids)    */
+/* Valuable Findings Grid: Fixes Left + Needs Your Eyes Right         */
 /* ------------------------------------------------------------------ */
-.fixes-section,
-.eyes-section {
+.findings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.fixes-pane,
+.eyes-pane,
+.stumped-band {
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -455,13 +463,9 @@ svg {
 
 .fixes-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
   gap: 14px;
-}
-
-.fixes-cards.two-col {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .fixes-cards.single-col {
@@ -762,11 +766,11 @@ td code {
 /* Responsive Breakpoints (1100px+ -> 700-1099px -> <700px)           */
 /* ------------------------------------------------------------------ */
 @media (max-width: 1099px) {
-  .lead-section {
+  .lead-section,
+  .findings-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .fixes-cards,
   .needs-list.three-col,
   .bottom-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -796,7 +800,6 @@ td code {
 
   .verdict-bar,
   .fixes-cards,
-  .fixes-cards.two-col,
   .needs-list.two-col,
   .needs-list.three-col,
   .bottom-grid,
