@@ -1,67 +1,57 @@
-# Vigil — Autonomous Overnight Mutation Testing & Property Fuzzing
+# Vigil — Overnight Automated Test Hardening
 
 [![Vigil SonarQube Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=maanuu5_vigil&metric=alert_status)](https://sonarcloud.io/summary/overall?id=maanuu5_vigil)
 [![Demo Target Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=maanuu5_vigil-demo-target&metric=alert_status)](https://sonarcloud.io/summary/overall?id=maanuu5_vigil-demo-target)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Vigil** is an autonomous overnight test-hardening system built on **Omega** (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`) and **headless Tirion** (`tirion --prompt`), backed by **SonarQube Cloud** (`maanuu5_vigil` for Vigil itself, and `maanuu5_vigil-demo-target` via `TARGET_SONAR_PROJECT_KEY` for the target codebase).
+Even when your tests pass and show 85%+ code coverage, subtle bugs (`>=` instead of `>`, flipped `&&`/`||`) and unexpected inputs (`"*/0"`, `NaN`) still slip through.
 
-While you sleep, Vigil discovers surviving boundary/logic mutants via **StrykerJS**, uncovers edge-case runtime crashes via **`fast-check` property fuzzing**, prioritizes files using **target SonarQube hotspot & issue telemetry**, triages noise with Omega structured JSON (`runJson`), authors minimal targeted Vitest tests inside isolated Git worktrees via sandboxed headless Tirion, and enforces a **4-Gate Deterministic Verifier** plus a **fail-closed end-of-shift SonarQube Quality Gate** before declaring the shift review branch merge-ready. Every shift finishes by publishing ***Vigil Morning Edition*** (`runs/morning-edition.html`) and `runs/morning-report.md`.
+**Vigil** runs while you sleep to find those blind spots, write missing tests in an isolated sandbox, prove each test actually catches a bug, and hand you a safe review branch plus a plain-English **Morning Edition** newspaper report (`runs/morning-edition.html`)—without ever editing your application code.
 
-> **Preview Screenshot Slot:** Open `runs/morning-edition.html` with `node dist/cli.js open` and save a front-page capture to `docs/morning-edition.png` (`![Vigil Morning Edition](docs/morning-edition.png)`).
+Built for the **WeMakeDevs x Sonar x Future AGI Night Shift Hackathon** using **Omega** (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`), **Tirion** (`tirion --prompt`), and **SonarQube Cloud**.
 
 ---
 
-## Architecture
+## How Vigil Works
 
 ```text
-[Boot / Crash Recovery (reconcile.ts)]
-   └─► Clean orphaned worktrees + re-queue ONLY interrupted item (0 repeated work)
-         │
-         ▼
-[1. Scanner (scanner.ts + sonarqube.ts + stryker.ts + fuzzer.ts)]
-   └─► Baseline Vitest coverage + StrykerJS mutants + fast-check shrunk crashes
-   └─► Target SonarQube (TARGET_SONAR_PROJECT_KEY) hotspot/issue prioritization (+SONAR_TARGET_MISMATCH check)
-         │  (Unified SQLite work_items queue: kind = 'mutant' | 'fuzz_crash')
-         ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ FOR EACH item inside Omega defineWorkflow + atomic checkpoints              │
-│                                                                             │
-│ [2. Triage (triage.ts)]       ──► Omega runJson filters equivalent noise    │
-│ [3. Author (author.ts)]       ──► Headless Tirion in LocalSandbox           │
-│                                   (inheritEnv: false) + worktree + memory   │
-│ [4. Verifier (verifier.ts)]   ──► Gate 1: Diff Guard (test files only)     │
-│                                   Gate 2: Full Vitest suite green         │
-│                                   Gate 3: Scoped Stryker kill / fuzz ref    │
-│                                   Gate 4: TypeScript check (tsc --noEmit)   │
-│                                                                             │
-│   PASS ──► commit & cherry-pick to vigil/<run-id> (sonarStatus=pending_gate)│
-│   FAIL ──► store failure lesson in Omega SqliteMemoryStore (max 2 tries)    │
-└─────────────────────────────────────────────────────────────────────────────┘
-         │  (Quota exhaustion -> bounded fast-check pass -> STOPPED_QUOTA_EXHAUSTED)
-         ▼
-[5. Target Quality Gate (sonar-gate.ts)]
-   └─► Shift worktree Vitest lcov coverage + sonar-scanner -> poll /api/ce/task
-   └─► Query /api/qualitygates/project_status?analysisId=... -> OK promotes 'passed' & mergeReady=true
-         │
-         ▼
-[Morning Report Publisher (report/generator.ts + edition/*)]
-   └─► runs/morning-edition.html + runs/morning-report.md + optional Discord/Slack webhook
+1. Find Weak Spots (Scanner)
+   └─► Runs StrykerJS + fast-check fuzzing + target SonarQube Cloud hotspot ranking
+       Saves everything in a crash-safe SQLite work queue
+
+2. Filter & Prioritize (Omega Triage)
+   └─► Uses fast structured JSON triage (Groq first, then Gemini / OpenRouter :free)
+       Skips harmless noise and remembers past mistakes in Omega SqliteMemoryStore
+
+3. Write Tests Safely (Headless Tirion + Omega Sandbox)
+   └─► Spawns `tirion --prompt` inside a temporary Git worktree (`inheritEnv: false`)
+       Never receives tokens/secrets and never edits `main`
+
+4. Verify Everything (4 Local Checks + Final SonarQube Gate)
+   ├─► Check 1: Safety Lock — only test files changed (`src/` is untouched)
+   ├─► Check 2: Full Vitest test suite still passes
+   ├─► Check 3: Scoped Stryker re-run proves the new test catches the fault
+   ├─► Check 4: TypeScript typecheck (`tsc --noEmit`) passes
+   └─► End of Shift: Runs `@sonar/scan` + polls SonarQube Cloud on `vigil/<run-id>`
+
+5. Wake Up to the Morning Edition
+   └─► Publishes `runs/morning-edition.html` + `runs/morning-report.md`
+       Shows verified fixes, flagged real bugs, stumped items, and a 1-click merge command
 ```
 
-### Core Safety Invariants
+### Core Safety Rules
 
-1. **Never modifies `main` directly:** Verified test commits land on a dedicated review branch (`vigil/<run-id>`) for explicit morning merge (`git merge --no-ff`).
-2. **Hard `src/` Diff Guardrail:** Rejects and reverts any patch touching non-test files. If Tirion diagnoses a genuine production bug, Vigil quarantines it as `bug_suspected` in **Flagged for Human Review**.
-3. **Fail-Closed SonarQube Gate:** `verifier.ts` never marks a commit `sonarPassed: true` prematurely. Verified kills remain `pending_gate` until `runShiftSonarQualityGate` runs `@sonar/scan` against the shift branch worktree and polls `analysisId` Quality Gate status `"OK"`. If `TARGET_SONAR_PROJECT_KEY` is unset, credentials are missing, scanning fails, or the gate returns `ERROR`, Vigil fails closed and marks the shift **merge-blocked** (`mergeReady: false`).
-4. **Zero Repeated Completed Work:** WAL SQLite state + Omega workflow checkpoints ensure `SIGKILL` recovery re-queues only the interrupted item.
-5. **Secret Isolation & Quota Circuit Breaker:** Headless Tirion executes under Omega `LocalSandbox({ inheritEnv: false })` so `SONARQUBE_TOKEN`, `GITHUB_TOKEN`, and webhooks never leak to workers. Daily quota exhaustion (`429`) and deprecated/missing model errors (`404`) fail over across configured free-tier models (`OMEGA_PRIMARY_MODEL` -> `OMEGA_SECONDARY_MODEL` -> `OMEGA_FALLBACK_MODELS`) with `0ms` idle stall, then run a bounded non-LLM fuzzing pass and exit cleanly as `STOPPED_QUOTA_EXHAUSTED`.
+- **Never edits `main` directly:** Verified test commits land on a dedicated branch (`vigil/<run-id>`) for you to review and merge (`git merge --no-ff`).
+- **Hard `src/` safety lock:** Any edit outside test files is automatically rejected and reverted. Real source bugs are quarantined under **Needs Your Eyes** instead of edited silently.
+- **Fail-closed SonarQube Gate:** Local commits stay `pending_gate` until `@sonar/scan` uploads coverage and SonarQube Cloud returns `"OK"` on the target project (`TARGET_SONAR_PROJECT_KEY`). If scanning is unconfigured or fails, Vigil marks the shift **merge-blocked**.
+- **Zero repeated work after a crash:** Every step is checkpointed in SQLite and Omega workflow state. After `SIGKILL` or `Ctrl+C`, `vigil resume` cleans leftover worktrees and picks up only the interrupted item.
+- **Zero leaked secrets & safe quota limits:** Headless Tirion never receives `SONARQUBE_TOKEN`, `GROQ_API_KEY`, `GITHUB_TOKEN`, or webhook URLs. Exhausted free-tier models rotate immediately (`0ms` stall) and stop cleanly if all providers run out.
 
 ---
 
-## 30-Second Quickstart
+## Quickstart
 
-**Prerequisites:** Node.js `>=22.18.0`, Git, Tirion CLI (`tirion --version`), and dependencies installed in both the root repo and `demo-target/`.
+**Prerequisites:** Node.js `>=22.18.0`, Git, and **Tirion CLI** (`tirion --version`) installed.
 
 ```bash
 git clone https://github.com/maanuu5/vigil.git
@@ -70,75 +60,81 @@ npm install
 cd demo-target && npm install && cd ..
 
 cp .env.example .env
-# Fill GEMINI_API_KEY, OMEGA_SECONDARY_MODEL / OMEGA_FALLBACK_MODELS (or OPENROUTER_API_KEY),
-# SONARQUBE_ORG, TARGET_SONAR_PROJECT_KEY=maanuu5_vigil-demo-target, and SONARQUBE_TOKEN.
+# Add free-tier keys you want to use (GEMINI_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY)
+# plus SonarQube settings (SONARQUBE_ORG, TARGET_SONAR_PROJECT_KEY, SONARQUBE_TOKEN)
 
 npm run build
 ```
 
-Run an overnight (or bounded) test-hardening shift against `demo-target/` with property fuzzing enabled:
+### Common Commands
 
 ```bash
-node --env-file=.env dist/cli.js run --target ./demo-target --fuzz --max-hours 6.5 --cooldown-sec 45
-```
+# Run a quick 2-item smoke test against demo-target
+node --env-file=.env dist/cli.js run --target ./demo-target --fuzz --max-items 2
 
-Inspect status, regenerate reports, or open the interactive *Vigil Morning Edition* broadsheet:
+# Run a full 6.5-hour unattended night shift (default caps: 6.5h, 250 calls, 45 calls/hr)
+node --env-file=.env dist/cli.js run --target ./demo-target --fuzz
 
-```bash
+# Check progress or regenerate reports anytime
 node dist/cli.js status --target ./demo-target
 node --env-file=.env dist/cli.js report --target ./demo-target
+
+# Open the Morning Edition report in your browser
 node dist/cli.js open --file runs/morning-edition.html
 ```
 
 ---
 
-## Environment Variables & Target SonarQube Gate Setup
+## Environment Variables
 
-Vigil separates SonarQube analysis for Vigil itself ([sonar-project.properties](sonar-project.properties), `maanuu5_vigil`) from the target repository under test ([demo-target/sonar-project.properties](demo-target/sonar-project.properties), `maanuu5_vigil-demo-target`):
+Copy [`.env.example`](.env.example) to `.env` (never commit `.env`):
 
-| Variable | Purpose | Fail-Closed / Behavior |
+| Variable | Purpose | Behavior |
 | --- | --- | --- |
-| `TARGET_SONAR_PROJECT_KEY` | Dedicated SonarQube Cloud project key for the target codebase (e.g., `maanuu5_vigil-demo-target`). | Overrides root `SONARQUBE_PROJECT_KEY`; falls back to `<target>/sonar-project.properties` if omitted. If no target key resolves, end-of-shift gate marks **merge-blocked** (`UNCONFIGURED`, `mergeReady=false`). |
-| `SONARQUBE_ORG` | SonarQube Cloud organization key (`maanuu5`, alias `SONAR_ORGANIZATION`). | Required for project/scanner uploads on SonarQube Cloud. |
-| `SONARQUBE_TOKEN` | SonarQube Cloud token (`SONAR_TOKEN` alias supported). Passed via env to `@sonar/scan` (`SONAR_TOKEN`) and REST API polling; never passed to Tirion sandboxes. | If missing when `TARGET_SONAR_PROJECT_KEY` is set, gate fails closed with `FAILED_TO_RUN` and blocks merge. |
-| `GEMINI_API_KEY` | Free-tier Google AI Studio API key (`OMEGA_PRIMARY_MODEL`, `OMEGA_SECONDARY_MODEL`, `OMEGA_FALLBACK_MODELS`). | Exhausted/404 models rotate immediately with `0ms` idle stall; total exhaustion triggers non-LLM fuzz fallback + `STOPPED_QUOTA_EXHAUSTED`. |
-| `OPENROUTER_API_KEY` | Optional free-tier fallback provider (`OMEGA_FALLBACK_MODEL`). | Added cleanly to provider failover rotation after primary models. |
+| `GEMINI_API_KEY` | Primary free-tier key for code test writing (`OMEGA_PRIMARY_MODEL`, `OMEGA_SECONDARY_MODEL`, `OMEGA_FALLBACK_MODELS`). | Rotates automatically across configured models on quota/404 limits. |
+| `OPENROUTER_API_KEY` | Free-tier worker fallback (`OMEGA_FALLBACK_MODEL`, clamped strictly to `$0` `openrouter/free` or `*:free` models). | Takes over seamlessly if Gemini daily quota runs out. |
+| `GROQ_API_KEY` | Optional fast triage-only key (`OMEGA_TRIAGE_MODEL`). | Used **first** for Omega Triage so Gemini/OpenRouter stay reserved for Tirion; never passed into Tirion's sandbox. |
+| `TARGET_SONAR_PROJECT_KEY` | SonarQube Cloud project key for the target codebase (`maanuu5_vigil-demo-target`). | Drives hotspot prioritization and end-of-shift Quality Gate. Unset/missing blocks merge readiness (`mergeReady=false`). |
+| `SONARQUBE_ORG` | SonarQube Cloud organization (`maanuu5`, or `SONAR_ORGANIZATION`). | Required for SonarQube Cloud API & scanner uploads. |
+| `SONARQUBE_TOKEN` | SonarQube Cloud token (`SONAR_TOKEN` alias supported). | Passed only to `@sonar/scan` and API polling; hidden from Tirion sandboxes. |
+| `DISCORD_WEBHOOK_URL` / `SLACK_WEBHOOK_URL` | Optional morning summary notification. | Skipped silently if left empty. |
 
-### Target Triage & Quality Gate Flow — What a Green Gate Proves
+### Target SonarQube Setup & Scope
 
-1. **Before mutations (Triage):** Vigil queries `TARGET_SONAR_PROJECT_KEY` (`/api/measures/component_tree`, `/api/issues/search`, `/api/hotspots/search`), normalizes monorepo and sub-path prefixes (`normalizeSonarPath`), boosts mutant priority for complex/low-coverage/issue-laden files (`+50` hotspot bonus + `+10` per open issue), and logs `SONAR_TARGET_MISMATCH` if zero target files match.
-2. **During verification (`verifier.ts`):** Passing the 4 local gates records `sonarPassed: false, sonarStatus: "pending_gate"`. Failed attempts and `bug_suspected` quarantines stay `sonarStatus: "not_run"`.
-3. **End of shift (`sonar-gate.ts`):** Vigil checks out the shift branch in an isolated worktree, generates Vitest `coverage/lcov.info`, uploads via `@sonar/scan` passing `sonar.javascript.lcov.reportPaths` & `sonar.typescript.lcov.reportPaths`, polls `/api/ce/task?id=<ceTaskId>` until completion, and fetches `/api/qualitygates/project_status?analysisId=<analysisId>`. Only `"OK"` marks pending commits `passed` and `mergeReady: true`.
+Vigil separates SonarQube analysis for Vigil itself ([`sonar-project.properties`](sonar-project.properties) -> [`maanuu5_vigil`](https://sonarcloud.io/project/overview?id=maanuu5_vigil)) from the target codebase it guards ([`demo-target/sonar-project.properties`](demo-target/sonar-project.properties) -> [`maanuu5_vigil-demo-target`](https://sonarcloud.io/project/overview?id=maanuu5_vigil-demo-target)).
 
-> **Honest Scope Note — What a Green Target Gate Verifies:**
-> Because Vigil's Diff Guard forbids modifying `src/**`, every overnight commit lands exclusively inside test files (`tests/**`), and SonarQube applies a smaller rule set to test code than to production code. Therefore:
-> - **What it DOES prove:** The test files authored overnight introduce zero new test issues/smells, the overall `demo-target` project meets all SonarQube Cloud Quality Gate thresholds on the shift branch commit, and Vitest `lcov.info` accurately reports updated line coverage across `src/**`.
-> - **What it DOES NOT claim:** Auditing newly authored production source code (because Vigil intentionally refuses to alter `src/**`).
+**What a green Target Quality Gate proves:**
+- Because Vigil forbids modifying `src/**`, overnight commits touch only `tests/**`.
+- A green gate proves the new overnight test files add zero issues or code smells, Vitest `lcov.info` measures updated line coverage across `src/**`, and the whole target project meets SonarQube Cloud thresholds. It does not claim to audit new production code, since production code is intentionally locked.
 
 ---
 
-## Judge Pull-the-Plug Verification (`SIGKILL` Recovery)
+## Judge Pull-the-Plug Test (`SIGKILL` Recovery)
 
-Vigil includes an automated real child-process `SIGKILL` integration test that kills a live worker mid-item #2, asserts intermediate WAL state and orphaned worktree existence, restarts, and verifies `0` repeated work on completed item #1:
+Judges can verify crash safety in either of two ways (cross-platform on macOS, Linux, and Windows):
+
+### 1. Automated `SIGKILL` Integration Test
+
+Spawns a real worker process, sends `SIGKILL` mid-item #2, checks SQLite WAL state and the leftover worktree, restarts, and verifies item #1 is not repeated:
 
 ```bash
 npx vitest run tests/crash-recovery.test.ts
 ```
 
-To verify pull-the-plug recovery manually from the CLI (works on Linux, macOS, and Windows):
+### 2. Manual CLI Kill & Resume
 
 ```bash
-# 1. Start a live shift and interrupt mid-item (Ctrl+C or kill -9 <pid>)
+# 1. Start a short run and kill it mid-item (Ctrl+C or kill -9 <pid>)
 node --env-file=.env dist/cli.js run --target ./demo-target --max-items 5 --cooldown-sec 5
 
-# 2. Inspect preserved durable state before resuming
+# 2. Check saved SQLite state
 node dist/cli.js status --target ./demo-target
 
-# 3. Resume — cleans orphaned worktrees and continues without repeating completed items
+# 3. Resume — cleans orphaned worktrees and continues without repeating finished items
 node --env-file=.env dist/cli.js resume --target ./demo-target --max-items 5 --cooldown-sec 5
 ```
 
-Or run the automated single-command crash simulation:
+Or run the one-command crash simulation:
 
 ```bash
 node --env-file=.env dist/cli.js demo-crash --target ./demo-target
@@ -146,37 +142,38 @@ node --env-file=.env dist/cli.js demo-crash --target ./demo-target
 
 ---
 
-## Committed Overnight Shift Baseline (Pre-Fix Archive in `runs/`)
+## Verified 6.5-Hour Unattended Run (`runs/`)
 
-The committed [runs/](runs/) directory currently archives our first unattended 6h 32m hackathon run (`vigil-2026-12-19T05-18-41`, **10:48:41 AM – 17:20:59 IST**, **$0.00 Free Tier**) prior to decoupling `TARGET_SONAR_PROJECT_KEY` and capping free-tier quota backoffs:
+The committed [`runs/`](runs/) directory contains our full unattended **6h 32m** shift (`vigil-2026-12-20T12-37-12`, `$0.00` Free Tier) on `demo-target`:
 
-- **Baseline & Fixes (Hours 1–4):** `1,000` Stryker mutants (`52.2%` baseline) + `12` shrunk `fast-check` crashes seeded (`490` total). **`33` surviving mutants killed** (`32` mutants + `1` fuzz regression) committed on [`vigil/vigil-2026-12-19T05-18-41`](https://github.com/maanuu5/vigil/tree/vigil/vigil-2026-12-19T05-18-41) (`44` Vitest assertions passing cleanly), lifting mutation score to **`55.4%` (`+3.2%`)**, alongside `10` quarantined `bug_suspected` items, `1` equivalent skip, and `17` escalations across `72` Tirion sessions (`10,508,680` cached/trimmed input tokens, `0` Diff Guard violations).
-- **Post-Fix Verification Run:** Verified end-to-end against `maanuu5_vigil-demo-target` (`5/5` target files matched in Triage, real `ceTaskId` polling, real `analysisId` Quality Gate `"OK"`, and `0ms` quota/model failover).
-- **Full Post-Fix Overnight Command:** See the Quickstart run command below to execute and commit the final clean post-fix overnight edition into `runs/`.
-- **Artifacts:** [runs/night-shift.log](runs/night-shift.log) · [runs/night-shift.jsonl](runs/night-shift.jsonl) · [runs/morning-report.md](runs/morning-report.md) · [runs/morning-edition.html](runs/morning-edition.html).
-
----
-
-## Quality & Testing
-
-- **Test Suite:** `npm run typecheck && npm run test:coverage` — **`18` test files, `52` passing tests**, **`90.06%` statement / `90.21%` line coverage** (`tests/crash-recovery.test.ts`, `tests/sonar-gate.test.ts`, `tests/sonarqube-and-scanner.test.ts`, `tests/rate-limiter.test.ts`, `tests/workflow.test.ts`, and `tests/author-and-verifier.test.ts`).
-- **Vigil CI & Quality Gate:** [https://sonarcloud.io/project/overview?id=maanuu5_vigil](https://sonarcloud.io/project/overview?id=maanuu5_vigil) (**PASSED**, `0` open issues).
-- **Demo Target Quality Gate:** [https://sonarcloud.io/project/overview?id=maanuu5_vigil-demo-target](https://sonarcloud.io/project/overview?id=maanuu5_vigil-demo-target) (**PASSED**, indexed `demo-target/src/**` metrics + Vitest `lcov` coverage).
+- **SonarQube Prioritization:** Matched `5/5` target files on `maanuu5_vigil-demo-target`; `32/32` kills landed in SonarQube-prioritized files (`cron-matcher.ts`, `pricing-engine.ts`, `semver-range.ts`).
+- **Results:** Bug-catch rate improved from **52.2% to 55.4%** (`522` -> `554` of `1,000` mutants), with **32 verified test commits** landed on branch [`vigil/vigil-2026-12-20T12-37-12`](https://github.com/maanuu5/vigil/tree/vigil/vigil-2026-12-20T12-37-12) (`0` `src/` edits), `20` possible real bugs flagged (`18` mutants + `2` fuzz crashes), `18` equivalent skips, `47` escalated items, and `3` provider failovers across Groq, Gemini, and OpenRouter `:free`.
+- **Target Quality Gate:** `@sonar/scan` analyzed commit `473f727` (`analysisId: da5c17b3-c7bd-4c94-9325-1135065b7238`) -> **OK** (`85.1%` coverage, `0` bugs, `0` vulnerabilities, `0` code smells, `0` security hotspots).
+- **Files:** [`runs/morning-edition.html`](runs/morning-edition.html) · [`runs/morning-report.md`](runs/morning-report.md) · [`runs/night-shift.log`](runs/night-shift.log) · [`runs/night-shift.jsonl`](runs/night-shift.jsonl)
 
 ---
 
-## Concrete Tirion & SonarQube Engineering Evidence
+## Test Coverage & SonarQube Status
 
-Vigil uses **Omega** (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`) for workflow checkpoints/triage/memory and **Tirion CLI** (`v0.5.0.983`) inside isolated git worktrees, verified by deterministic **StrykerJS**, **Vitest**, **`fast-check`**, **`tsc`**, and **SonarQube Cloud** gates:
+- **Typecheck & Tests:** `npm run typecheck && npm run test:coverage` — **18 test files, 55 passing tests**, **90.06% statement / 90.13% line coverage**.
+- **Vigil Repo Quality Gate:** [`maanuu5_vigil`](https://sonarcloud.io/project/overview?id=maanuu5_vigil) (**PASSED**, `0` open issues).
+- **Demo Target Quality Gate:** [`maanuu5_vigil-demo-target`](https://sonarcloud.io/project/overview?id=maanuu5_vigil-demo-target) (**PASSED**, `0` open issues, `85.1%` coverage).
 
-- **SonarQube Cloud defects caught & resolved in Vigil:**
-  - [`0518e0f`](https://github.com/maanuu5/vigil/commit/0518e0f) — Replaced a super-linear backtracking regex (`typescript:S8786`) in `normalizeSonarPath` ([src/integrations/sonarqube.ts](src/integrations/sonarqube.ts)) with linear `stripTrailingSlashes`, and fixed `"google -> google-2"` failover counting in [src/report/generator.ts](src/report/generator.ts).
-  - [`dbe4451`](https://github.com/maanuu5/vigil/commit/dbe4451) — Fixed SonarQube maintainability findings (`localeCompare` deterministic sorting, unused variables, Cognitive Complexity `< 15`) and cross-platform worktree symlink (`junction` on Windows vs `dir` on macOS/Linux) in [src/workspace/git.ts](src/workspace/git.ts).
-- **Core subsystems engineered & debugged with Tirion + SonarQube + Omega:**
-  - End-of-shift target scanner & Compute Engine gate polling ([src/integrations/sonar-gate.ts](src/integrations/sonar-gate.ts), [`bbc0f8f`](https://github.com/maanuu5/vigil/commit/bbc0f8f)).
-  - Fail-closed 4-Gate Verifier & WAL SQLite schema ([src/agents/verifier.ts](src/agents/verifier.ts), [src/state/store.ts](src/state/store.ts)).
-  - Per-provider quota exhaustion & `404` model failover circuit breaker ([src/pacing/rate-limiter.ts](src/pacing/rate-limiter.ts), [`87b22d5`](https://github.com/maanuu5/vigil/commit/87b22d5)).
-  - Monochrome broadsheet *Morning Edition* renderer & ANSI sanitizer ([src/report/edition/](src/report/edition/), [`635d422`](https://github.com/maanuu5/vigil/commit/635d422)).
+---
+
+## AI Tools & Engineering Disclosure
+
+Vigil was engineered with **Tirion CLI** (`v0.5.0.983` with `/config vortex`), **SonarQube Cloud**, **Omega** (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`), **StrykerJS**, **`fast-check`**, and **Vitest**:
+
+- **SonarQube fixes in commit history:**
+  - [`0518e0f`](https://github.com/maanuu5/vigil/commit/0518e0f) — Replaced a backtracking regex (`typescript:S8786`) in [`src/integrations/sonarqube.ts`](src/integrations/sonarqube.ts) with linear slash trimming and fixed failover counting in [`src/report/generator.ts`](src/report/generator.ts).
+  - [`dbe4451`](https://github.com/maanuu5/vigil/commit/dbe4451) — Resolved `localeCompare` sorting, unused variables, Cognitive Complexity `< 15`, and cross-platform worktree symlink support in [`src/workspace/git.ts`](src/workspace/git.ts).
+  - [`57d232e`](https://github.com/maanuu5/vigil/commit/57d232e) — Replaced em-dash regex patterns with literal string replacements in [`src/report/edition/plain-language.ts`](src/report/edition/plain-language.ts).
+- **Core modules built and verified:**
+  - [`src/integrations/sonar-gate.ts`](src/integrations/sonar-gate.ts) ([`bbc0f8f`](https://github.com/maanuu5/vigil/commit/bbc0f8f)) — Target `@sonar/scan` upload, Compute Engine polling, and fail-closed Quality Gate verification.
+  - [`src/agents/verifier.ts`](src/agents/verifier.ts) & [`src/state/store.ts`](src/state/store.ts) — 4-Gate Verifier and Node 22 WAL SQLite state tracking.
+  - [`src/pacing/rate-limiter.ts`](src/pacing/rate-limiter.ts) ([`87b22d5`](https://github.com/maanuu5/vigil/commit/87b22d5), [`d363733`](https://github.com/maanuu5/vigil/commit/d363733)) — Groq-first triage routing and zero-stall multi-provider failover.
+  - [`src/report/edition/`](src/report/edition/) ([`f2c65d1`](https://github.com/maanuu5/vigil/commit/f2c65d1)) — Plain-English broadsheet *Morning Edition* renderer and XSS/ANSI sanitizer.
 
 ## License
 
