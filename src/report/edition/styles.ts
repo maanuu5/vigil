@@ -443,17 +443,10 @@ svg {
 }
 
 /* ------------------------------------------------------------------ */
-/* Valuable Findings Grid: Fixes Left + Needs Your Eyes Right         */
+/* Valuable Findings & Needs Your Eyes (Full-Width Balanced Grids)    */
 /* ------------------------------------------------------------------ */
-.findings-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 24px;
-}
-
-.fixes-pane,
-.eyes-pane {
+.fixes-section,
+.eyes-section {
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -462,9 +455,13 @@ svg {
 
 .fixes-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
   gap: 14px;
+}
+
+.fixes-cards.two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .fixes-cards.single-col {
@@ -536,6 +533,14 @@ pre.open-code {
   gap: 12px;
 }
 
+.eyes-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px 16px;
+}
+
 .alert-callout {
   border: 2px solid var(--accent);
   padding: 10px 12px;
@@ -547,12 +552,22 @@ pre.open-code {
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 10px 16px;
+}
+
+.needs-list.two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.needs-list.three-col {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .needs-list li {
+  min-width: 0;
   border-top: 1px solid var(--ink-soft);
   padding-top: 8px;
   font-size: 14px;
@@ -747,11 +762,12 @@ td code {
 /* Responsive Breakpoints (1100px+ -> 700-1099px -> <700px)           */
 /* ------------------------------------------------------------------ */
 @media (max-width: 1099px) {
-  .lead-section,
-  .findings-grid {
+  .lead-section {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .fixes-cards,
+  .needs-list.three-col,
   .bottom-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -780,6 +796,9 @@ td code {
 
   .verdict-bar,
   .fixes-cards,
+  .fixes-cards.two-col,
+  .needs-list.two-col,
+  .needs-list.three-col,
   .bottom-grid,
   .bottom-grid.cols-2,
   .telemetry-strip {

@@ -5,6 +5,16 @@ import { renderIncidents } from "./incidents.js";
 import { describeMutatorPlainly, toFrontDomId, toPlainEnglish } from "./plain-language.js";
 import { renderTimeline } from "./timeline.js";
 
+function resolveListGridClass(count: number, maxCols: 2 | 3): string {
+  if (count <= 1) {
+    return "needs-list single-col";
+  }
+  if (count === 2 || maxCols === 2) {
+    return "needs-list two-col";
+  }
+  return "needs-list three-col";
+}
+
 function renderBugList(items: readonly WorkItemRecord[]): string {
   if (items.length === 0) {
     return `<p style="margin:0;"><strong>Possible real bugs:</strong> None flagged overnight.</p>`;
@@ -27,7 +37,7 @@ function renderBugList(items: readonly WorkItemRecord[]): string {
     <strong>Possible real bugs (${items.length}):</strong>
     Safety lock refused to touch app files. Inspect these before merging.
   </div>
-  <ul class="needs-list">${rows}</ul>`;
+  <ul class="${resolveListGridClass(items.length, 2)}">${rows}</ul>`;
 }
 
 function renderStumpedList(items: readonly EscalatedItemDetail[]): string {
@@ -50,12 +60,13 @@ function renderStumpedList(items: readonly EscalatedItemDetail[]): string {
 
   return `<div>
     <h3 class="sub-heading">Stumped: Tried Twice, Gave Up (${items.length})</h3>
-    <ul class="needs-list">${rows}</ul>
+    <ul class="${resolveListGridClass(items.length, 3)}">${rows}</ul>
   </div>`;
 }
 
 /**
- * Renders the clean, open "Needs Your Eyes" sidebar (flagged bugs, stumped items, timeline strip).
+ * Renders the balanced, open "Needs Your Eyes" section (flagged bugs, stumped items, timeline strip)
+ * without trapping uneven lists inside an asymmetrical narrow sidebar.
  */
 export function renderNeedsYourEyesSidebar(data: MorningReportData): string {
   const harmlessLine =
@@ -63,18 +74,20 @@ export function renderNeedsYourEyesSidebar(data: MorningReportData): string {
       ? `<p style="margin:0;font-size:13px;"><strong>Harmless changes skipped (${data.equivalentItems.length}):</strong> Edits that caused no behavior difference needed no extra tests.</p>`
       : "";
 
-  return `<aside id="section-escalations" class="eyes-pane" aria-label="Corrections and Open Questions">
+  return `<section id="section-escalations" class="eyes-section" aria-label="Corrections and Open Questions">
   <div class="eyes-box">
-    <div>
-      <p class="kicker">Corrections &amp; Open Questions</p>
-      <h2 class="section-heading" style="margin-bottom:0;">Needs Your Eyes</h2>
+    <div class="eyes-header">
+      <div>
+        <p class="kicker">Corrections &amp; Open Questions</p>
+        <h2 class="section-heading" style="margin-bottom:0;">Needs Your Eyes</h2>
+      </div>
+      ${harmlessLine}
     </div>
+    ${renderTimeline(data)}
     ${renderBugList(data.bugSuspectedItems)}
     ${renderStumpedList(data.escalatedItems)}
-    ${harmlessLine}
-    ${renderTimeline(data)}
   </div>
-</aside>`;
+</section>`;
 }
 
 function renderBottomCard(kicker: string, title: string, paragraphs: readonly string[]): string {

@@ -88,10 +88,9 @@ export function renderBroadsheetHtml(data: MorningReportData): string {
   <a class="skip-link" href="#front-page">Skip to Lead Story</a>
   <main class="sheet">
     ${renderMasthead(data)}
-    <section class="findings-grid" aria-label="Valuable Findings and Review">
-      ${renderFixes(data)}
-      ${renderNeedsYourEyesSidebar(data)}
-    </section>
+    ${renderFixes(data)}
+    <hr class="section-rule" />
+    ${renderNeedsYourEyesSidebar(data)}
     <hr class="section-rule" />
     ${renderBottomStoriesBand(data)}
     ${renderClosingAppendix(data)}
